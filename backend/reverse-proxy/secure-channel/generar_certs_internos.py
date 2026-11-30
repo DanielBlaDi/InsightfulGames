@@ -1,8 +1,8 @@
 """CA de desarrollo INTERNA y certificados de los reverse proxies para el tramo WAF -> Reverse Proxy.
 
     pip install cryptography
-    python Backend/reverse-proxy/secure-channel/generar_certs_internos.py            # crea lo que falte
-    python Backend/reverse-proxy/secure-channel/generar_certs_internos.py --control-negativo
+    python backend/reverse-proxy/secure-channel/generar_certs_internos.py            # crea lo que falte
+    python backend/reverse-proxy/secure-channel/generar_certs_internos.py --control-negativo
 
 Esta CA es distinta de la de mkcert (la del certificado público de desarrollo que ven el navegador y Android):
 no se instala en ningún almacén de confianza y solo la conoce el WAF (se le monta ca.crt, nunca ca.key).

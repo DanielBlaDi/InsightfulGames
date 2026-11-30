@@ -290,6 +290,6 @@ La cookie de sesión la pone y la borra el gateway web, no Auth.
 
 Variables nuevas: RABBITMQ_URL (amqp://usuario:clave@rabbitmq:5672), OUTBOX_RELAY_INTERVAL_MS (opcional). Auth ya no usa GAME_LOGIC_URL, TUTOR_URL, PROFILE_URL ni HTTP_TIMEOUT.
 
-Pruebas. mvn test (JDK 21). Usan H2 en modo MySQL con Databases/auth/01-init.sql y db/outbox.sql; RabbitMQ se simula. No necesitan Docker. La publicación real con confirmaciones (RabbitEventSender) no está probada contra un RabbitMQ real.
+Pruebas. mvn test (JDK 21). Usan H2 en modo MySQL con database/auth/01-init.sql y db/outbox.sql; RabbitMQ se simula. No necesitan Docker. La publicación real con confirmaciones (RabbitEventSender) no está probada contra un RabbitMQ real.
 
 Pendiente. El esquema de v9 (sección 7) usa la columna id y añade created_at; el script actual usa user_id y no tiene created_at. No se cambió porque obligaría a recrear el volumen de MySQL y ningún flujo necesita created_at. Pendiente de decidir con el equipo.

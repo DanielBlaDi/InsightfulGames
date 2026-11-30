@@ -432,7 +432,7 @@ Estos archivos son compartidos y **no se modificaron** desde este componente.
       - "${MONGO_ANALYSIS_PORT}"
     volumes:
       - mongo-analysis-data:/data/db
-      - ./Databases/mongo/init-mongo.sh:/docker-entrypoint-initdb.d/init-mongo.sh:ro
+      - ./database/mongo/init-mongo.sh:/docker-entrypoint-initdb.d/init-mongo.sh:ro
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
       interval: 15s
@@ -446,7 +446,7 @@ Estos archivos son compartidos y **no se modificaron** desde este componente.
     container_name: tutor-component
     restart: unless-stopped
     build:
-      context: ./Backend/tutor-component
+      context: ./backend/tutor-component
       dockerfile: Dockerfile
     image: tutor-component:dev
     expose:
@@ -472,7 +472,7 @@ Estos archivos son compartidos y **no se modificaron** desde este componente.
 ```
 
 Añadir al bloque `volumes:` → `mongo-analysis-data:`. El `mongo-analysis` debe
-reutilizar `Databases/mongo/init-mongo.sh`, que crea el usuario de aplicación en
+reutilizar `database/mongo/init-mongo.sh`, que crea el usuario de aplicación en
 `MONGO_ANALYSIS_DATABASE`; por eso la URI usa
 `authSource=${MONGO_ANALYSIS_DATABASE}`. El script no vuelve a ejecutarse si el
 volumen ya existe.
@@ -498,7 +498,7 @@ RABBITMQ_DEFAULT_USER=
 RABBITMQ_DEFAULT_PASS=
 ```
 
-### Gateway web (`Backend/api-gateway`, módulo `gateway-shared/orchestration/analyses.py`)
+### Gateway web (`backend/api-gateway`, módulo `gateway-shared/orchestration/analyses.py`)
 
 El gateway **orquesta**: el Tutor no consulta a Game Logic.
 

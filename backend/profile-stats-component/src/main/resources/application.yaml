@@ -14,7 +14,7 @@ spring:
 
   jpa:
     hibernate:
-      # El esquema lo crea Databases/profile/01-init.sql; Hibernate solo lo valida.
+      # El esquema lo crea database/profile/01-init.sql; Hibernate solo lo valida.
       ddl-auto: validate
     open-in-view: false
     properties:

@@ -65,16 +65,16 @@ Reglas:
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` | Credenciales de PostgreSQL | `profile` / vacía |
 | `RABBITMQ_URL` | `amqp://usuario:clave@host:5672` | `amqp://guest:guest@localhost:5672` |
 
-El esquema lo crea `Databases/profile/01-init.sql`; Hibernate solo lo valida (`ddl-auto: validate`).
+El esquema lo crea `database/profile/01-init.sql`; Hibernate solo lo valida (`ddl-auto: validate`).
 Los secretos van en `.env`, nunca en el repositorio.
 
 ## Pruebas
 
-No necesitan Docker: usan H2 en modo PostgreSQL con el mismo script de `Databases/profile` y no
+No necesitan Docker: usan H2 en modo PostgreSQL con el mismo script de `database/profile` y no
 conectan con RabbitMQ.
 
 ```bash
-cd Backend/profile-stats-component
+cd backend/profile-stats-component
 mvn test
 ```
 
@@ -89,7 +89,7 @@ Requiere JDK 21.
   profile-stats-component:
     container_name: profile-stats-component
     build:
-      context: ./Backend/profile-stats-component
+      context: ./backend/profile-stats-component
       dockerfile: Dockerfile
     expose:
       - "8087"
@@ -118,7 +118,7 @@ Requiere JDK 21.
       - "5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
-      - ./Databases/profile/01-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./database/profile/01-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s

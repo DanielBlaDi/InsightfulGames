@@ -1,4 +1,4 @@
-"""Pone en sys.path el paquete compartido `orchestration` (Backend/gateway-shared), como en la imagen Docker."""
+"""Pone en sys.path el paquete compartido `orchestration` (backend/gateway-shared), como en la imagen Docker."""
 
 import sys
 from pathlib import Path

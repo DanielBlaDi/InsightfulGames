@@ -1,7 +1,7 @@
 """Validación ESTÁTICA del Secure Channel y del WAF (Prototype 3, escenario 1). No necesita Docker.
 
     pip install crossplane pyyaml
-    python Backend/reverse-proxy/secure-channel/validar_config.py
+    python backend/reverse-proxy/secure-channel/validar_config.py
 
 Hace lo que hace la imagen al arrancar (envsubst de las plantillas con NGINX_ENVSUBST_FILTER), arma la
 configuración como queda en /etc/nginx/conf.d y la analiza con crossplane (parser de NGINX Inc.) en modo

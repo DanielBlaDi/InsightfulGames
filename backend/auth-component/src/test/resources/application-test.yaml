@@ -1,4 +1,4 @@
-# Pruebas sin Docker: H2 en modo MySQL con el script de Databases/auth, sin RabbitMQ real.
+# Pruebas sin Docker: H2 en modo MySQL con el script de database/auth, sin RabbitMQ real.
 spring:
   datasource:
     url: jdbc:h2:mem:auth;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
@@ -8,7 +8,7 @@ spring:
   sql:
     init:
       mode: always
-      schema-locations: file:../../Databases/auth/01-init.sql, classpath:db/outbox.sql
+      schema-locations: file:../../database/auth/01-init.sql, classpath:db/outbox.sql
 
 JWT_SECRET: secreto-de-prueba-con-al-menos-32-bytes-0123456789
 

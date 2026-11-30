@@ -1,7 +1,7 @@
 """Pruebas de subredes del patrón Network Segmentation, contra el stack en ejecución.
 
     docker compose up --build -d
-    python Backend/network-segmentation/probar_subredes.py          # escribe resultados-subredes.json
+    python backend/network-segmentation/probar_subredes.py          # escribe resultados-subredes.json
 
 P1 - Matriz de alcanzabilidad entre subredes.
     Para cada subred (public_network 10.20.1.0/24, private_api 10.20.2.0/24, private_back 10.20.3.0/24)

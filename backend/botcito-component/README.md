@@ -198,7 +198,7 @@ Invoke-RestMethod -Method Post -Uri 'http://localhost:8086/engine/best-move' -Co
 
 ## Compatibilidad e integración
 
-El cliente actual `Backend/GameService/.../BotcitoClient.java` pide
+El cliente actual `backend/GameService/.../BotcitoClient.java` pide
 `POST /best-move` y lee el campo `move`. La ruta de compatibilidad devuelve los
 mismos campos del contrato y añade `move` con el mismo valor que `uci`.
 
@@ -283,7 +283,7 @@ En Debian/Ubuntu se puede instalar con `sudo apt-get install stockfish`.
 También se puede obtener desde <https://stockfishchess.org/download/>.
 
 ```bash
-cd Backend/botcito-component
+cd backend/botcito-component
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements-dev.txt
@@ -310,7 +310,7 @@ validación, mate/ahogado, compatibilidad Java, saturación, reinicio del motor 
 No comparan aperturas concretas porque la selección puede variar.
 
 Las pruebas del proxy se ejecutan en un entorno separado, desde
-`Backend/api-gateway`, instalando su `requirements-dev.txt` y ejecutando
+`backend/api-gateway`, instalando su `requirements-dev.txt` y ejecutando
 `python -m pytest -q`. Comprueban propagación de respuestas y errores de conexión
 con transporte HTTP simulado.
 

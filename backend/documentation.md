@@ -70,7 +70,7 @@ Decisiones de diseño:
 
 ## 3. Qué se hizo en el Game Service
 
-Ubicación: `Backend/GameService/`
+Ubicación: `backend/GameService/`
 
 | Archivo (paquete `com.chess.gameservice`) | Responsabilidad |
 |---|---|
@@ -254,7 +254,7 @@ Variables de entorno del Game Service:
 
 Variable de Game Logic: `MONGODB_URI` (por defecto `mongodb://localhost:27017/chess`).
 
-Todo junto (requiere Docker Desktop), desde `Backend/`:
+Todo junto (requiere Docker Desktop), desde `backend/`:
 
 ```powershell
 docker compose up --build -d

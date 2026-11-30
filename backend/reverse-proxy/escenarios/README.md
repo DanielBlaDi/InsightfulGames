@@ -12,7 +12,7 @@
 
 ```bash
 docker compose up -d
-cd Backend/reverse-proxy/escenarios
+cd backend/reverse-proxy/escenarios
 python medir_resistencia.py          # necesita httpx y el CLI de docker
 ```
 

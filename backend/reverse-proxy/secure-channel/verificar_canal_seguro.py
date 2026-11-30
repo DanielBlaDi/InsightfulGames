@@ -4,8 +4,8 @@
     $env:TLS_CA_FILE = "$(mkcert -CAROOT)\\rootCA.pem"     # CA que firmó el certificado PÚBLICO (nunca la clave)
 
     docker compose up --build -d        # compose.yaml ya incluye los WAF delante de los reverse proxies
-    python Backend/reverse-proxy/secure-channel/verificar_canal_seguro.py
-    python Backend/reverse-proxy/secure-channel/verificar_canal_seguro.py --control-negativo-upstream
+    python backend/reverse-proxy/secure-channel/verificar_canal_seguro.py
+    python backend/reverse-proxy/secure-channel/verificar_canal_seguro.py --control-negativo-upstream
 
 Variables: PROXY_HOST (localhost), FRONTEND_PORT, FRONTEND_HTTPS_PORT, MOBILE_HTTPS_PORT, TLS_CA_FILE y, para el
 control negativo, EDGE_TLS_DIR e INTERNAL_NEGATIVE_TLS_DIR (certs/internal/negative-wrong-name).

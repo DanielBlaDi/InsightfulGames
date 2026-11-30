@@ -34,7 +34,7 @@ import chess.matches.TimeControl;
 
 /**
  * Idempotencia de POST /internal/logic/games con creationKey + requestFingerprint, tal como los envía
- * Multiplayer (Backend/multiplayer-component/internal/service/service.go). El cuerpo es JSON literal
+ * Multiplayer (backend/multiplayer-component/internal/service/service.go). El cuerpo es JSON literal
  * para comprobar el nombre exacto del campo: requestFingerprint (antes se leía requestFingerPrint y
  * llegaba null, lo que provocaba un NullPointerException en el reintento).
  */

@@ -2,7 +2,7 @@
 
 Contrato técnico definitivo (secciones 4.11 y 5). FastAPI, puerto 8090. **Orquesta llamando directamente a los servicios** (Auth, Profile/Stats y Game Logic, rutas `/internal/<servicio>/*` de cada uno). No depende del gateway web ni de ningún gateway interno. Ya está en el `compose.yaml` raíz.
 
-**Partida local en vivo.** Crear, mover y rendirse usan los flows de `Backend/gateway-shared/orchestration` (los mismos del gateway web). Por eso la imagen se construye con contexto `./Backend` (`docker build -f api-gateway-mobile/Dockerfile Backend`) y, en local, `conftest.py` agrega `../gateway-shared` al `sys.path`. Para correr el gateway a mano:
+**Partida local en vivo.** Crear, mover y rendirse usan los flows de `backend/gateway-shared/orchestration` (los mismos del gateway web). Por eso la imagen se construye con contexto `./backend` (`docker build -f backend/api-gateway-mobile/Dockerfile backend`) y, en local, `conftest.py` agrega `../gateway-shared` al `sys.path`. Para correr el gateway a mano:
 `PYTHONPATH=../gateway-shared uvicorn main:app --port 8090`.
 
 **Lista de partidas.** El contrato (4.1) define `GET /internal/logic/games` → `{items, nextCursor}` y Game Logic ya lo cumple (GL-04). El gateway deja pasar esa respuesta sin transformarla: el cursor es opaco y la paginación la hace Game Logic. Una lista plana o el formato anterior `{matches, cursor}` ya no se convierten; se responden como 502 `UPSTREAM_ERROR`.
@@ -65,7 +65,7 @@ pytest -q     # las e2e se omiten si no defines MOBILE_GATEWAY_URL
 Como cada servicio tiene su propia URL, se mezcla real y simulado apuntando cada variable donde corresponda. `tools/fake_services.py` simula Auth, Profile/Stats y una parte de Game Logic en un solo puerto. **No es un reemplazo completo de los servicios reales:** no implementa el borrado de cuenta ni las operaciones de creación, movimientos y rendición de partidas locales.
 
 ```bash
-cd Backend/api-gateway-mobile
+cd backend/api-gateway-mobile
 export JWT_SECRET=<el mismo de tu .env, 32 bytes o más>
 
 # Auth, Profile/Stats y endpoints simulados de consulta de Game Logic

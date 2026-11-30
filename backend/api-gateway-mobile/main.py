@@ -9,7 +9,7 @@ Puerta de la app Kotlin:
 - Orquesta la saga de borrado de cuenta (DELETE /auth/account); es lo único que hace con el Tutor,
   no expone ninguna de sus rutas.
 - Partidas locales en vivo por REST (crear, mover, rendirse) con los flows compartidos de
-  Backend/gateway-shared/orchestration, los mismos del gateway web. Tras cada cambio avisa al hub de
+  backend/gateway-shared/orchestration, los mismos del gateway web. Tras cada cambio avisa al hub de
   Single Player (mejor esfuerzo). No crea partidas vs_bot ni multiplayer: no llama a Botcito.
 """
 

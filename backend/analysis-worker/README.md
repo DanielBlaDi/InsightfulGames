@@ -38,7 +38,7 @@ La prueba omitida es la integración con MongoDB real
 El apartado 17.1 del contrato define **Python 3.12**, pero varias tareas del
 mismo apartado piden un módulo Go 1.24. La decisión de este repositorio es
 **Python 3.12**, tomada explícitamente para este componente. Se conservan la
-carpeta `Backend/analysis-worker/`, el puerto 8089, el Dockerfile propio y el
+carpeta `backend/analysis-worker/`, el puerto 8089, el Dockerfile propio y el
 contrato funcional de la sección 17.
 
 La imagen base es `python:3.12-slim-bookworm`. En el entorno local las pruebas
@@ -311,7 +311,7 @@ La comprobación es *fail-closed*: cualquier excepción también produce 503.
 ## Estructura
 
 ```text
-Backend/analysis-worker/
+backend/analysis-worker/
 ├── app/
 │   ├── broker.py        # topología y publicación de reintentos/DLQ
 │   ├── calculation.py   # reconstrucción, mate, cpLoss y resumen
@@ -369,7 +369,7 @@ Las pruebas usan un `FakeAnalysisRepository` atómico con reloj simulado, porque
 Ejecutar la suite:
 
 ```powershell
-cd Backend/analysis-worker
+cd backend/analysis-worker
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 .\.venv\Scripts\python.exe -m pytest -q
@@ -390,7 +390,7 @@ una base con datos reales.
 ## Docker
 
 ```powershell
-docker build -t analysis-worker Backend/analysis-worker
+docker build -t analysis-worker backend/analysis-worker
 docker run --rm -p 8089:8089 `
   -e MONGO_ANALYSIS_URL=mongodb://host.docker.internal:27017 `
   -e RABBITMQ_URL=amqp://guest:guest@host.docker.internal:5672/ `
@@ -402,7 +402,7 @@ healthcheck usa `/health`.
 
 ## Handoff pendiente (fuera de este componente)
 
-Este repositorio solo modifica `Backend/analysis-worker/`. Para que el flujo
+Este repositorio solo modifica `backend/analysis-worker/`. Para que el flujo
 funcione de extremo a extremo, otras tareas deben completar:
 
 1. **Game Logic**: `GET /internal/logic/games/{id}/analysis-input` con

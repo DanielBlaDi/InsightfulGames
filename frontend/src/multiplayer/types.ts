@@ -1,4 +1,4 @@
-// Multijugador online (contrato técnico definitivo, sección 10; servicio Backend/multiplayer-component).
+// Multijugador online (contrato técnico definitivo, sección 10; servicio backend/multiplayer-component).
 // El GameState es el mismo de Single Player; aquí van solo los mensajes y cuerpos propios.
 import type { Color, EndReason, GameResult, GameState, Visibility } from '../game/types';
 
