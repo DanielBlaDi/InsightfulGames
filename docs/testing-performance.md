@@ -1,7 +1,5 @@
 # Testing and performance
 
-This file records where the current automated tests live, how to run the main suites, and what the performance result files in this branch report. Test results below are taken from tracked repository files; this documentation refresh did not execute the test suites or rerun the load tests.
-
 ## Test commands
 
 Run commands from the repository root unless a component directory is specified.
@@ -157,5 +155,3 @@ The full suite takes approximately 40 minutes according to the runner documentat
 ```powershell
 .\performance\ejecutar.ps1 -Pruebas humo,carga
 ```
-
-The runner refreshes its performance users before each scenario. Do not publish the generated user tokens or raw request files. Review `performance/informe_texto.py` after a new run because its explanatory analysis was written for the November 24, 2026 run and does not automatically update when the JSON metrics change.
