@@ -60,9 +60,7 @@ For every scenario, keep these states separate:
 3. **Tested:** a test or experiment has been run, with its setup and results recorded.
 4. **Verified in the integrated runtime:** the feature has been tested in the running system, not only with mocks or static checks.
 
-Do not present a proposal as implementation, a passing unit test as end-to-end verification, or a result from the older branch as a result from the current P4 design.
-
-## Immediate P4 work order
+## P4 work order
 
 1. Agree on the two performance patterns and four reliability patterns as a team.
 2. Define each quality-attribute scenario before implementation, including stimulus, environment, response, and measurable response target.

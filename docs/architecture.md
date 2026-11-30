@@ -1,3 +1,5 @@
+![Logo (Visualization Problems)](<doc_img/Logo.jpg>)
+
 # Architecture
 
 This document describes the architecture visible in the `lina-work` branch snapshot and its root `compose.yaml`. It is a description of the current implementation, not a claim that the P4 patterns have already been implemented.
@@ -10,39 +12,7 @@ The web client supports authentication, profile and statistics, game history, si
 
 ## Component and connector view
 
-```mermaid
-flowchart LR
-    Browser[Web browser] --> WAFW[WAF Web]
-    Android[Android app] --> WAFM[WAF Mobile]
-    WAFW --> RPW[Reverse Proxy Web]
-    WAFM --> RPM[Reverse Proxy Mobile]
-    RPW --> FE[Frontend: Express + Vike]
-    RPW --> GW[Web API Gateway]
-    RPM --> MGW[Mobile API Gateway]
-    GW --> AUTH[Auth]
-    GW --> GL[Game Logic]
-    GW --> SP[Single Player]
-    GW --> MP[Multiplayer]
-    GW --> TUTOR[Tutor]
-    GW --> BOT[Botcito]
-    GW --> PROF[Profile / Stats]
-    MGW --> AUTH
-    MGW --> GL
-    MGW --> PROF
-    MGW -. account deletion .-> TUTOR
-    MGW -. local-game publish .-> SP
-    AUTH <--> MQ[(RabbitMQ)]
-    GL <--> MQ
-    SP <--> MQ
-    PROF <--> MQ
-    TUTOR <--> MQ
-    GL --> MONGO[(MongoDB: games)]
-    AUTH --> MYSQL[(MySQL)]
-    PROF --> PG[(PostgreSQL)]
-    TUTOR --> MONGOA[(MongoDB: analysis)]
-    AW[Analysis Worker] <--> MQ
-    TW[Timeout Worker] --> GL
-```
+![C&C.png (Visualization Problems)](doc_img/C&C.png)
 
 ### Edge and presentation
 
@@ -102,58 +72,15 @@ The repository implements event flows including `user.registered` and `game.fini
 
 ## Deployment view
 
-The Compose file defines three IPv4 bridge networks:
-
-| Network | Subnet | `internal` | Main members |
-|---|---|---|---|
-| `public_network` | `10.20.1.0/24` | No | Two WAFs and two reverse proxies |
-| `private_api` | `10.20.2.0/24` | Yes | Reverse proxies, frontend, and both API gateways |
-| `private_back` | `10.20.3.0/24` | Yes | Both API gateways, backend services, workers, databases, and RabbitMQ |
-
-The reverse proxies bridge `public_network` and `private_api`. The two API gateways bridge `private_api` and `private_back`. No container is attached to both `public_network` and `private_back`.
-
-Only the WAFs publish host ports:
-
-| WAF | Host mapping | Purpose |
-|---|---|---|
-| `waf-web` | `${FRONTEND_PORT}:8080` | Web HTTP entry; redirects to HTTPS |
-| `waf-web` | `${FRONTEND_HTTPS_PORT}:8443` | Web HTTPS and WSS entry |
-| `waf-mobile` | `${MOBILE_HTTPS_PORT}:8443` | Android HTTPS entry |
-
-The reverse proxies expose container ports only. Their TLS listeners use port `8443`; their HTTP listeners exist for health checking and the documented internal redirect/HTTPS-required behavior. Backend services and databases are not published to the host in this Compose configuration.
+![Deployment View (Visualization Problems)](<doc_img/Deployment View.png>)
 
 ## Layered view
 
-The logical layers are:
-
-1. **Client layer:** browser and Android app.
-2. **Edge/security layer:** WAF and reverse proxy; client TLS termination occurs at the WAF, followed by a separate verified TLS connection to the reverse proxy.
-3. **Presentation and API layer:** React/Vike frontend and the web/mobile API gateways.
-4. **Application/domain layer:** Auth, Game Logic, Single Player, Multiplayer, Tutor, Botcito, and Profile/Stats.
-5. **Background processing layer:** Timeout Worker and Analysis Worker.
-6. **Data and messaging layer:** MySQL, MongoDB, PostgreSQL, and RabbitMQ.
-
-This is a logical view. The Docker networks and containers are described separately in the deployment view.
+![Layer View (Visualization Problems)](<doc_img/Layers.png>)
 
 ## Decomposition view
 
-| Repository path | Decomposition |
-|---|---|
-| `frontend/` | Pages, shared components, session handling, game UI, history, profile, statistics, multiplayer, and tutor UI |
-| `mobile/` | Android application and network client |
-| `backend/api-gateway/` | Web API routes, JWT/session handling, REST/WebSocket flows, and request orchestration |
-| `backend/api-gateway-mobile/` | Mobile API routes, Bearer JWT handling, mobile account/game flows |
-| `backend/gateway-shared/orchestration/` | Shared account, analysis, game, multiplayer, visibility, upstream, and WebSocket orchestration modules |
-| `backend/GameLogic/` | Game domain, rules, persistence, REST API, and game events |
-| `backend/GameService/` | Single-player WebSocket service |
-| `backend/multiplayer-component/` | Go multiplayer service, domain, HTTP API, Game Logic client, messaging, and realtime hub |
-| `backend/auth-component/` | Authentication domain, persistence, JWT, and registration outbox |
-| `backend/profile-stats-component/` | Profile/statistics domain, persistence, and event consumers |
-| `backend/tutor-component/` and `backend/botcito-component/` | Tutor and engine/analysis capabilities |
-| `backend/analysis-worker/` and `backend/timeout-worker/` | Asynchronous and time-based processing |
-| `backend/reverse-proxy/` and `backend/waf/` | Nginx edge routing and WAF support configuration |
-| `database/` | MySQL, PostgreSQL, and MongoDB initialization scripts |
-| `performance/` | k6 scenarios, monitoring, and committed result summaries |
+![Decomposition View (Visualization Problems)](<doc_img/Decomposition.png>)
 
 ## Architectural patterns visible in this branch
 

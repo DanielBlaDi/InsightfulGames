@@ -92,10 +92,3 @@ P4 requires the P3 security scenarios to remain ensured during the reliability r
 - Secure Channel (TLS) with WAF.
 
 For each new P4 pattern, check that the redesign does not bypass the WAF, expose internal ports, reintroduce client-trusted identity headers, weaken TLS verification, or bypass the rate limits.
-
-## Key-handling rules
-
-- Keep `.env` out of Git.
-- Keep `certs/` out of Git.
-- Never share `rootCA-key.pem`, `certs/internal/ca/ca.key`, `tls.key`, database passwords, JWT secrets, or test-user tokens.
-- If private keys or credentials are included in a shared archive, treat them as exposed and rotate/reissue them.
