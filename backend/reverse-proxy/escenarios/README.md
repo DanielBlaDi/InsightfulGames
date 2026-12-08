@@ -17,7 +17,8 @@ python medir_resistencia.py          # necesita httpx y el CLI de docker
 ```
 
 Las entradas son HTTPS (Secure Channel, `docs/secure-channel-tls.md`): el script valida el certificado
-público con la CA de `TLS_CA_FILE` (obligatoria) y nunca desactiva la verificación:
+público con la CA de `TLS_CA_FILE` y nunca desactiva la verificación. Por defecto usa `certs/ca-desarrollo.crt`
+(la copia de la CA de mkcert que deja `iniciar.cmd` / `bash iniciar.sh`). Para usar otra:
 
 ```powershell
 $env:TLS_CA_FILE = "$(mkcert -CAROOT)\rootCA.pem"

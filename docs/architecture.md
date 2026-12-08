@@ -102,6 +102,44 @@ The repository implements event flows including `user.registered` and `game.fini
 
 ## Deployment view
 
+```mermaid
+flowchart LR
+    Browser["Web browser"] -- "HTTPS / WSS :8443<br/>HTTP :80 → 301" --> WAFW
+    Android["Android app<br/>(emulator: 10.0.2.2)"] -- "HTTPS :8444" --> WAFM
+    subgraph HOST["Docker host: one machine, docker compose (project insightfulgames)"]
+        subgraph PUB["public_network 10.20.1.0/24"]
+            WAFW["waf-web<br/>10.20.1.13"]
+            WAFM["waf-mobile<br/>10.20.1.14"]
+        end
+        RPW["reverse-proxy-web<br/>10.20.1.11 · 10.20.2.10"]
+        RPM["reverse-proxy-mobile<br/>10.20.1.12 · 10.20.2.11"]
+        subgraph API["private_api 10.20.2.0/24 (internal)"]
+            FE["frontend<br/>10.20.2.12"]
+        end
+        GW["api-gateway-component<br/>10.20.2.14 · 10.20.3.11"]
+        MGW["api-gateway-mobile<br/>10.20.2.13 · 10.20.3.10"]
+        subgraph BACK["private_back 10.20.3.0/24 (internal)"]
+            SVC["auth · game-logic · single-player · multiplayer<br/>tutor · botcito · botcito-analysis · profile-stats<br/>10.20.3.12 – .19"]
+            WK["timeout-worker · analysis-worker<br/>10.20.3.20 – .21"]
+            MQ[("rabbitmq<br/>10.20.3.22")]
+            DB[("mongo · mongo-analysis · mysql · postgres-profile<br/>10.20.3.23 – .26<br/>named volumes")]
+        end
+    end
+    WAFW -- "HTTPS, internal CA verified" --> RPW
+    WAFM -- "HTTPS, internal CA verified" --> RPM
+    RPW --> FE
+    RPW --> GW
+    RPM --> MGW
+    GW --> SVC
+    MGW --> SVC
+    SVC --> DB
+    SVC <--> MQ
+    WK <--> MQ
+    WK --> SVC
+```
+
+Each box is a container. A container drawn between two subnets has one IP in each: the reverse proxies bridge `public_network` and `private_api`, and the gateways bridge `private_api` and `private_back`. Certificates are bind-mounted read-only from `certs/`; databases and the broker keep their data in named volumes. `iniciar.cmd` / `bash iniciar.sh` prepare `.env` and the certificates and start this deployment (`docs/deployment.md`).
+
 The Compose file defines three IPv4 bridge networks:
 
 | Network | Subnet | `internal` | Main members |
@@ -124,6 +162,36 @@ The reverse proxies expose container ports only. Their TLS listeners use port `8
 
 ## Layered view
 
+```mermaid
+flowchart TB
+    subgraph L1["1 · Client"]
+        C1["Web browser"]
+        C2["Android app"]
+    end
+    subgraph L2["2 · Edge / security"]
+        E1["waf-web · waf-mobile<br/>TLS termination, ModSecurity + CRS"]
+        E2["reverse-proxy-web · reverse-proxy-mobile<br/>routing, rate limit, header cleaning"]
+    end
+    subgraph L3["3 · Presentation and API"]
+        P1["Frontend (Express + Vike SSR)"]
+        P2["Web API Gateway · Mobile API Gateway<br/>shared orchestration package"]
+    end
+    subgraph L4["4 · Application / domain"]
+        D1["Auth · Game Logic · Single Player · Multiplayer<br/>Tutor · Botcito · Profile/Stats"]
+    end
+    subgraph L5["5 · Background processing"]
+        B1["Timeout Worker · Analysis Worker"]
+    end
+    subgraph L6["6 · Data and messaging"]
+        M1[("MySQL · MongoDB ×2 · PostgreSQL · RabbitMQ")]
+    end
+    L1 --> L2 --> L3 --> L4 --> L6
+    L5 --> L4
+    L5 --> L6
+```
+
+An arrow means "is allowed to use". Each layer calls only the layer below it; no client reaches the API layer without passing through the edge, and the edge never reaches the domain or data layers directly. The workers are triggered by time or by events and use the domain services and the data/messaging layer.
+
 The logical layers are:
 
 1. **Client layer:** browser and Android app.
@@ -136,6 +204,37 @@ The logical layers are:
 This is a logical view. The Docker networks and containers are described separately in the deployment view.
 
 ## Decomposition view
+
+```mermaid
+flowchart TB
+    IG["InsightfulGames"]
+    IG --> CL["Clients"]
+    IG --> EDGE["Edge"]
+    IG --> GWS["Gateways"]
+    IG --> DOM["Domain services"]
+    IG --> BG["Workers"]
+    IG --> OPS["Data and operations"]
+    CL --> FE["frontend/<br/>pages · components · session · game UI"]
+    CL --> MOB["mobile/<br/>Android app · network client"]
+    EDGE --> WAF["backend/waf/"]
+    EDGE --> RP["backend/reverse-proxy/<br/>nginx · secure-channel · escenarios"]
+    GWS --> GWW["backend/api-gateway/"]
+    GWS --> GWM["backend/api-gateway-mobile/"]
+    GWS --> ORQ["backend/gateway-shared/orchestration/"]
+    DOM --> AUTH["backend/auth-component/"]
+    DOM --> GL["backend/GameLogic/"]
+    DOM --> SP["backend/GameService/<br/>(Single Player)"]
+    DOM --> MP["backend/multiplayer-component/"]
+    DOM --> TUT["backend/tutor-component/"]
+    DOM --> BOT["backend/botcito-component/"]
+    DOM --> PROF["backend/profile-stats-component/"]
+    BG --> AW["backend/analysis-worker/"]
+    BG --> TW["backend/timeout-worker/"]
+    OPS --> DBI["database/<br/>init scripts"]
+    OPS --> NS["backend/network-segmentation/"]
+    OPS --> PERF["performance/<br/>k6"]
+    OPS --> INI["iniciar.* · scripts/<br/>environment setup"]
+```
 
 | Repository path | Decomposition |
 |---|---|
@@ -154,6 +253,7 @@ This is a logical view. The Docker networks and containers are described separat
 | `backend/reverse-proxy/` and `backend/waf/` | Nginx edge routing and WAF support configuration |
 | `database/` | MySQL, PostgreSQL, and MongoDB initialization scripts |
 | `performance/` | k6 scenarios, monitoring, and committed result summaries |
+| `iniciar.cmd`, `iniciar.ps1`, `iniciar.sh`, `scripts/` | One-command setup: development certificates, `.env` completion and `docker compose up` |
 
 ## Architectural patterns visible in this branch
 

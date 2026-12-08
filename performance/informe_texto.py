@@ -80,10 +80,111 @@ TEXTO["entorno_salud"] = """<p>La sonda pide <code>/health</code> a través del 
 aplicación, así que si tarda más de 1 s el retraso es del entorno. Una «lectura de CPU imposible» es una muestra de
 <code>docker stats</code> por encima de 12 núcleos: ocurre cuando la máquina virtual se detuvo entre dos mediciones.</p>"""
 
+TEXTO["resumen"] = """
+<p>Pruebas de carga con k6 contra el stack completo, entrando por los WAF por HTTPS como un usuario real, con la
+aplicación y el generador de carga en el mismo portátil. Resultados principales:</p>
+<ul>
+<li><b>Uso normal (carga, 40 usuarios):</b> una vez caliente, el sistema va holgado: 0 fallos en 7.977 peticiones y
+p95 de 68 ms en lecturas, 67 ms en páginas y 115 ms en escrituras. Los 31 fallos y la cola de varios segundos de esa
+prueba ocurrieron todos en los dos primeros minutos: es el arranque en frío de los servicios.</li>
+<li><b>Subida brusca (pico, 10 → 200 usuarios en 10 s):</b> sin fallos y con p95 de 127 ms. El sistema absorbe el salto.</li>
+<li><b>Capacidad (estrés):</b> hasta 200 usuarios simultáneos (~157 peticiones/s) no hay ningún fallo y el p95 queda
+por debajo de 300 ms. Al subir a 300 aparecen respuestas 503 en la API web y peticiones que esperan hasta 60 s: el
+punto de quiebre en este equipo está entre 200 y 300 usuarios.</li>
+<li><b>Bot:</b> cuando hay un motor libre, el bot responde en ~0,55 s (p95 747 ms, objetivo 3 s), pero Botcito tiene
+2 motores y rechaza lo que no cabe (<code>ENGINE_BUSY</code>). Con 4 partidas simultáneas ya falla el 12 % de las
+jugadas del bot, y con 12 partidas el 46 %. Es el cuello de botella más bajo del sistema.</li>
+<li><b>Inicio de sesión:</b> ver la sección «Inicio de sesión por encima del límite».</li>
+</ul>
+"""
+
+TEXTO["analisis"] = """
+<h3>1. El sistema caliente cumple holgadamente con uso normal</h3>
+<p>La prueba de carga no cumple dos umbrales en el total: p95 de lecturas de 575 ms (objetivo 500 ms) y una cola
+p99 de 11,9 s. Pero todas las peticiones de más de 5 s (125) y los 31 fallos están entre los segundos 30 y 130, en
+dos ráfagas de unos 10 s, mientras los usuarios subían de 0 a 40. En esas ráfagas la sonda del entorno respondía
+normal (solo 6 de las 125 coinciden con una sonda lenta), así que no fue la máquina virtual detenida, sino los
+servicios recién arrancados: compilación JIT de la JVM en Game Logic y Profile/Stats y pools de conexiones que se abren
+con las primeras peticiones. Del segundo 130 al final: 0 fallos y p95 entre 67 y 115 ms en todos los tipos. La prueba
+de humo, la primera tras levantar el stack, muestra el mismo efecto con lecturas a p95 de 814 ms.</p>
+
+<h3>2. Capacidad: estable hasta 200 usuarios, quiebre al pasar a 300</h3>
+<table>
+<tr><th>Escalón (estrés)</th><th>Peticiones/s</th><th>p95</th><th>Fallos</th></tr>
+<tr><td>50 usuarios</td><td>~40</td><td>43–50 ms</td><td>0</td></tr>
+<tr><td>100 usuarios</td><td>~81</td><td>52–54 ms</td><td>0</td></tr>
+<tr><td>200 usuarios</td><td>~157</td><td>144–297 ms</td><td>0</td></tr>
+<tr><td>subida de 200 a 300</td><td>~117</td><td>3,8 s</td><td>0</td></tr>
+<tr><td>300 usuarios</td><td>cae a ~30–84</td><td>hasta 60 s</td><td>905 (503 y timeouts)</td></tr>
+</table>
+<p>El rendimiento crece casi lineal hasta 200 usuarios y, al pasar a 300, el sistema deja de atender más: las
+peticiones por segundo caen en vez de subir. Es la señal de saturación. Los fallos son casi todos respuestas
+<b>503 en las lecturas de la API web</b> (<code>/api/profile/me</code>, <code>/api/stats/me</code>,
+<code>/api/games</code>), que la página pide en paralelo, más peticiones que k6 corta a los 60 s. La app móvil casi
+no falla (13 respuestas 503). El componente con más CPU es el gateway web (p95 141 % de un núcleo), seguido del
+móvil y del WAF web, mientras la CPU total del equipo se queda en una media del 31 %. Eso sugiere que el límite no es
+la CPU de la máquina, sino un componente de un solo proceso que se satura (el gateway web y sus llamadas en paralelo
+a Profile/Stats y Game Logic). En ese tramo la sonda del entorno también tuvo 6 lecturas lentas, así que parte de la
+cola extrema es del entorno.</p>
+
+<h3>3. Picos: se absorben sin pérdida</h3>
+<p>Pasar de 10 a 200 usuarios en 10 s no produjo ningún fallo y el p95 fue de 127 ms. Como 200 usuarios está dentro de
+la capacidad medida en estrés, el sistema absorbe la subida sin colas visibles y vuelve al nivel bajo sin arrastrar
+errores.</p>
+
+<h3>4. Bot: la capacidad del motor es de 2 jugadas a la vez</h3>
+<p>El tiempo de respuesta del bot cumple el objetivo cuando hay un motor libre: mediana 548 ms, casi todo los
+~0,5 s que el motor piensa a propósito, y la jugada humana se confirma por WSS con p95 de 68 ms. El problema es la
+disponibilidad: Botcito tiene un pool de 2 motores y, si los dos están ocupados, responde <code>ENGINE_BUSY</code> en
+vez de esperar. 317 de los 334 errores son de ese tipo, y crecen con la concurrencia:</p>
+<table>
+<tr><th>Partidas simultáneas</th><th>Jugadas del bot que llegan</th></tr>
+<tr><td>4</td><td>112 de 127 (88 %)</td></tr>
+<tr><td>8</td><td>195 de 273 (71 %)</td></tr>
+<tr><td>12</td><td>234 de 435 (54 %)</td></tr>
+</table>
+<p>Como una partida se corta en el primer error y cada partida pide 8 jugadas al bot, solo 22 de 356 partidas
+terminaron completas. Con 1 y 2 partidas, los 17 errores fueron <code>ENGINE_TIMEOUT</code> y
+<code>SERVICES_UNAVAILABLE</code> en el primer minuto y medio: el motor recién arrancado, no la concurrencia.</p>
+"""
+
+TEXTO["recomendaciones"] = """
+<ol>
+<li><b>Botcito:</b> encolar las peticiones al motor con un tiempo máximo de espera (p. ej. 2 s) en vez de rechazarlas
+al instante, y dimensionar el pool según los núcleos disponibles o con réplicas. Con jugadas de ~0,5 s, 2 motores
+atienden unas 4 jugadas/s. Cada partida pide una jugada cada ~2,6 s (1–3 s de pausa más la respuesta), así que con
+una cola 8 partidas (~3 jugadas/s) caben sin errores, y 12 (~4,6 jugadas/s) necesitan al menos 3 motores.</li>
+<li><b>Gateways:</b> ejecutar varios procesos (workers) por gateway o varias réplicas detrás de los reverse proxies;
+son el primer componente que se satura al pasar de 200 usuarios. Encaja con los patrones de escalabilidad y
+confiabilidad del Prototipo 4.</li>
+<li><b>Fallar rápido:</b> peticiones de hasta 60 s indican que nadie corta la espera. Poner tiempos máximos cortos
+en las llamadas del gateway a los servicios y en los proxies, con reintentos acotados o un circuit breaker, para que
+con sobrecarga el usuario reciba un error rápido y el sistema no acumule peticiones colgadas.</li>
+<li><b>Calentamiento:</b> hacer unas peticiones de calentamiento al desplegar, o readiness checks que ejerciten la
+base de datos, para que los primeros usuarios no paguen el arranque en frío de la JVM.</li>
+<li><b>Repetir con mejor entorno:</b> correr k6 en otra máquina, o con más RAM libre, para separar el ruido del
+entorno de los límites reales, y repetir cada prueba para tener varias corridas.</li>
+</ol>
+"""
+
+TEXTO["limitaciones"] = """
+<ul>
+<li>El sistema y k6 corrieron en el mismo portátil, con unos 2 GB de RAM libres y unos 3 GB paginados. Las cifras
+describen esta máquina, no la capacidad de un servidor.</li>
+<li>Una sola corrida por prueba: no hay repeticiones ni intervalos de confianza.</li>
+<li>No se probó el multijugador en línea, el análisis del tutor, la descarga de los archivos estáticos ni la interfaz
+de la app Android.</li>
+<li>En Docker Desktop todos los clientes del equipo llegan a los proxies con la misma IP, así que el límite de login
+de 10/s por IP actúa como un límite global para la prueba: los usuarios de prueba se preparan despacio por eso.</li>
+<li>La sonda del entorno (<code>/health</code> cada 3 s) detecta pausas largas de la máquina virtual, pero no las de
+menos de 3 s.</li>
+</ul>
+"""
+
 TEXTO["repetir"] = """
 <pre>winget install GrafanaLabs.k6             # una vez
 pip install psutil                          # para el monitor de recursos
-docker compose up -d                        # stack con los WAF y los certificados (docs/secure-channel-tls.md)
+.\\iniciar.cmd                               # stack con los WAF y los certificados (docs/deployment.md)
 .\\performance\\ejecutar.ps1                 # toda la batería (~40 min); o -Pruebas carga,bot
 python performance\\informe.py               # genera performance\\resultados\\informe.html
 msedge --headless --no-pdf-header-footer --print-to-pdf=docs\\pruebas-rendimiento-k6.pdf performance\\resultados\\informe.html</pre>
@@ -91,5 +192,3 @@ msedge --headless --no-pdf-header-footer --print-to-pdf=docs\\pruebas-rendimient
 (los CSV por petición y los tokens no se versionan).</p>
 """
 
-for clave in ("resumen", "analisis", "recomendaciones", "limitaciones"):
-    TEXTO.setdefault(clave, "<p><i>Pendiente.</i></p>")

@@ -80,11 +80,10 @@ python -m pip install crossplane pyyaml
 python backend/reverse-proxy/secure-channel/validar_config.py
 ```
 
-Runtime TLS/WAF verification requires a running stack and a trusted development CA:
+Runtime TLS/WAF verification requires a running stack. It trusts `certs/ca-desarrollo.crt`, the copy of the development CA left by `iniciar.cmd` / `bash iniciar.sh`; set `TLS_CA_FILE` to use another CA file:
 
 ```powershell
 python -m pip install "websockets<14"
-$env:TLS_CA_FILE = "$(mkcert -CAROOT)\rootCA.pem"
 python backend\reverse-proxy\secure-channel\verificar_canal_seguro.py
 ```
 
@@ -148,7 +147,7 @@ On Windows PowerShell:
 ```powershell
 winget install GrafanaLabs.k6
 python -m pip install psutil
-# Start the application after completing docs/deployment.md.
+.\iniciar.cmd        # starts the stack and trusts the development CA (docs/deployment.md)
 .\performance\ejecutar.ps1
 ```
 

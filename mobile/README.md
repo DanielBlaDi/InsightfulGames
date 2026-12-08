@@ -7,12 +7,15 @@ reloj de 10 min) y **borrado de cuenta**. No juega contra el bot ni multijugador
 
 ## Cómo abrirla
 1. Android Studio (Koala o más nuevo) → *Open* → esta carpeta.
-2. Levantar el stack y revisar `BASE_URL` (Secure Channel, `docs/secure-channel-tls.md`: la app solo usa HTTPS):
-   - Emulador: `https://10.0.2.2:8444/` (ya configurado; `8444` = `MOBILE_HTTPS_PORT`). Antes, instala en el
-     emulador la CA de desarrollo (`mkcert -CAROOT` → `rootCA.pem`, sección 8.5 de la guía): la variante debug
-     confía en las CA instaladas por el usuario; el certificado debe incluir `10.0.2.2`.
-   - Dispositivo físico: `.\gradlew installDebug -PinsightfulDebugBaseUrl=https://<IP-del-PC>:8444/` con un
-     certificado que incluya esa IP.
+2. Levantar el stack con `iniciar.cmd` (Windows) o `bash iniciar.sh` (macOS/Linux) en la raíz del repositorio, y
+   revisar `BASE_URL` (Secure Channel, `docs/security.md`: la app solo usa HTTPS):
+   - Emulador: `https://10.0.2.2:8444/` (ya configurado; `8444` = `MOBILE_HTTPS_PORT`). **No hay que instalar la CA
+     en el emulador**: la variante debug empaqueta la CA de desarrollo que `iniciar` deja en `certs/ca-desarrollo.crt`.
+     Lo hace la tarea `configurarRedDebug` de `app/build.gradle.kts` con la plantilla
+     `app/src/debug/network_security_config.plantilla.xml`. Si falta ese archivo, el build lo avisa y la app solo
+     confía en las CA instaladas en el dispositivo, como antes (`docs/deployment.md`, sección *Android emulator*).
+   - Dispositivo físico: `iniciar.cmd -IpLan <IP-del-PC>`, para que el certificado incluya esa IP, y luego
+     `.\gradlew installDebug -PinsightfulDebugBaseUrl=https://<IP-del-PC>:8444/`.
    - Siempre con `/` al final y **sin** `/api`. La app habla con el gateway móvil (a través de
      `reverse-proxy-mobile`), no con el web. El build falla si la URL no empieza por `https://`.
 3. **Backend real: validado el 2026-11-21** (MOB-01) en un emulador Android 14 contra `docker compose up` completo

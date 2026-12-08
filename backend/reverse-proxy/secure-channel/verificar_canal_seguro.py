@@ -1,13 +1,15 @@
 """Verificación del Secure Channel y del WAF (Prototype 3, escenario 1) contra el stack en Docker.
 
     pip install "websockets<14"     # la API extra_headers (el proyecto usa websockets 12)
-    $env:TLS_CA_FILE = "$(mkcert -CAROOT)\\rootCA.pem"     # CA que firmó el certificado PÚBLICO (nunca la clave)
+    # TLS_CA_FILE: CA que firmó el certificado PÚBLICO (nunca la clave). Por defecto certs/ca-desarrollo.crt, la
+    # copia de la CA de mkcert que dejan iniciar.cmd / iniciar.sh. O bien: $env:TLS_CA_FILE = "$(mkcert -CAROOT)\\rootCA.pem"
 
     docker compose up --build -d        # compose.yaml ya incluye los WAF delante de los reverse proxies
     python Backend/reverse-proxy/secure-channel/verificar_canal_seguro.py
     python Backend/reverse-proxy/secure-channel/verificar_canal_seguro.py --control-negativo-upstream
 
-Variables: PROXY_HOST (localhost), FRONTEND_PORT, FRONTEND_HTTPS_PORT, MOBILE_HTTPS_PORT, TLS_CA_FILE y, para el
+Variables: PROXY_HOST (localhost), FRONTEND_PORT, FRONTEND_HTTPS_PORT y MOBILE_HTTPS_PORT (si no están definidas,
+se leen de .env), TLS_CA_FILE y, para el
 control negativo, EDGE_TLS_DIR e INTERNAL_NEGATIVE_TLS_DIR (certs/internal/negative-wrong-name).
 Todas las conexiones TLS VALIDAN el certificado y el nombre del host: ninguna prueba desactiva la verificación.
 Escribe resultados-canal-seguro.json junto a este archivo (evidencia para el informe).
@@ -34,11 +36,33 @@ from pathlib import Path
 import websockets
 
 ROOT = Path(__file__).resolve().parents[3]
+
+
+def leer_env():
+    """Valores de .env (los mismos que usa compose.yaml); una variable de entorno los reemplaza."""
+    valores = {}
+    try:
+        for linea in (ROOT / ".env").read_text(encoding="utf-8-sig").splitlines():
+            m = re.match(r"^([A-Z][A-Z0-9_]*)=(.*)$", linea)
+            if m and m.group(2).strip():
+                valores[m.group(1)] = m.group(2).strip()
+    except OSError:
+        pass
+    return valores
+
+
+ENV = leer_env()
+
+
+def conf(nombre, defecto):
+    return os.getenv(nombre) or ENV.get(nombre) or defecto
+
+
 HOST = os.getenv("PROXY_HOST", "localhost")
-HTTP_PORT = int(os.getenv("FRONTEND_PORT", "8080"))
-HTTPS_PORT = int(os.getenv("FRONTEND_HTTPS_PORT", "8443"))
-MOBILE_PORT = int(os.getenv("MOBILE_HTTPS_PORT", "8444"))
-CA_FILE = os.getenv("TLS_CA_FILE", "")
+HTTP_PORT = int(conf("FRONTEND_PORT", "80"))
+HTTPS_PORT = int(conf("FRONTEND_HTTPS_PORT", "8443"))
+MOBILE_PORT = int(conf("MOBILE_HTTPS_PORT", "8444"))
+CA_FILE = os.getenv("TLS_CA_FILE") or str(ROOT / "certs" / "ca-desarrollo.crt")  # la deja iniciar.cmd / iniciar.sh
 ORIGIN = f"https://{HOST}" if HTTPS_PORT == 443 else f"https://{HOST}:{HTTPS_PORT}"
 PASSWORD = "Clave-Segura-123"
 
@@ -271,8 +295,8 @@ def waf_checks(session):
 
 def upstream_negative_control():
     print("\n== Control negativo: el WAF rechaza un proxy con certificado incorrecto (recrea reverse-proxy-web)")
-    edge = os.getenv("EDGE_TLS_DIR", "./certs/edge")
-    wrong = os.getenv("INTERNAL_NEGATIVE_TLS_DIR", "./certs/internal/negative-wrong-name")
+    edge = conf("EDGE_TLS_DIR", "./certs/edge")
+    wrong = conf("INTERNAL_NEGATIVE_TLS_DIR", "./certs/internal/negative-wrong-name")
     cases = (("certificado de otra CA (el público de mkcert)", edge),
              ("CA interna pero nombre 'otro-servicio'", wrong))
     try:
@@ -306,7 +330,8 @@ def main():
     ap.add_argument("--modo", choices=("waf",), help=argparse.SUPPRESS)
     args = ap.parse_args()
     if not CA_FILE or not Path(CA_FILE).is_file():
-        print("Define TLS_CA_FILE con el certificado de la CA (p. ej. \"$(mkcert -CAROOT)\\rootCA.pem\").")
+        print(f"No existe {CA_FILE}: ejecuta iniciar.cmd / bash iniciar.sh, o define TLS_CA_FILE con el certificado "
+              "de la CA (p. ej. \"$(mkcert -CAROOT)\\rootCA.pem\").")
         sys.exit(2)
 
     # ------------------------------------------------------------------ web: TLS cliente -> WAF

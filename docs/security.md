@@ -40,7 +40,7 @@ Certificates and keys are mounted read-only. The public WAF certificate director
 
 **Important scope limit:** TLS terminates at the reverse proxies. Requests from the reverse proxies to the frontend and gateways, and service-to-service communication within the internal Docker networks, use the protocols configured by those components (primarily HTTP and AMQP here). This is not end-to-end TLS or mutual TLS between every microservice.
 
-The current branch requires certificate files to be generated on the host before startup. It does not provision them automatically in Compose.
+Certificate files are generated on the host before startup, by `iniciar.cmd` / `bash iniciar.sh` or by hand (`docs/deployment.md`). Compose does not create them: the mounts use `create_host_path: false`, so a missing certificate stops startup with a visible error instead of falling back to HTTP.
 
 ## Reverse-proxy controls
 
@@ -65,6 +65,72 @@ The gateway independently validates JWT/session identity. The web gateway accept
 | `private_back` | `10.20.3.0/24` | Gateways, backend services, workers, databases, and broker |
 
 `private_api` and `private_back` are configured as internal Docker networks. The reverse proxies do not have direct access to Auth, Game Logic, databases, or RabbitMQ; backend service access is through the API gateways.
+
+## Security scenarios
+
+Each scenario follows the quality-attribute scenario template: source, stimulus, artifact, environment, response and response measure. The environment of all five is the same: the full stack running with `docker compose` on one host in normal operation, measured through the public entries (`waf-web` :8443, `waf-mobile` :8444). The measures are the ones recorded by the scripts named in each row. Scenarios 1–3 are the patterns required by the assignment; scenarios 4 and 5 are the team's own.
+
+### 1. Secure Channel (TLS)
+
+| Part | Description |
+|---|---|
+| Source | Attacker on the network path between the client and the system, or a component impersonating a reverse proxy inside the Docker network |
+| Stimulus | Tries to read or alter traffic: plain HTTP, TLS 1.0/1.1 downgrade, a certificate from an untrusted CA, a certificate with the wrong name |
+| Artifact | Client → WAF connection (public certificate) and WAF → reverse proxy connection (internal CA) |
+| Response | HTTP is redirected (301) before any proxying. TLS 1.0/1.1 and untrusted or wrong-name certificates are rejected. The WAF verifies chain and name of the proxy certificate and answers 502 if it fails. The session cookie is `Secure; HttpOnly; SameSite=Lax` |
+| Response measure | 84/84 runtime checks and 87/87 with the negative upstream control (`verificar_canal_seguro.py`); 85/85 static checks (`validar_config.py`); 0 connections accepted with TLS < 1.2 or an invalid certificate |
+| Tactics | Resist attacks: encrypt data, authenticate actors (server certificates), limit exposure |
+| Pattern | Secure Channel |
+
+### 2. Reverse Proxy
+
+| Part | Description |
+|---|---|
+| Source | Authenticated or anonymous external user |
+| Stimulus | Requests internal routes (`/internal` written in upper case, percent-encoded, with `..`, `//` or `;`); connects straight to service ports; sends `X-User-Id` with another user's id |
+| Artifact | `reverse-proxy-web` and `reverse-proxy-mobile`, and the services behind them |
+| Response | The proxy rejects internal routes before any gateway sees them, only the WAFs publish ports, and the client's `X-User-Id` is removed; identity comes from the validated token |
+| Response measure | Internal routes: 39/39 web and 34/34 mobile blocked (100 %), 0 in gateway logs. Ports: 0/15 reachable from the host. Impersonation: 0/56 responses with the victim's data; 28/28 requests without a token → 401 (`medir_resistencia.py`, `docs/escenarios-seguridad-reverse-proxy.pdf`) |
+| Tactics | Resist attacks: limit exposure, limit access, separate entities |
+| Pattern | Reverse Proxy |
+
+### 3. Network Segmentation
+
+| Part | Description |
+|---|---|
+| Source | Attacker who has taken over an edge container (WAF or reverse proxy) |
+| Stimulus | Tries to open TCP connections from that container to services, databases or the broker in other subnets |
+| Artifact | Docker networks `public_network`, `private_api` and `private_back` (the last two `internal`) |
+| Response | Only the allowed paths exist: WAF → proxy, proxy → frontend/gateway, gateway → services. No container is attached to both `public_network` and `private_back` |
+| Response measure | 45 connection attempts: 15/15 allowed paths reached, 30/30 forbidden paths blocked, 0 violations; network audit 40/40 (`backend/network-segmentation/probar_subredes.py`, `resultados-subredes.json`) |
+| Tactics | Resist attacks: separate entities, limit access, limit exposure |
+| Pattern | Network Segmentation |
+
+### 4. Web Application Firewall (team pattern)
+
+| Part | Description |
+|---|---|
+| Source | External attacker, manual or with automated scanners (sqlmap, Nikto) |
+| Stimulus | Sends malicious requests to the public entries: SQL injection (query, JSON body, UNION, time-based), XSS (query, JSON, `javascript:`), path traversal and LFI, command and PHP injection, Log4Shell, probes for `.env` or `.git`, SSRF, NoSQL injection, methods and Content-Types that are not allowed |
+| Artifact | `waf-web` and `waf-mobile` (ModSecurity + OWASP Core Rule Set, blocking mode, paranoia level 1) and everything behind them |
+| Response | The WAF decrypts and inspects each request and blocks it at the edge, before it reaches a reverse proxy, writing the reason to its audit log. Legitimate traffic, including passwords that contain `'`, `--`, `<>` or `1=1`, passes unchanged |
+| Response measure | 49/49 malicious requests (100 %) stopped at the WAF: 44 by CRS (403), 5 by the WAF's Nginx (400/405). 0 of them appear in reverse-proxy or gateway logs. 32/32 legitimate requests succeed (0 false positives) |
+| Tactics | Detect attacks: detect intrusion (signatures and anomaly score); Resist attacks: validate input, limit access |
+| Pattern | Web Application Firewall (Intercepting Validator) |
+
+### 5. Rate Limiting of authentication (team pattern)
+
+| Part | Description |
+|---|---|
+| Source | External attacker running a password-guessing script from one IP |
+| Stimulus | 300 login attempts with wrong passwords, as fast as possible (50 concurrent; 44 attempts/s on web, 57 attempts/s on mobile) while a legitimate user logs in from another IP |
+| Artifact | Login and register endpoints, through `reverse-proxy-web` and `reverse-proxy-mobile` (`limit_req`, 10 requests/s per IP, burst 20) |
+| Response | Nginx lets through at most the configured rate per IP and answers 429 to the rest without calling Auth. Other IPs keep their own quota |
+| Response measure | Rate reaching Auth: 8.7 attempts/s web and 9.3 attempts/s mobile, under the 10/s limit; the attack is slowed 5–6×. Blocked with 429: 220/300 web and 230/300 mobile; 80 and 70 attempts reached Auth, within the theoretical maximum of 89 and 73 for that duration. Legitimate user: 20/20 logins OK on each entry (p95 805 ms web, 340 ms mobile) (`medir_resistencia.py`, S1) |
+| Tactics | Resist attacks: limit access; Detect attacks: detect service denial |
+| Pattern | Rate Limiting (Throttling) |
+
+The percentage blocked depends on how long the attack lasts: the first burst of 20 requests always passes. That is why the measure is the rate that reaches Auth, not the share of 429 responses. On Docker Desktop, every client on the host reaches the proxy with the same IP (the Docker gateway), so the legitimate user in scenario 5 is simulated from a container on the internal network.
 
 ## Evidence already present in the repository
 

@@ -1,0 +1,8 @@
+# Contenedor de un solo uso para scripts/preparar_entorno.py. Lo construyen y ejecutan iniciar.ps1 e iniciar.sh
+# con el repositorio montado en /repo, así no hace falta Python ni cryptography en el equipo. No copia nada del
+# repositorio: la imagen solo trae Python y cryptography, y queda en caché para las siguientes veces.
+FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+RUN pip install --no-cache-dir --root-user-action=ignore "cryptography>=42,<47"
+WORKDIR /repo

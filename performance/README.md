@@ -7,8 +7,8 @@ El informe con los resultados y su análisis está en `docs/pruebas-rendimiento-
 ## Requisitos
 
 - k6 (`winget install GrafanaLabs.k6`).
-- La CA de desarrollo instalada en Windows (`mkcert -install`, ver `docs/secure-channel-tls.md`): k6 valida el
-  certificado contra el almacén del sistema y nunca desactiva la verificación.
+- El stack levantado con `iniciar.cmd`, que también instala la CA de desarrollo en Windows (`mkcert -install`,
+  ver `docs/deployment.md`): k6 valida el certificado contra el almacén del sistema y nunca desactiva la verificación.
 - Python con `psutil` para el monitor de recursos (`pip install psutil`).
 
 ## Ejecutar

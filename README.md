@@ -3,12 +3,32 @@ This is a web-based platform where users can learn and play chess, Go, and Shogi
 
 The project uses a container-oriented architecture with a frontend, an API gateway, backend services, and databases. Docker Compose provides a unified way to build, configure, and run the application.
 ## Table of Contents
+- [Quick start](#quick-start)
 - [Prerequisites](#prerequisites)
 - [Installation and Setup](#installation-and-setup)
 - [Running the Application](#running-the-application)
 - [Accessing the Application](#accessing-the-application)
 - [Verifying the Services](#verifying-the-services)
 - [Stopping the Application](#stopping-the-application)
+## Quick start
+You only need [Docker Desktop](https://www.docker.com/products/docker-desktop/) installed. From the repository root:
+
+```powershell
+.\iniciar.cmd        # Windows (or double-click iniciar.cmd)
+```
+```bash
+bash iniciar.sh      # macOS / Linux
+```
+
+The script does everything else:
+1. Opens Docker Desktop if it is closed.
+2. Installs mkcert if it is missing and trusts its development CA. On the first run Windows shows a security prompt; click **Yes**.
+3. Creates `.env`, generating the passwords and `JWT_SECRET`, and the TLS certificates.
+4. Starts every container.
+
+Then open **https://localhost:8443**. Run it again after every `git pull`: it adds the variables that are new in `.env.example`, keeps every value you already have and never deletes data. For the Android app, open `mobile/` in Android Studio and press *Run*; the debug build bundles the development CA, so you don't install it in the emulator. Options (`-IpLan` for a phone on the LAN, `-SinArrancar`, `-RenovarCertificado`) and the manual steps are in [docs/deployment.md](docs/deployment.md).
+
+The sections below describe the manual Docker Compose workflow.
 ## Prerequisites
 Install the following software before proceeding:
 - [Git](https://git-scm.com/downloads) — to clone the repository.
@@ -74,7 +94,7 @@ docker compose logs --tail=100
 ```
 Press `Ctrl+C` to stop following the logs. This does not stop the containers.
 ## Accessing the Application
-Once the front-end container is running and its dependencies are ready, open the following address in your browser: *http://localhost:8443*. The application should display the Insightful Games interface.
+Once the front-end container is running and its dependencies are ready, open the following address in your browser: *https://localhost:8443*. The application should display the Insightful Games interface.
 
 Use the authentication flow to access the app. If running the first time, a new account needs to be registered.
 ## Stopping the Application
@@ -102,10 +122,8 @@ Android app ══HTTPS :8444══▶ waf-mobile ══HTTPS══▶ reverse-p
 Browser     ══HTTPS :8443══▶ waf-web    ══HTTPS══▶ reverse-proxy-web    ──▶ frontend / api-gateway-component ──▶ services
 ```
 To deploy this instance, follow:
-1. Create the certificates and the `.env` values as described in `docs/secure-channel-tls.md` (section 8).
-2. `docker compose up -d --build`
-3. Install the development CA in the emulator (`docs/secure-channel-tls.md`, section 8.5).
-4. Open `mobile/` in Android Studio and run it (emulator: `BASE_URL` is already `https://10.0.2.2:8444/`). See `mobile/README.md`.
+1. Run `iniciar.cmd` (Windows) or `bash iniciar.sh` (macOS/Linux) from the repository root. It creates the certificates and `.env`, and starts the stack.
+2. Open `mobile/` in Android Studio and run it (emulator: `BASE_URL` is already `https://10.0.2.2:8444/`). The debug build bundles the development CA from `certs/ca-desarrollo.crt`, so it is not installed in the emulator by hand. See `mobile/README.md`.
 Profile and statistics come from the Profile/Stats service. Right after registering, the profile appears once the `user.registered` event is consumed (about a second); until then the app shows "No disponible en este momento" with a retry button.
 To execute the test suite, run:
 ```

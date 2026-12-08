@@ -30,7 +30,8 @@ android {
         debug {
             // Secure Channel (docs/secure-channel-tls.md): la app habla HTTPS con reverse-proxy-mobile.
             // 10.0.2.2 = el localhost del PC visto desde el emulador; 8444 = MOBILE_HTTPS_PORT.
-            // El certificado de desarrollo debe incluir 10.0.2.2 y su CA instalarse en el emulador.
+            // El certificado de desarrollo debe incluir 10.0.2.2. Su CA (../certs/ca-desarrollo.crt, la copian
+            // iniciar.cmd e iniciar.sh) se empaqueta sola en esta variante: ver configurarRedDebug más abajo.
             // En un dispositivo físico: -PinsightfulDebugBaseUrl=https://<IP-o-nombre-del-PC>:8444/
             // La URL debe terminar en "/" y no lleva el prefijo /api.
             buildConfigField("String", "BASE_URL", "\"${httpsBaseUrl("insightfulDebugBaseUrl", "https://10.0.2.2:8444/")}\"")
@@ -53,6 +54,59 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+}
+
+
+/**
+ * Configuración de red de la variante debug (Secure Channel). Copia src/debug/network_security_config.plantilla.xml
+ * a los recursos generados de debug (build/generated/res/configurarRedDebug). Si existe ../certs/ca-desarrollo.crt
+ * (la CA de mkcert del PC, solo el certificado público), la empaqueta como @raw/ca_desarrollo y la agrega a las CA
+ * de confianza. Sin ese archivo, la app debug confía solo en las CA del sistema y en las instaladas a mano en el
+ * dispositivo, y el build lo avisa.
+ * La variante release no cambia: usa src/main/res/xml/network_security_config.xml (solo CA del sistema).
+ */
+abstract class ConfigurarRedDebug : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val plantilla: RegularFileProperty
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val caDesarrollo: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val salida: DirectoryProperty
+
+    @TaskAction
+    fun generar() {
+        val res = salida.get().asFile
+        res.deleteRecursively()
+        var xml = plantilla.get().asFile.readText()
+        val ca = caDesarrollo.files.firstOrNull { it.isFile }
+        if (ca != null) {
+            ca.copyTo(File(res, "raw/ca_desarrollo.pem"), overwrite = true)
+            xml = xml.replace("<!-- CA_DESARROLLO -->", "<certificates src=\"@raw/ca_desarrollo\" />")
+        } else {
+            logger.warn(
+                "Sin certs/ca-desarrollo.crt: la app debug solo confiará en las CA instaladas en el dispositivo. " +
+                    "Ejecuta iniciar.cmd (Windows) o bash iniciar.sh (macOS/Linux) en la raíz del repositorio.",
+            )
+        }
+        File(res, "xml").mkdirs()
+        File(res, "xml/network_security_config.xml").writeText(xml)
+    }
+}
+
+val configurarRedDebug = tasks.register<ConfigurarRedDebug>("configurarRedDebug") {
+    plantilla.set(layout.projectDirectory.file("src/debug/network_security_config.plantilla.xml"))
+    caDesarrollo.from(rootProject.projectDir.resolve("../certs/ca-desarrollo.crt").normalize())
+    // salida la fija AGP (build/generated/res/configurarRedDebug) al registrarla abajo
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        variant.sources.res?.addGeneratedSourceDirectory(configurarRedDebug, ConfigurarRedDebug::salida)
     }
 }
 

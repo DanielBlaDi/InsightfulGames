@@ -679,7 +679,10 @@ services:
       private_back:
         ipv4_address: 10.20.3.23
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      # By the container IP, not localhost: while a new volume is initialized, the image runs a temporary mongod
+      # that listens only on 127.0.0.1. A localhost ping would report healthy too early, and dependents (Tutor)
+      # would try the network before the real server accepts connections.
+      test: ["CMD-SHELL", "mongosh --quiet --host \"$$(hostname -i)\" --eval \"db.adminCommand('ping').ok\""]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -710,7 +713,10 @@ services:
       private_back:
         ipv4_address: 10.20.3.24
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      # By the container IP, not localhost: while a new volume is initialized, the image runs a temporary mongod
+      # that listens only on 127.0.0.1. A localhost ping would report healthy too early, and dependents (Tutor)
+      # would try the network before the real server accepts connections.
+      test: ["CMD-SHELL", "mongosh --quiet --host \"$$(hostname -i)\" --eval \"db.adminCommand('ping').ok\""]
       interval: 15s
       timeout: 5s
       retries: 5

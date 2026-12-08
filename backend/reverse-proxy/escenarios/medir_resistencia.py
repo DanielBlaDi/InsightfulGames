@@ -5,8 +5,8 @@
 Necesita el stack levantado (docker compose up -d), httpx y el CLI de docker. Las entradas públicas son los WAF
 (web :FRONTEND_HTTPS_PORT y móvil :MOBILE_HTTPS_PORT), delante de los reverse proxies; por cada una ejecuta S1-S3.
 
-Las entradas son HTTPS: define TLS_CA_FILE con la CA que firmó el certificado público (p. ej.
-"$(mkcert -CAROOT)/rootCA.pem"). Todas las conexiones validan certificado y nombre. El usuario legítimo de S1
+Las entradas son HTTPS: TLS_CA_FILE es la CA que firmó el certificado público (por defecto certs/ca-desarrollo.crt,
+que dejan iniciar.cmd / iniciar.sh; o "$(mkcert -CAROOT)/rootCA.pem"). Todas las conexiones validan certificado y nombre. El usuario legítimo de S1
 entra directo al proxy desde la red Docker y valida su certificado interno con INTERNAL_TLS_CA_FILE (por defecto
 certs/internal/ca/ca.crt). Con PROXY_SCHEME=http el script mide un stack antiguo sin TLS.
 
@@ -38,14 +38,15 @@ SCHEME = os.getenv("PROXY_SCHEME", "https")  # https con el Secure Channel; http
 TLS = SCHEME == "https"
 WEB_PORT = int(os.getenv("FRONTEND_HTTPS_PORT", "8443") if TLS else os.getenv("FRONTEND_PORT", "80"))
 MOBILE_PORT = int(os.getenv("MOBILE_HTTPS_PORT", "8444") if TLS else os.getenv("MOBILE_GATEWAY_PORT", "8090"))
-CA_FILE = os.getenv("TLS_CA_FILE", "")
+ROOT = Path(__file__).resolve().parents[3]
+CA_FILE = os.getenv("TLS_CA_FILE") or str(ROOT / "certs" / "ca-desarrollo.crt")  # la deja iniciar.cmd / iniciar.sh
 if TLS and not Path(CA_FILE).is_file():
-    raise SystemExit('Con PROXY_SCHEME=https define TLS_CA_FILE (p. ej. "$(mkcert -CAROOT)/rootCA.pem").')
+    raise SystemExit(f'No existe {CA_FILE}: ejecuta iniciar.cmd / bash iniciar.sh, o define TLS_CA_FILE '
+                     '(p. ej. "$(mkcert -CAROOT)/rootCA.pem").')
 # Contexto TLS que confía solo en la CA indicada y comprueba el nombre (nunca se desactiva la verificación).
 SSL_CTX = ssl.create_default_context(cafile=CA_FILE) if TLS else None
 # El usuario legítimo de S1 entra DIRECTO al proxy desde la red Docker. El proxy (detrás del WAF) presenta el
 # certificado interno, firmado por la CA interna de generar_certs_internos.py.
-ROOT = Path(__file__).resolve().parents[3]
 INTERNAL_CA_FILE = os.getenv("INTERNAL_TLS_CA_FILE", str(ROOT / "certs" / "internal" / "ca" / "ca.crt"))
 if TLS and not Path(INTERNAL_CA_FILE).is_file():
     raise SystemExit("Falta la CA interna: genera certs/internal con secure-channel/generar_certs_internos.py "
