@@ -25,6 +25,7 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-data-mongodb")
 	implementation("org.springframework.boot:spring-boot-starter-webmvc")
 	implementation("org.springframework.boot:spring-boot-starter-amqp")
+	implementation("org.springframework.boot:spring-boot-starter-aop:4.0.0-M2")
 	implementation("com.fasterxml.jackson.core:jackson-databind")
 	testImplementation("org.springframework.boot:spring-boot-starter-amqp-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-data-mongodb-test")
@@ -34,6 +35,9 @@ dependencies {
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
 	implementation("com.github.bhlangonijr:chesslib:1.3.7")
+	implementation("io.github.resilience4j:resilience4j-spring-boot4:2.4.0")
+	implementation("io.github.resilience4j:resilience4j-core:2.4.0")
+	implementation("io.github.resilience4j:resilience4j-ratelimiter:2.4.0")
 }
 
 tasks.withType<Test> {

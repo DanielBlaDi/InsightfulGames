@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import io.github.resilience4j.ratelimiter.RequestNotPermitted;
+
 /** Advice class for all custom exceptions of this component. Gives errors the correct format */
 @RestControllerAdvice
 public class ExceptionWithNamedCodeAdvice{
@@ -88,6 +90,12 @@ public class ExceptionWithNamedCodeAdvice{
 	@ResponseStatus(HttpStatus.UNPROCESSABLE_CONTENT)
 	Map<String, Object> clockExceptionHandler(ClockException exception){
 		return error(exception.getCode(), exception.getMessage());
+	}
+
+	@ExceptionHandler(RequestNotPermitted.class)
+	@ResponseStatus(HttpStatus.TOO_MANY_REQUESTS)
+	Map<String, Object> requestNotPermittedHandler(RequestNotPermitted exception){
+		return error("TOO_MANY_REQUESTS", "El servidor de juego está experimentando un alto número de solicitudes, intenta de nuevo más tarde");
 	}
 
 	private static Map<String, Object> error(String code, String message){

@@ -22,6 +22,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
+
 import chess.constants.Color;
 import chess.constants.EndReason;
 import chess.constants.Mode;
@@ -49,6 +51,7 @@ public class MatchController{
 
     /** Crea la partida en la posición inicial. GameLogic genera gameId y createdAt. */
     @PostMapping({"/internal/logic/games", "/internal/logic/games/"})
+    @RateLimiter(name ="matchCreationThrottling")
     ResponseEntity<GameState> newMatch(@RequestBody CreateMatchRequest request){
         Match saved = null;
         boolean matchAlreadyExists = false;
@@ -177,6 +180,7 @@ public class MatchController{
 
     /** Aplica una jugada UCI sobre la posición guardada. Rechaza las ilegales y las de partidas terminadas. */
     @PostMapping({"/internal/logic/games/{id}/moves", "/internal/logic/games/{id}/moves/"})
+    @RateLimiter(name ="movementThrottling")
     GameState addMovement(@PathVariable("id") String id, @RequestBody MovementCreationEssentials movement){
         Match match = findMatch(id);
         Instant turnEndInstant = Instant.now();
@@ -281,6 +285,7 @@ public class MatchController{
     }
 
     @PostMapping({"/internal/logic/games/{id}/draw/offer", "/internal/logic/games/{id}/draw/offer/"})
+    @RateLimiter(name ="movementThrottling")
     ResponseEntity<GameState> offerDraw(@PathVariable("id") String id, @RequestBody MatchResultRequest requestBody){
         Match match = findMatch(id);
 

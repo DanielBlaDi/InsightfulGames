@@ -1,7 +1,6 @@
 package chess;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.restdocs.test.autoconfigure.AutoConfigureRestDocs;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -9,8 +8,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.ResultActions;
 
 import chess.constants.Color;
 import chess.constants.EndReason;
@@ -23,7 +20,6 @@ import chess.matches.CreateMatchRequest;
 import chess.matches.Match;
 import chess.matches.MatchAssembler;
 import chess.matches.MatchController;
-import chess.matches.MatchRepository;
 import chess.matches.Participant;
 import chess.matches.RabbitPublisher;
 import chess.matches.TimeControl;
@@ -52,13 +48,7 @@ import static org.springframework.restdocs.payload.PayloadDocumentation.subsecti
 
 @WebMvcTest(MatchController.class)
 @AutoConfigureRestDocs(outputDir = "build/generated-snippets")
-public class ChessApplicationHTTPTests{
-	@Autowired
-	private MockMvc mockMvc;
-
-	@MockitoBean
-	private MatchRepository repository;
-
+public class ChessApplicationEndpointTests extends ChessApplicationTests{
 	@MockitoSpyBean
 	private MatchAssembler assembler;
 
@@ -73,26 +63,8 @@ public class ChessApplicationHTTPTests{
         }
     }
 
-	private static final String TEST_USER_ID = "3f2b8c1e-5a47-4d0e-9b6a-1c2d3e4f5a6b";
 	private static final String INITIAL_BOARD_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 	private static final String FEN_AFTER_E4 = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1";
-
-	/**Stubs the repository so that the given match can be found by id, and so that save() returns what it receives. Since the Match object is mutated in place, later requests see the moves of earlier ones.*/
-	private Match givenStoredMatch(Match match){
-		when(repository.findByGameId(match.getGameId())).thenReturn(Optional.of(match));
-		when(repository.save(any(Match.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-		return match;
-	}
-
-	private ResultActions postMove(String matchId, String uci, int expectedVersion) throws Exception{
-		return this.mockMvc.perform(post("/internal/logic/games/" + matchId + "/moves").contentType(MediaType.APPLICATION_JSON).content("{\"uci\": \"" + uci + "\", \"expectedVersion\": " + expectedVersion + "}"));
-	}
-
-	/**	Returns a Match with the specified values and default settings on the rest of them*/
-	private Match createTestMatch(String mode, Integer botLevel, List<Participant> participants){
-		return new Match(mode, new TimeControl(10), Visibility.SHARED.toString(), botLevel, null, null, null, participants);
-	}
 
 	/**Test for the function newMatch(@RequestBody CreateMatchRequest request)*/
 	@Test public void shouldReturnNewMatch() throws Exception{
