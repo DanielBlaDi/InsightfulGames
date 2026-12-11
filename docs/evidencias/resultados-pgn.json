@@ -1,0 +1,286 @@
+{
+  "fecha": "2026-12-09T03:47:05+00:00",
+  "entrada": "https://127.0.0.1:8443/api (WAF -> reverse proxy -> gateway web -> Game Logic)",
+  "validos": {
+    "total": 10,
+    "importados_201": 9,
+    "fen_final_coincide": 9,
+    "detalle": [
+      {
+        "archivo": "01-opera-morphy-1858.pgn",
+        "estado": 201,
+        "ms": 840.8,
+        "gameId": "fdb1992a-aec3-4c96-bd0f-21dcc25e7af2",
+        "jugadas": 33,
+        "resultado": "white",
+        "endReason": "checkmate",
+        "fen_coincide": true
+      },
+      {
+        "archivo": "02-inmortal-anderssen-1851.pgn",
+        "estado": 201,
+        "ms": 35.0,
+        "gameId": "ef9a35f0-850e-4adf-a391-b9d3ea53ed6b",
+        "jugadas": 45,
+        "resultado": "white",
+        "endReason": "checkmate",
+        "fen_coincide": true
+      },
+      {
+        "archivo": "03-siempreviva-anderssen-1852.pgn",
+        "estado": 201,
+        "ms": 80.4,
+        "gameId": "fe26f926-ca2c-42f6-addf-3ee8cdaadf60",
+        "jugadas": 47,
+        "resultado": "white",
+        "endReason": "checkmate",
+        "fen_coincide": true
+      },
+      {
+        "archivo": "04-partida-del-siglo-1956.pgn",
+        "estado": 201,
+        "ms": 84.3,
+        "gameId": "2e8b8a49-a938-45d1-b7c7-e4073a0a28df",
+        "jugadas": 82,
+        "resultado": "black",
+        "endReason": "checkmate",
+        "fen_coincide": true
+      },
+      {
+        "archivo": "05-deep-blue-kasparov-1997-g6.pgn",
+        "estado": 201,
+        "ms": 25.2,
+        "gameId": "5a403701-df0c-4577-b690-b9e8e9f912ac",
+        "jugadas": 37,
+        "resultado": "white",
+        "endReason": "imported",
+        "fen_coincide": true
+      },
+      {
+        "archivo": "06-mate-del-loco.pgn",
+        "estado": 201,
+        "ms": 59.3,
+        "gameId": "c470e0ba-4c2f-4647-b202-d370719f3c4b",
+        "jugadas": 4,
+        "resultado": "black",
+        "endReason": "checkmate",
+        "fen_coincide": true
+      },
+      {
+        "archivo": "07-estilo-lichess-con-reloj.pgn",
+        "estado": 403,
+        "ms": 51.9,
+        "error": "<html>\r\n<head><title>403 Forbidden</title></head>\r\n<body>\r\n<center><h1>403 Forbidden</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n"
+      },
+      {
+        "archivo": "08-ahogado-loyd.pgn",
+        "estado": 201,
+        "ms": 65.1,
+        "gameId": "3571ed80-6ed2-4c36-8ac1-894221bddd29",
+        "jugadas": 19,
+        "resultado": "draw",
+        "endReason": "stalemate",
+        "fen_coincide": true
+      },
+      {
+        "archivo": "09-final-desde-fen.pgn",
+        "estado": 201,
+        "ms": 62.0,
+        "gameId": "c69aca2f-d919-475e-9ed2-21d5ed61172d",
+        "jugadas": 6,
+        "resultado": "draw",
+        "endReason": "imported",
+        "fen_coincide": true
+      },
+      {
+        "archivo": "10-al-paso-y-coronacion.pgn",
+        "estado": 201,
+        "ms": 61.3,
+        "gameId": "5456ab26-1f92-4815-bb34-0021e9d4b199",
+        "jugadas": 11,
+        "resultado": "white",
+        "endReason": "imported",
+        "fen_coincide": true
+      }
+    ]
+  },
+  "corruptos": {
+    "total": 10,
+    "rechazados_400": 9,
+    "partidas_antes": 9,
+    "partidas_despues": 9,
+    "detalle": [
+      {
+        "caso": "jugada_ilegal",
+        "estado": 400,
+        "codigo": "VALIDATION_ERROR",
+        "mensaje": "PGN inválido: illegal san: 'Ke3' in rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+        "ms": 8.7
+      },
+      {
+        "caso": "token_desconocido",
+        "estado": 400,
+        "codigo": "VALIDATION_ERROR",
+        "mensaje": "PGN inválido: illegal san: 'Nc6' in rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+        "ms": 53.2
+      },
+      {
+        "caso": "sin_terminar",
+        "estado": 403,
+        "codigo": null,
+        "mensaje": "<html>\r\n<head><title>403 Forbidden</title></head>\r\n<body>\r\n<center><h1>403 Forbidden</h1></center>\r\n<hr><center>nginx</c",
+        "ms": 47.3
+      },
+      {
+        "caso": "texto_basura",
+        "estado": 400,
+        "codigo": "VALIDATION_ERROR",
+        "mensaje": "No se encontró ninguna jugada en el texto",
+        "ms": 51.0
+      },
+      {
+        "caso": "dos_partidas",
+        "estado": 400,
+        "codigo": "VALIDATION_ERROR",
+        "mensaje": "El texto tiene más de una partida o texto sobrante; importa una sola partida",
+        "ms": 51.6
+      },
+      {
+        "caso": "demasiado_grande",
+        "estado": 400,
+        "codigo": "VALIDATION_ERROR",
+        "mensaje": "El PGN supera el máximo de 64 KB",
+        "ms": 59.7
+      },
+      {
+        "caso": "variante_atomic",
+        "estado": 400,
+        "codigo": "VALIDATION_ERROR",
+        "mensaje": "Solo se admite ajedrez estándar (variante recibida: Atomic)",
+        "ms": 49.9
+      },
+      {
+        "caso": "chess960",
+        "estado": 400,
+        "codigo": "VALIDATION_ERROR",
+        "mensaje": "Solo se admite ajedrez estándar (variante recibida: Chess960)",
+        "ms": 50.4
+      },
+      {
+        "caso": "resultado_contra_mate",
+        "estado": 400,
+        "codigo": "VALIDATION_ERROR",
+        "mensaje": "El resultado no coincide con el jaque mate de la posición final",
+        "ms": 57.2
+      },
+      {
+        "caso": "fen_invalido",
+        "estado": 400,
+        "codigo": "VALIDATION_ERROR",
+        "mensaje": "La posición inicial (FEN) no es válida",
+        "ms": 50.2
+      }
+    ]
+  },
+  "ida_y_vuelta": {
+    "total": 9,
+    "fen_final_igual": 9,
+    "detalle": [
+      {
+        "archivo": "01-opera-morphy-1858.pgn",
+        "estado": 200,
+        "fen_final_igual": true,
+        "content_type": "application/x-chess-pgn; charset=utf-8",
+        "White": "Paul Morphy",
+        "Result": "1-0"
+      },
+      {
+        "archivo": "02-inmortal-anderssen-1851.pgn",
+        "estado": 200,
+        "fen_final_igual": true,
+        "content_type": "application/x-chess-pgn; charset=utf-8",
+        "White": "Adolf Anderssen",
+        "Result": "1-0"
+      },
+      {
+        "archivo": "03-siempreviva-anderssen-1852.pgn",
+        "estado": 200,
+        "fen_final_igual": true,
+        "content_type": "application/x-chess-pgn; charset=utf-8",
+        "White": "Adolf Anderssen",
+        "Result": "1-0"
+      },
+      {
+        "archivo": "04-partida-del-siglo-1956.pgn",
+        "estado": 200,
+        "fen_final_igual": true,
+        "content_type": "application/x-chess-pgn; charset=utf-8",
+        "White": "Donald Byrne",
+        "Result": "0-1"
+      },
+      {
+        "archivo": "05-deep-blue-kasparov-1997-g6.pgn",
+        "estado": 200,
+        "fen_final_igual": true,
+        "content_type": "application/x-chess-pgn; charset=utf-8",
+        "White": "Deep Blue (Computer)",
+        "Result": "1-0"
+      },
+      {
+        "archivo": "06-mate-del-loco.pgn",
+        "estado": 200,
+        "fen_final_igual": true,
+        "content_type": "application/x-chess-pgn; charset=utf-8",
+        "White": "Blancas",
+        "Result": "0-1"
+      },
+      {
+        "archivo": "08-ahogado-loyd.pgn",
+        "estado": 200,
+        "fen_final_igual": true,
+        "content_type": "application/x-chess-pgn; charset=utf-8",
+        "White": "?",
+        "Result": "1/2-1/2"
+      },
+      {
+        "archivo": "09-final-desde-fen.pgn",
+        "estado": 200,
+        "fen_final_igual": true,
+        "content_type": "application/x-chess-pgn; charset=utf-8",
+        "White": "?",
+        "Result": "1/2-1/2"
+      },
+      {
+        "archivo": "10-al-paso-y-coronacion.pgn",
+        "estado": 200,
+        "fen_final_igual": true,
+        "content_type": "application/x-chess-pgn; charset=utf-8",
+        "White": "?",
+        "Result": "1-0"
+      }
+    ]
+  },
+  "estadisticas_sin_cambios": true,
+  "estadisticas": {
+    "antes": {
+      "gamesPlayed": 0,
+      "wins": 0,
+      "losses": 0,
+      "draws": 0
+    },
+    "despues": {
+      "gamesPlayed": 0,
+      "wins": 0,
+      "losses": 0,
+      "draws": 0
+    }
+  },
+  "analisis_tutor": {
+    "pedido": true,
+    "estado_pedido": 202,
+    "archivo": "01-opera-morphy-1858.pgn",
+    "estado_final": "completed",
+    "segundos": 15.1
+  },
+  "bloqueos_waf_403": 2
+}

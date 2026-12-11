@@ -30,6 +30,7 @@ const REASON: Record<EndReason, string> = {
   abandonment: 'por abandono (el rival no volvió a conectarse)',
   expired: '',
   account_deleted: 'por cuenta eliminada',
+  imported: '',
 };
 
 const CARD = 'p-space-md rounded-2xl bg-surface-container-low border border-outline-variant/30 shadow-sm flex flex-col gap-space-sm';

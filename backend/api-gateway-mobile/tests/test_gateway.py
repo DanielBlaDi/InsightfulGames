@@ -377,6 +377,26 @@ def test_other_routes_503_when_unreachable(env):
     assert r.status_code == 503 and r.json()["error"]["code"] == "SERVICES_UNAVAILABLE"
 
 
+def test_circuit_breaker_opens_and_skips_calls(env):
+    """Tras 5 fallos seguidos de Profile, el gateway responde 503 al instante sin llamarlo;
+    Game Logic (otro circuito) sigue respondiendo."""
+    from orchestration import breaker
+
+    breaker.configure(failure_threshold=5, open_seconds=60)
+    client, internal = env
+    path = f"/internal/profile/users/{USER}/profile"
+    internal.on("GET", path, exc=httpx.ConnectError("caído"))
+    internal.on("GET", f"/internal/logic/games/{GAME}", json=state())
+
+    for _ in range(8):
+        r = client.get("/profile/me", headers=auth())
+        assert r.status_code == 503 and r.json()["error"]["code"] == "SERVICES_UNAVAILABLE"
+
+    assert sum(1 for c in internal.calls if c.url.path == path) == 5
+    assert breaker.registry().get("profile").state == "open"
+    assert breaker.registry().get("logic").state == "closed"
+
+
 def test_refuses_to_start_without_jwt_secret(monkeypatch):
     monkeypatch.setattr(main, "JWT_SECRET", "")
     with pytest.raises(RuntimeError):

@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -30,12 +31,19 @@ import chess.constants.Status;
 import chess.constants.Visibility;
 import chess.exceptions.*;
 import chess.matches.ChessRules.Applied;
+import chess.matches.ChessRules.ImportedLine;
 import chess.movements.Movement;
 import chess.movements.MovementCreationEssentials;
 
 @RestController
 public class MatchController{
     private static final Pattern UUID_FORMAT = Pattern.compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
+    private static final Pattern UCI_FORMAT = Pattern.compile("[a-h][1-8][a-h][1-8][qrbn]?");
+    private static final Pattern TAG_NAME = Pattern.compile("[A-Za-z0-9_]{1,40}");
+    private static final Pattern CONTROL_CHARS = Pattern.compile("\\p{Cntrl}");
+    static final int MAX_IMPORTED_PLIES = 600;
+    static final int MAX_TAGS = 20;
+    static final int MAX_TAG_LENGTH = 100;
 
     private final MatchRepository repository;
     private final MatchAssembler assembler;
@@ -80,6 +88,80 @@ public class MatchController{
 
             return ResponseEntity.created(URI.create("/internal/logic/games/" + saved.getGameId())).body(assembler.toState(saved));
         }
+    }
+
+    /**
+     * Importa una partida terminada desde PGN (el gateway ya interpretó el texto). Se revalida cada jugada con
+     * ChessRules; si la posición final es jaque mate o ahogado, el resultado debe coincidir. La partida se guarda
+     * terminada y sin game.finished pendiente: no se publica nada ni cambia las estadísticas.
+     */
+    @PostMapping({"/internal/logic/games/import", "/internal/logic/games/import/"})
+    ResponseEntity<GameState> importMatch(@RequestBody ImportMatchRequest request){
+        if(request == null){
+            throw RequestNotValidException.notValid("Falta el cuerpo de la petición");
+        }
+        if(request.userId() == null || !UUID_FORMAT.matcher(request.userId()).matches()){
+            throw RequestNotValidException.notValid("userId debe ser un UUID");
+        }
+        if(!Visibility.PRIVATE.toString().equals(request.visibility()) && !Visibility.SHARED.toString().equals(request.visibility())){
+            throw RequestNotValidException.notValid("visibility debe ser \"" + Visibility.PRIVATE + "\" o \"" + Visibility.SHARED + "\"");
+        }
+        String result = request.result();
+        if(!Color.WHITE.toString().equals(result) && !Color.BLACK.toString().equals(result) && !Result.DRAW.toString().equals(result)){
+            throw RequestNotValidException.notValid("result debe ser \"white\", \"black\" o \"draw\"");
+        }
+        List<String> moves = request.moves();
+        if(moves == null || moves.isEmpty() || moves.size() > MAX_IMPORTED_PLIES){
+            throw RequestNotValidException.notValid("moves debe tener entre 1 y " + MAX_IMPORTED_PLIES + " jugadas");
+        }
+        for(String uci : moves){
+            if(uci == null || !UCI_FORMAT.matcher(uci.trim().toLowerCase()).matches()){
+                throw RequestNotValidException.notValid("Las jugadas deben estar en notación UCI");
+            }
+        }
+        String initialFen = request.initialFen() == null ? ChessRules.START_FEN : request.initialFen().trim();
+        Map<String, String> tags = validTags(request.tags());
+
+        ImportedLine line = ChessRules.importLine(initialFen, moves);
+        if(!line.isValid()){
+            if(line.illegalPly() == 0){
+                throw RequestNotValidException.notValid("La posición inicial (FEN) no es válida");
+            }
+            throw RequestNotValidException.notValid("La jugada " + line.illegalPly() + " (" + moves.get(line.illegalPly() - 1) + ") es ilegal");
+        }
+
+        String endReason = EndReason.IMPORTED.toString();
+        if(line.terminal() != null){
+            if(!line.terminal().result().equals(result)){
+                throw RequestNotValidException.notValid("El resultado no coincide con la posición final (" + line.terminal().endReason() + ")");
+            }
+            endReason = line.terminal().endReason();
+        }
+
+        Match match = Match.imported(request.userId(), request.visibility(), initialFen, moves, line.moves(), result, endReason, tags);
+        Match saved = repository.save(match);
+
+        return ResponseEntity.created(URI.create("/internal/logic/games/" + saved.getGameId())).body(assembler.toState(saved));
+    }
+
+    /** Cabeceras del PGN: como mucho MAX_TAGS, nombre alfanumérico y valor sin caracteres de control. */
+    private static Map<String, String> validTags(Map<String, String> tags){
+        if(tags == null || tags.isEmpty()){
+            return null;
+        }
+        if(tags.size() > MAX_TAGS){
+            throw RequestNotValidException.notValid("Demasiadas cabeceras PGN (máximo " + MAX_TAGS + ")");
+        }
+        Map<String, String> clean = new LinkedHashMap<>();
+        for(Map.Entry<String, String> tag : tags.entrySet()){
+            String value = tag.getValue();
+            if(tag.getKey() == null || !TAG_NAME.matcher(tag.getKey()).matches() || value == null
+                || value.codePointCount(0, value.length()) > MAX_TAG_LENGTH ||CONTROL_CHARS.matcher(value).find()){
+                throw RequestNotValidException.notValid("Cabecera PGN inválida: " + (tag.getKey() == null ? "" : tag.getKey()));
+            }
+            clean.put(tag.getKey(), value);
+        }
+        return clean;
     }
 
     @GetMapping({"/internal/logic/games/{id}", "/internal/logic/games/{id}/"})

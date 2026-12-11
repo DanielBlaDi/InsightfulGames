@@ -71,3 +71,33 @@ describe('historial de partidas: GET /api/games (sección 4.2)', () => {
   });
 });
 
+
+describe('interoperabilidad PGN: POST /api/games/import y descarga', () => {
+  const PGN = '[Result "1-0"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0';
+
+  test('201 = devuelve el gameId y envía pgn y visibility en JSON', async () => {
+    const f = fakeFetch(201, { gameId: '33333333-3333-4333-8333-333333333333', mode: 'imported' });
+    const res = await api.importPgn(PGN, 'shared', f);
+    assert.deepEqual(res, { kind: 'ok', gameId: '33333333-3333-4333-8333-333333333333' });
+    assert.equal(f.calls[0].url, '/api/games/import');
+    assert.equal(f.calls[0].init.method, 'POST');
+    assert.equal(f.calls[0].init.credentials, 'same-origin');
+    assert.deepEqual(JSON.parse(f.calls[0].init.body), { pgn: PGN, visibility: 'shared' });
+  });
+
+  test('400 = muestra el motivo del gateway', async () => {
+    const f = fakeFetch(400, { error: { code: 'VALIDATION_ERROR', message: 'PGN inválido: jugada ilegal' } });
+    const res = await api.importPgn('1. e4 Ke3 1-0', 'private', f);
+    assert.deepEqual(res, { kind: 'invalid', message: 'PGN inválido: jugada ilegal' });
+  });
+
+  test('401 = no autenticado; 503 y red = no disponible', async () => {
+    assert.equal((await api.importPgn(PGN, 'private', fakeFetch(401, {}))).kind, 'unauthenticated');
+    assert.equal((await api.importPgn(PGN, 'private', fakeFetch(503, {}))).kind, 'unavailable');
+    assert.equal((await api.importPgn(PGN, 'private', fakeFetch('network'))).kind, 'unavailable');
+  });
+
+  test('la descarga apunta a /api/games/{id}/pgn', () => {
+    assert.equal(api.pgnDownloadUrl('abc'), '/api/games/abc/pgn');
+  });
+});

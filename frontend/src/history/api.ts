@@ -48,3 +48,51 @@ export async function fetchGameHistory(
   }
 }
 
+
+export type ImportResult =
+  | { kind: 'ok'; gameId: string }
+  | { kind: 'invalid'; message: string }
+  | { kind: 'unauthenticated' }
+  | { kind: 'unavailable' };
+
+/** Tamaño máximo del PGN que acepta el gateway (PGN_MAX_BYTES). */
+export const PGN_MAX_BYTES = 64 * 1024;
+
+/**
+ * POST /api/games/import (P4, interoperabilidad PGN). El gateway interpreta el PGN y Game Logic
+ * revalida cada jugada. Un 400 trae el motivo en error.message (jugada ilegal, sin resultado, etc.).
+ */
+export async function importPgn(
+  pgn: string,
+  visibility: 'private' | 'shared' = 'private',
+  fetchFn: typeof fetch = fetch
+): Promise<ImportResult> {
+  try {
+    const res = await fetchFn(apiUrl('/games/import'), {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ pgn, visibility }),
+    });
+    const body: unknown = await res.json().catch(() => null);
+    const record = typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : null;
+
+    if (res.status === 401) return { kind: 'unauthenticated' };
+    if (res.status === 400 || res.status === 422) {
+      const error = record && typeof record.error === 'object' && record.error !== null
+        ? (record.error as Record<string, unknown>)
+        : null;
+      const message = typeof error?.message === 'string' ? error.message : 'El PGN no es válido.';
+      return { kind: 'invalid', message };
+    }
+    if (res.status !== 201 || typeof record?.gameId !== 'string') return { kind: 'unavailable' };
+    return { kind: 'ok', gameId: record.gameId };
+  } catch {
+    return { kind: 'unavailable' };
+  }
+}
+
+/** URL de descarga del PGN de una partida (GET /api/games/{id}/pgn, adjunto). */
+export function pgnDownloadUrl(gameId: string): string {
+  return apiUrl(`/games/${encodeURIComponent(gameId)}/pgn`);
+}

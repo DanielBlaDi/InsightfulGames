@@ -25,9 +25,12 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+import pgn
 from orchestration import (
     account,
     analyses,
+    breaker,
+    logic,
     multiplayer,
     single_player,
     upstream,
@@ -43,7 +46,9 @@ from orchestration.errors import (
     is_contract_error,
     payload_of,
     translate_error,
+    upstream_flow_error,
 )
+from orchestration.visibility import is_visible
 
 # --------------------------------------------------------------------------- #
 # Configuración
@@ -415,6 +420,63 @@ async def get_game(game_id: str, request: Request, user_id: str = Depends(curren
     return JSONResponse(content=state)
 
 
+# --- Interoperabilidad: exportar e importar PGN (P4) ---
+
+
+@app.get("/games/{game_id}/pgn")
+async def export_game_pgn(game_id: str, request: Request, user_id: str = Depends(current_user)):
+    """Descarga la partida en PGN. Misma visibilidad que el análisis: participante o partida shared."""
+    if not UUID_RE.match(game_id):
+        return _not_found("GAME_NOT_FOUND")
+    game = await logic.get_game(request.app.state.client, UPSTREAMS, game_id, timeout=HTTP_TIMEOUT)
+    if not is_visible(game, user_id):
+        return _not_found("GAME_NOT_FOUND")
+    try:
+        text = pgn.export_pgn(game)
+    except ValueError:
+        logger.error("Partida %s incoherente: no se pudo exportar a PGN", game_id)
+        return error_response(502, "UPSTREAM_ERROR", "La partida guardada no se pudo convertir a PGN")
+    return Response(
+        content=text,
+        media_type="application/x-chess-pgn; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="partida-{game_id}.pgn"'},
+    )
+
+
+@app.post("/games/import")
+async def import_game_pgn(request: Request, user_id: str = Depends(current_user)):
+    """Importa una partida terminada desde PGN ({"pgn": "...", "visibility": "private"|"shared"}).
+    El gateway la interpreta (pgn.parse_import) y Game Logic revalida cada jugada antes de guardarla.
+    La partida importada no publica game.finished: no cambia las estadísticas."""
+    raw = await request.body()
+    if len(raw) > 2 * pgn.PGN_MAX_BYTES:  # el JSON escapa saltos de línea y comillas
+        return error_response(400, "VALIDATION_ERROR", f"El PGN supera el máximo de {pgn.PGN_MAX_BYTES // 1024} KB")
+    try:
+        body = json.loads(raw) if raw.strip() else None
+    except ValueError:
+        body = None
+    if not isinstance(body, dict):
+        return error_response(400, "VALIDATION_ERROR", "El cuerpo debe ser un JSON con el campo pgn")
+    visibility = body.get("visibility", "private")
+    if visibility not in ("private", "shared"):
+        return error_response(400, "VALIDATION_ERROR", 'visibility debe ser "private" o "shared"')
+    try:
+        parsed = pgn.parse_import(body.get("pgn"))
+    except pgn.PgnError as exc:
+        return error_response(400, "VALIDATION_ERROR", str(exc))
+
+    response = await upstream.call(
+        request.app.state.client, UPSTREAMS["logic"], "logic", "POST", "/games/import",
+        json={"userId": user_id, "visibility": visibility, **parsed}, timeout=HTTP_TIMEOUT,
+    )
+    if response.status_code != 201:
+        raise upstream_flow_error(response, "Game Logic")
+    state = payload_of(response)
+    if not isinstance(state, dict):
+        return error_response(502, "UPSTREAM_ERROR", "Respuesta inesperada de Game Logic")
+    return JSONResponse(status_code=201, content=state)
+
+
 @app.post("/games/{game_id}/resign")
 async def resign_game(game_id: str, request: Request, user_id: str = Depends(current_user)):
     if not UUID_RE.match(game_id):
@@ -604,6 +666,13 @@ async def _proxy_websocket(
     )
     logger.info("WebSocket %s/%s", service, resource_id)
 
+    # Circuit Breaker del hub: con el circuito abierto no se intenta conectar (1013 = reintenta luego)
+    cb = breaker.registry().get(service)
+    if not cb.allow():
+        await _safe_close(client_ws, 1013, "Servicio temporalmente no disponible")
+        return
+    cb_outcome: str | None = None  # "ok" | "fail" una vez conocido el resultado de la conexión
+
     # Un solo escritor a la vez hacia el cliente: lo que llega del hub y las respuestas del gateway
     send_lock = asyncio.Lock()
 
@@ -626,6 +695,8 @@ async def _proxy_websocket(
             max_size=2**20,
             **{_WS_HEADERS_KW: {"X-User-Id": user_id}},
         ) as upstream:
+            cb_outcome = "ok"
+            cb.record_success()
 
             if live is not None:
                 queue, _ = ws_session.start_frame_worker(ctx, user_id, resource_id, send_json)
@@ -673,6 +744,14 @@ async def _proxy_websocket(
         response = getattr(exc, "response", None)
         status = getattr(response, "status_code", None) or getattr(exc, "status_code", None)
         logger.warning("Error en WebSocket %s: %s", service, type(exc).__name__)
+        if cb_outcome is None:
+            # Falló la conexión con el hub: un rechazo 4xx significa que el hub respondió
+            if status in (401, 403, 404):
+                cb_outcome = "ok"
+                cb.record_success()
+            else:
+                cb_outcome = "fail"
+                cb.record_failure()
         if status in (401, 403):
             await _safe_close(client_ws, 4401, "Sesión inválida o vencida")
         elif status == 404:
@@ -681,6 +760,8 @@ async def _proxy_websocket(
             await _safe_close(client_ws, 1011, "Servicio no disponible")
 
     finally:
+        if cb_outcome is None:
+            cb.record_abandoned()  # el cliente se fue antes de saber si el hub respondía
         if queue is not None:
             # El trabajador termina lo que ya aceptó (una jugada en Game Logic no se deja a medias)
             queue.put_nowait(None)

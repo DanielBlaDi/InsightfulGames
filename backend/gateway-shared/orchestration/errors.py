@@ -21,6 +21,15 @@ class UpstreamTimeout(GatewayError):
         super().__init__(503, "SERVICES_UNAVAILABLE", "El servicio destino no respondió a tiempo")
 
 
+class CircuitOpen(UpstreamUnreachable):
+    """Circuit Breaker abierto: se responde al instante sin llamar al servicio."""
+
+    def __init__(self, service: str = "") -> None:
+        super().__init__()
+        self.service = service
+        self.message = "Servicio temporalmente no disponible, intenta en unos segundos"
+
+
 class FlowError(GatewayError):
     """Error de un flow de orquestación. Se traduce igual que cualquier GatewayError."""
 

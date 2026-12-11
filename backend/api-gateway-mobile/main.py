@@ -29,7 +29,7 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from orchestration import single_player
+from orchestration import breaker, single_player
 from orchestration.context import BackgroundTasks, Ctx, GameLocks
 from orchestration.errors import GatewayError as FlowGatewayError
 
@@ -121,6 +121,14 @@ class UpstreamUnreachable(GatewayError):
 class UpstreamTimeout(GatewayError):
     def __init__(self) -> None:
         super().__init__(503, "SERVICES_UNAVAILABLE", "Los servicios no respondieron a tiempo")
+
+
+class CircuitOpen(UpstreamUnreachable):
+    """Circuit Breaker abierto: 503 inmediato sin llamar al servicio."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.message = "Servicio temporalmente no disponible, intenta en unos segundos"
 
 
 def error_response(status: int, code: str, message: str) -> JSONResponse:
@@ -228,6 +236,12 @@ async def call_service(
     if user_id:
         headers["X-User-Id"] = user_id
 
+    # Circuit Breaker compartido con los flows de orchestration (un interruptor por servicio)
+    cb = breaker.registry().get(service)
+    if not cb.allow():
+        logger.warning("Circuito abierto, no se llama: %s %s%s", method, service, path)
+        raise CircuitOpen()
+
     client: httpx.AsyncClient = request.app.state.client
     try:
         response = await asyncio.wait_for(
@@ -235,11 +249,25 @@ async def call_service(
             timeout=HTTP_TIMEOUT,
         )
     except (asyncio.TimeoutError, httpx.TimeoutException):
+        cb.record_failure()
         logger.error("Timeout: %s %s%s", method, service, path)
         raise UpstreamTimeout()
     except httpx.RequestError:
+        cb.record_failure()
         logger.error("Servicio inalcanzable: %s %s%s", method, service, path)
         raise UpstreamUnreachable()
+    except BaseException:
+        cb.record_abandoned()
+        raise
+
+    code = None
+    if response.status_code >= 500:
+        payload = _payload(response)
+        code = payload["error"]["code"] if _is_contract_error(payload) else None
+    if breaker.is_failure_response(response.status_code, code):
+        cb.record_failure()
+    else:
+        cb.record_success()
 
     logger.info("%s %s%s -> %s", method, service, path, response.status_code)
     return response

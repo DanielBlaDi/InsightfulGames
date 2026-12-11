@@ -1,0 +1,790 @@
+{
+  "con-cb": {
+    "fecha": "2026-12-09T03:47:57+00:00",
+    "servicio_detenido": "profile-stats-component",
+    "entradas": {
+      "web": {
+        "gateway": "api-gateway-component",
+        "config": {
+          "CB_FAILURE_THRESHOLD": "5",
+          "CB_OPEN_SECONDS": "10",
+          "HTTP_TIMEOUT": "15"
+        },
+        "normal": {
+          "resumen": {
+            "n": 5,
+            "min_ms": 16.5,
+            "mediana_ms": 17.1,
+            "max_ms": 36.1,
+            "total_s": 0.1
+          },
+          "muestras": [
+            {
+              "status": 404,
+              "code": "PROFILE_NOT_FOUND",
+              "ms": 36.1
+            },
+            {
+              "status": 404,
+              "code": "PROFILE_NOT_FOUND",
+              "ms": 16.7
+            },
+            {
+              "status": 404,
+              "code": "PROFILE_NOT_FOUND",
+              "ms": 18.1
+            },
+            {
+              "status": 404,
+              "code": "PROFILE_NOT_FOUND",
+              "ms": 17.1
+            },
+            {
+              "status": 404,
+              "code": "PROFILE_NOT_FOUND",
+              "ms": 16.5
+            }
+          ]
+        },
+        "falla": {
+          "duracion_s": 75.3,
+          "lentas_(>=1s)": 5,
+          "rapidas_(<1s)": 15,
+          "resumen_lentas": {
+            "n": 5,
+            "min_ms": 15011.2,
+            "mediana_ms": 15012.9,
+            "max_ms": 15101.8,
+            "total_s": 75.2
+          },
+          "resumen_rapidas": {
+            "n": 15,
+            "min_ms": 6.9,
+            "mediana_ms": 7.4,
+            "max_ms": 8.0,
+            "total_s": 0.1
+          },
+          "todas_503": true,
+          "muestras": [
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15101.8
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15037.5
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15012.9
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15011.2
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15012.1
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 7.3
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 7.6
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 8.0
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 7.3
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 7.1
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 6.9
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 7.3
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 7.1
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 7.6
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 7.7
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 8.0
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 7.8
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 8.0
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 7.4
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 7.2
+            }
+          ]
+        },
+        "otro_servicio_durante_falla": {
+          "ruta": "/games",
+          "todas_200": true,
+          "muestras": [
+            {
+              "status": 200,
+              "code": null,
+              "ms": 13.7
+            },
+            {
+              "status": 200,
+              "code": null,
+              "ms": 11.3
+            },
+            {
+              "status": 200,
+              "code": null,
+              "ms": 11.9
+            },
+            {
+              "status": 200,
+              "code": null,
+              "ms": 11.7
+            }
+          ]
+        },
+        "recuperacion": {
+          "recupero": true,
+          "segundos": 8.1,
+          "peticiones": 15
+        }
+      },
+      "movil": {
+        "gateway": "api-gateway-mobile",
+        "config": {
+          "CB_FAILURE_THRESHOLD": "5",
+          "CB_OPEN_SECONDS": "10",
+          "HTTP_TIMEOUT": "15"
+        },
+        "normal": {
+          "resumen": {
+            "n": 5,
+            "min_ms": 12.8,
+            "mediana_ms": 15.1,
+            "max_ms": 113.4,
+            "total_s": 0.2
+          },
+          "muestras": [
+            {
+              "status": 404,
+              "code": "PROFILE_NOT_FOUND",
+              "ms": 15.1
+            },
+            {
+              "status": 404,
+              "code": "PROFILE_NOT_FOUND",
+              "ms": 12.8
+            },
+            {
+              "status": 404,
+              "code": "PROFILE_NOT_FOUND",
+              "ms": 113.4
+            },
+            {
+              "status": 404,
+              "code": "PROFILE_NOT_FOUND",
+              "ms": 16.8
+            },
+            {
+              "status": 404,
+              "code": "PROFILE_NOT_FOUND",
+              "ms": 13.9
+            }
+          ]
+        },
+        "falla": {
+          "duracion_s": 78.8,
+          "lentas_(>=1s)": 5,
+          "rapidas_(<1s)": 15,
+          "resumen_lentas": {
+            "n": 5,
+            "min_ms": 15009.1,
+            "mediana_ms": 15009.9,
+            "max_ms": 18568.1,
+            "total_s": 78.6
+          },
+          "resumen_rapidas": {
+            "n": 15,
+            "min_ms": 6.0,
+            "mediana_ms": 6.8,
+            "max_ms": 8.8,
+            "total_s": 0.1
+          },
+          "todas_503": true,
+          "muestras": [
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 18568.1
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15009.9
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15009.9
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15009.3
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15009.1
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 6.1
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 6.7
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 6.1
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 6.8
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 7.4
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 8.8
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 8.1
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 6.3
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 7.8
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 8.0
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 6.3
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 7.0
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 6.1
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 7.1
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 6.0
+            }
+          ]
+        },
+        "otro_servicio_durante_falla": {
+          "ruta": "/games",
+          "todas_200": true,
+          "muestras": [
+            {
+              "status": 200,
+              "code": null,
+              "ms": 11.8
+            },
+            {
+              "status": 200,
+              "code": null,
+              "ms": 15.6
+            },
+            {
+              "status": 200,
+              "code": null,
+              "ms": 10.3
+            },
+            {
+              "status": 200,
+              "code": null,
+              "ms": 10.4
+            }
+          ]
+        },
+        "recuperacion": {
+          "recupero": true,
+          "segundos": 7.9,
+          "peticiones": 16
+        }
+      }
+    }
+  },
+  "sin-cb": {
+    "fecha": "2026-12-11T21:37:27+00:00",
+    "servicio_detenido": "profile-stats-component",
+    "entradas": {
+      "web": {
+        "gateway": "api-gateway-component",
+        "config": {
+          "CB_FAILURE_THRESHOLD": "0",
+          "CB_OPEN_SECONDS": "10",
+          "HTTP_TIMEOUT": "15"
+        },
+        "normal": {
+          "resumen": {
+            "n": 5,
+            "min_ms": 12.3,
+            "mediana_ms": 13.1,
+            "max_ms": 722.0,
+            "total_s": 0.8
+          },
+          "muestras": [
+            {
+              "status": 404,
+              "code": "PROFILE_NOT_FOUND",
+              "ms": 722.0
+            },
+            {
+              "status": 404,
+              "code": "PROFILE_NOT_FOUND",
+              "ms": 16.0
+            },
+            {
+              "status": 404,
+              "code": "PROFILE_NOT_FOUND",
+              "ms": 13.1
+            },
+            {
+              "status": 404,
+              "code": "PROFILE_NOT_FOUND",
+              "ms": 12.3
+            },
+            {
+              "status": 404,
+              "code": "PROFILE_NOT_FOUND",
+              "ms": 12.3
+            }
+          ]
+        },
+        "falla": {
+          "duracion_s": 300.6,
+          "lentas_(>=1s)": 20,
+          "rapidas_(<1s)": 0,
+          "resumen_lentas": {
+            "n": 20,
+            "min_ms": 15010.1,
+            "mediana_ms": 15016.4,
+            "max_ms": 15035.5,
+            "total_s": 300.3
+          },
+          "resumen_rapidas": {},
+          "todas_503": true,
+          "muestras": [
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15010.1
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15015.2
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15020.6
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15013.9
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15016.4
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15010.1
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15020.1
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15035.5
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15013.7
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15011.3
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15012.1
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15016.6
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15029.8
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15014.6
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15021.7
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15012.4
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15014.2
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15016.4
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15023.9
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15017.4
+            }
+          ]
+        },
+        "otro_servicio_durante_falla": {
+          "ruta": "/games",
+          "todas_200": true,
+          "muestras": [
+            {
+              "status": 200,
+              "code": null,
+              "ms": 186.3
+            },
+            {
+              "status": 200,
+              "code": null,
+              "ms": 14.8
+            },
+            {
+              "status": 200,
+              "code": null,
+              "ms": 11.1
+            },
+            {
+              "status": 200,
+              "code": null,
+              "ms": 26.5
+            }
+          ]
+        },
+        "recuperacion": {
+          "recupero": true,
+          "segundos": 0.5,
+          "peticiones": 2
+        }
+      },
+      "movil": {
+        "gateway": "api-gateway-mobile",
+        "config": {
+          "CB_FAILURE_THRESHOLD": "0",
+          "CB_OPEN_SECONDS": "10",
+          "HTTP_TIMEOUT": "15"
+        },
+        "normal": {
+          "resumen": {
+            "n": 5,
+            "min_ms": 10.6,
+            "mediana_ms": 10.9,
+            "max_ms": 13.2,
+            "total_s": 0.1
+          },
+          "muestras": [
+            {
+              "status": 404,
+              "code": "PROFILE_NOT_FOUND",
+              "ms": 13.2
+            },
+            {
+              "status": 404,
+              "code": "PROFILE_NOT_FOUND",
+              "ms": 10.8
+            },
+            {
+              "status": 404,
+              "code": "PROFILE_NOT_FOUND",
+              "ms": 10.9
+            },
+            {
+              "status": 404,
+              "code": "PROFILE_NOT_FOUND",
+              "ms": 10.6
+            },
+            {
+              "status": 404,
+              "code": "PROFILE_NOT_FOUND",
+              "ms": 11.2
+            }
+          ]
+        },
+        "falla": {
+          "duracion_s": 300.3,
+          "lentas_(>=1s)": 20,
+          "rapidas_(<1s)": 0,
+          "resumen_lentas": {
+            "n": 20,
+            "min_ms": 15007.2,
+            "mediana_ms": 15012.7,
+            "max_ms": 15027.2,
+            "total_s": 300.3
+          },
+          "resumen_rapidas": {},
+          "todas_503": true,
+          "muestras": [
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15008.2
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15015.7
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15027.2
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15014.1
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15022.2
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15016.9
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15012.0
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15009.2
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15012.7
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15019.8
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15014.0
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15022.9
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15008.3
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15008.3
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15011.7
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15007.2
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15007.2
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15012.6
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15021.2
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15008.2
+            }
+          ]
+        },
+        "otro_servicio_durante_falla": {
+          "ruta": "/games",
+          "todas_200": true,
+          "muestras": [
+            {
+              "status": 200,
+              "code": null,
+              "ms": 10.7
+            },
+            {
+              "status": 200,
+              "code": null,
+              "ms": 11.4
+            },
+            {
+              "status": 200,
+              "code": null,
+              "ms": 15.7
+            },
+            {
+              "status": 200,
+              "code": null,
+              "ms": 11.8
+            }
+          ]
+        },
+        "recuperacion": {
+          "recupero": true,
+          "segundos": 0.0,
+          "peticiones": 1
+        }
+      }
+    }
+  }
+}

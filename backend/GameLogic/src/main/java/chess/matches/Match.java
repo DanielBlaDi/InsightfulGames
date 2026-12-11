@@ -5,6 +5,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -16,6 +17,7 @@ import org.springframework.data.mongodb.core.mapping.Field;
 
 import chess.constants.Color;
 import chess.constants.Mode;
+import chess.matches.ChessRules.Applied;
 import chess.constants.Status;
 import chess.movements.Movement;
 
@@ -151,6 +153,9 @@ public class Match{
     /** false mientras game.finished no tenga confirmación del broker; null en partidas sin terminar o antiguas. */
     private Boolean finishedEventPublished;
 
+    /** Solo en partidas importadas: cabeceras del PGN original (jugadores, evento, fecha...) para exportarlas igual. */
+    private Map<String, String> pgnTags;
+
     /** Lo usa Spring Data para reconstruir la partida desde Mongo. */
     public Match(){
         this.movements = new LinkedList<>();
@@ -189,6 +194,40 @@ public class Match{
         this.drawOffer = null;
         this.version = 0;
         this.createdAt = now();
+    }
+
+    /**
+     * Partida importada desde PGN, ya terminada. Las jugadas ya fueron validadas con ChessRules.importLine.
+     * El userId juega ambos colores (como en local). No fija finishedEventId: no se publica game.finished,
+     * FinishedEventRelay la ignora y no cambia las estadísticas.
+     */
+    public static Match imported(String userId, String visibility, String initialFen, List<String> uciMoves,
+                                 List<Applied> applied, String result, String endReason, Map<String, String> pgnTags){
+        Match match = new Match();
+        match.gameId = UUID.randomUUID().toString();
+        match.mode = Mode.IMPORTED.toString();
+        match.visibility = visibility;
+        match.participants = new ArrayList<>(List.of(new Participant(userId, Color.WHITE.toString()), new Participant(userId, Color.BLACK.toString())));
+        match.initialFen = initialFen;
+        match.createdAt = now();
+
+        String turn = initialFen.trim().split("\\s+")[1].equals("b") ? Color.BLACK.toString() : Color.WHITE.toString();
+        match.fen = initialFen;
+        for(int i = 0; i < applied.size(); i++){
+            Applied move = applied.get(i);
+            match.movements.add(new Movement(i + 1, move.san(), uciMoves.get(i).trim().toLowerCase(), move.fenAfter(), match.createdAt, turn));
+            match.fen = move.fenAfter();
+            turn = move.turn();
+        }
+        match.turn = turn;
+
+        match.status = Status.FINISHED.toString();
+        match.result = result;
+        match.endReason = endReason;
+        match.finishedAt = match.createdAt;
+        match.pgnTags = pgnTags;
+        match.version = 0;
+        return match;
     }
 
     /** Mongo guarda las fechas en milisegundos; se trunca aquí para que lo guardado y lo devuelto coincidan. */
@@ -241,6 +280,10 @@ public class Match{
 
     public Boolean getFinishedEventPublished(){
         return finishedEventPublished;
+    }
+
+    public Map<String, String> getPgnTags(){
+        return pgnTags;
     }
 
     public void finishAndUpdateVersion(String result, String endReason){

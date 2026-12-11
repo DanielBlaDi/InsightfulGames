@@ -20,6 +20,7 @@ logger = logging.getLogger("gateway.orchestration")
 
 LOCAL = "local"
 VS_BOT = "vs_bot"
+IMPORTED = "imported"  # importada desde PGN (P4): solo lectura, ya terminada
 PRIVATE = "private"
 SHARED = "shared"
 ALLOWED_MINUTES = 10  # único control de tiempo permitido
@@ -137,10 +138,13 @@ async def publish_state(ctx: Ctx, state: dict[str, Any], last_move: str | None =
 # ------------------------------------------------------------------ lectura
 
 
-async def _single_player_game(ctx: Ctx, game_id: str) -> dict[str, Any]:
-    """La partida debe existir y ser local o vs_bot; las multijugador no son de Single Player."""
+async def _single_player_game(
+    ctx: Ctx, game_id: str, modes: tuple[str, ...] = (LOCAL, VS_BOT)
+) -> dict[str, Any]:
+    """La partida debe existir y ser de uno de los modos dados (local o vs_bot para las acciones);
+    las multijugador no son de Single Player."""
     state = await logic.fetch_game(ctx.client, ctx.upstreams, game_id, timeout=ctx.timeout)
-    if state.get("mode") not in (LOCAL, VS_BOT):
+    if state.get("mode") not in modes:
         raise FlowError(404, "GAME_NOT_FOUND", NOT_FOUND)
     return state
 
@@ -157,8 +161,8 @@ _participant_game = participant_game
 
 
 async def get_game(ctx: Ctx, user_id: str, game_id: str) -> dict[str, Any]:
-    """Lectura: participante o partida shared."""
-    state = await _single_player_game(ctx, game_id)
+    """Lectura: participante o partida shared. Incluye las importadas desde PGN (solo lectura)."""
+    state = await _single_player_game(ctx, game_id, (LOCAL, VS_BOT, IMPORTED))
     if not is_participant(state, user_id) and state.get("visibility") != SHARED:
         raise FlowError(404, "GAME_NOT_FOUND", NOT_FOUND)
     return state
@@ -275,7 +279,10 @@ async def change_visibility(ctx: Ctx, user_id: str, game_id: str, raw_body: byte
         raise _validation("Falta el campo expectedVersion")
 
     async with ctx.locks.get(game_id):
-        await _participant_game(ctx, user_id, game_id)
+        # También las importadas desde PGN: compartirlas permite que otros vean su análisis
+        current = await _single_player_game(ctx, game_id, (LOCAL, VS_BOT, IMPORTED))
+        if not is_participant(current, user_id):
+            raise FlowError(404, "GAME_NOT_FOUND", NOT_FOUND)
         nxt = await logic.set_visibility(ctx.client, ctx.upstreams, game_id, visibility, expected, timeout=ctx.timeout)
         # La versión subió: las sesiones abiertas necesitan el state nuevo para seguir jugando
         # (sin game_over: aunque la partida esté terminada, no cambió su resultado).

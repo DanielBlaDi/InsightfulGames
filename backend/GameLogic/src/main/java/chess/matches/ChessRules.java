@@ -89,6 +89,60 @@ public final class ChessRules{
         return Optional.of(new Applied(san, board.getFen(), colorOf(board.getSideToMove()), outcome));
     }
 
+    /**
+     * Resultado de reproducir una partida importada.
+     * moves: cada jugada aplicada (outcome siempre null); terminal: jaque mate o ahogado en la posición
+     * final, o null; illegalPly: null si todo fue legal, 0 si el FEN inicial no es válido, o el número de
+     * media jugada (desde 1) que no es legal.
+     */
+    public record ImportedLine(List<Applied> moves, Outcome terminal, Integer illegalPly){
+        public boolean isValid(){
+            return illegalPly == null;
+        }
+    }
+
+    /**
+     * Reproduce una partida completa desde initialFen (importación de PGN) validando cada jugada.
+     * Solo el jaque mate y el ahogado cierran la partida: la repetición triple, la regla de 50 jugadas y el
+     * material insuficiente no la cortan aquí, porque en una partida real los jugadores pueden seguir (las
+     * tablas se reclaman) y el resultado lo da el PGN.
+     */
+    public static ImportedLine importLine(String initialFen, List<String> uciMoves){
+        Board board = new Board();
+        if(initialFen == null || initialFen.trim().split("\\s+").length != 6){
+            return new ImportedLine(List.of(), null, 0);
+        }
+        try{
+            board.loadFromFen(initialFen.trim());
+        }catch(RuntimeException e){
+            return new ImportedLine(List.of(), null, 0);
+        }
+
+        List<Applied> applied = new ArrayList<>();
+        for(int i = 0; i < uciMoves.size(); i++){
+            Optional<Move> found = findLegal(board, uciMoves.get(i));
+            if(found.isEmpty()){
+                return new ImportedLine(applied, null, i + 1);
+            }
+            Move move = found.get();
+
+            MoveList sanList = new MoveList(board.getFen());
+            sanList.add(move);
+            String san = sanList.toSanArray()[0];
+
+            board.doMove(move);
+            applied.add(new Applied(san, board.getFen(), colorOf(board.getSideToMove()), null));
+        }
+
+        Outcome terminal = null;
+        if(board.isMated()){
+            terminal = new Outcome(board.getSideToMove() == Side.WHITE ? Color.BLACK.toString() : Color.WHITE.toString(), EndReason.CHECKMATE.toString());
+        }else if(board.isStaleMate()){
+            terminal = new Outcome(Result.DRAW.toString(), EndReason.STALEMATE.toString());
+        }
+        return new ImportedLine(applied, terminal, null);
+    }
+
     private static Board replay(String initialFen, List<String> uciMoves){
         Board board = new Board();
         board.loadFromFen(initialFen);

@@ -44,7 +44,8 @@ public class MatchAssembler{
             match.getResult(),
             match.getEndReason(),
             match.getCreatedAt().toString(),
-            match.getFinishedAt() == null ? null : match.getFinishedAt().toString()
+            match.getFinishedAt() == null ? null : match.getFinishedAt().toString(),
+            match.getPgnTags()
         );
     }
 
