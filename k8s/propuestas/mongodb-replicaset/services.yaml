@@ -1,0 +1,21 @@
+# PROPUESTA. Service headless: da a cada miembro un nombre DNS estable (mongo-N.mongo-headless) que se usa en la
+# configuración del Replica Set y en la cadena de conexión de Game Logic. No hay ClusterIP "mongo" a propósito: el
+# driver debe conocer los tres miembros y elegir el primario; una IP virtual que reparte conexiones lo rompería.
+# publishNotReadyAddresses: los miembros (y rs-init) se encuentran por DNS antes de que el Replica Set exista.
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongo-headless
+  labels:
+    app.kubernetes.io/name: mongo
+    app.kubernetes.io/component: game-logic-db
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: mongo
+  ports:
+    - name: mongo
+      port: 27017
+      targetPort: mongo
+      protocol: TCP

@@ -1,0 +1,85 @@
+# PROPUESTA. Script que inicia el Replica Set y crea los usuarios. Lo ejecuta el contenedor "rs-init" de cada Pod,
+# pero solo actúa en mongo-0 (en mongo-1 y mongo-2 se queda inactivo).
+#
+# Sigue el procedimiento de MongoDB para Replica Sets con keyfile: con --keyFile la autenticación está activa y no
+# hay usuarios, así que la "excepción de localhost" permite, SOLO desde 127.0.0.1 del propio miembro, ejecutar
+# rs.initiate() y crear el primer usuario. Como "rs-init" comparte red con mongod dentro del Pod, puede hacerlo sin
+# exponer nada. mongo-1 y mongo-2 arrancan vacíos (sin usuarios), que es lo que exige replSetInitiate; reciben los
+# usuarios por replicación.
+#
+# Idempotente: si el Pod se reinicia y el Replica Set ya existe, solo comprueba que esté el usuario de la aplicación.
+# Las credenciales llegan por variables de entorno (Secret mongo-credentials), nunca por la línea de comandos.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mongo-rs-init
+  labels:
+    app.kubernetes.io/name: mongo
+    app.kubernetes.io/component: game-logic-db
+data:
+  rs-init.sh: |
+    #!/bin/bash
+    set -u
+    if [ "$(hostname)" != "mongo-0" ]; then
+      exec sleep infinity
+    fi
+    until mongosh --quiet --nodb --file /scripts/rs-init.js; do
+      echo "rs-init: reintento en 10 s"
+      sleep 10
+    done
+    exec sleep infinity
+  rs-init.js: |
+    const ns = process.env.POD_NAMESPACE;
+    const hosts = [0, 1, 2].map(i => `mongo-${i}.mongo-headless.${ns}.svc.cluster.local:27017`);
+    const rootUser = process.env.MONGO_ROOT_USERNAME, rootPass = process.env.MONGO_ROOT_PASSWORD;
+    const appDbName = process.env.MONGO_APP_DATABASE;
+    const appUser = process.env.MONGO_APP_USERNAME, appPass = process.env.MONGO_APP_PASSWORD;
+
+    function ping(host) {
+      try { return new Mongo(host).getDB('admin').runCommand({ ping: 1 }).ok === 1; } catch (e) { return false; }
+    }
+    function tryAuth(db) {
+      try { db.auth(rootUser, rootPass); return true; } catch (e) { return false; }
+    }
+    function ensureAppUser() {
+      // Conexión al Replica Set: el driver encuentra el primario, donde se crean los usuarios.
+      const rs = new Mongo(`mongodb://${hosts.join(',')}/?replicaSet=rs0`);
+      if (!tryAuth(rs.getDB('admin'))) throw new Error('no se pudo autenticar como root en el Replica Set');
+      const appDb = rs.getDB(appDbName);
+      if (!appDb.getUser(appUser)) {
+        appDb.createUser({ user: appUser, pwd: appPass, roles: [{ role: 'readWrite', db: appDbName }] });
+        print(`rs-init: usuario de aplicación creado en ${appDbName}`);
+      }
+    }
+
+    for (const h of hosts) {
+      while (!ping(h)) { print(`rs-init: esperando a ${h}`); sleep(5000); }
+    }
+
+    const admin = new Mongo('127.0.0.1:27017').getDB('admin');
+    if (tryAuth(admin)) {
+      // Ya hay usuarios: el Replica Set se inició antes (reinicio del Pod).
+      ensureAppUser();
+      print('rs-init: Replica Set rs0 ya inicializado');
+      quit(0);
+    }
+
+    // hello no requiere autenticación: sin setName, el Replica Set aún no se ha iniciado.
+    if (!admin.runCommand({ hello: 1 }).setName) {
+      const r = admin.runCommand({ replSetInitiate: {
+        _id: 'rs0',
+        // mongo-0 con prioridad 2: será el primario inicial, donde la excepción de localhost permite crear el root.
+        members: hosts.map((host, i) => ({ _id: i, host, priority: i === 0 ? 2 : 1 })),
+      } });
+      if (r.ok !== 1) throw new Error('replSetInitiate: ' + tojson(r));
+      print('rs-init: replSetInitiate enviado');
+    }
+
+    for (let i = 0; !admin.runCommand({ hello: 1 }).isWritablePrimary; i++) {
+      if (i > 90) throw new Error('mongo-0 no llegó a primario');
+      sleep(2000);
+    }
+    admin.createUser({ user: rootUser, pwd: rootPass, roles: [{ role: 'root', db: 'admin' }] });
+    print('rs-init: usuario root creado');
+    ensureAppUser();
+    print('rs-init: Replica Set rs0 listo');

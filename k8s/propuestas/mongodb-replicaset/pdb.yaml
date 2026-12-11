@@ -1,0 +1,13 @@
+# PROPUESTA. Un drenado solo puede retirar un miembro a la vez: siempre quedan 2 de 3 (mayoría) y hay primario.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: mongo
+  labels:
+    app.kubernetes.io/name: mongo
+    app.kubernetes.io/component: game-logic-db
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mongo

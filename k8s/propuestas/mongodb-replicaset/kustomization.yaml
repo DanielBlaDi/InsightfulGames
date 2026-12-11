@@ -1,0 +1,12 @@
+# PROPUESTA (no desplegada). NO está referenciada desde k8s/kustomization.yaml.
+# Para revisarla sin aplicarla:  kubectl kustomize k8s/propuestas/mongodb-replicaset
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: insightfulgames
+resources:
+  - rs-init-configmap.yaml
+  - services.yaml
+  - statefulset.yaml
+  - pdb.yaml
+  - networkpolicy.yaml
+# secrets.example.yaml NO se incluye: es solo una plantilla.

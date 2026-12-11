@@ -1,0 +1,27 @@
+# PROPUESTA. A MongoDB solo llegan Game Logic (único servicio que lo usa en compose.yaml) y los propios miembros
+# (replicación, elecciones y el contenedor rs-init, que vive dentro de los Pods mongo).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mongo-ingress
+  labels:
+    app.kubernetes.io/name: mongo
+    app.kubernetes.io/component: game-logic-db
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mongo
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values:
+                  - game-logic-component
+                  - mongo
+      ports:
+        - protocol: TCP
+          port: 27017
