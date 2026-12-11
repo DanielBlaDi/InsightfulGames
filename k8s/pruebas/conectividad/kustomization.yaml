@@ -1,0 +1,7 @@
+# Pods temporales para comprobar las NetworkPolicy. NO están en k8s/kustomization.yaml ni en las etapas.
+#   kubectl apply -k k8s/pruebas/conectividad
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: insightfulgames
+resources:
+  - pods.yaml

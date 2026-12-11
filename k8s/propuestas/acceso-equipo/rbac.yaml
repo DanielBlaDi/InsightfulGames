@@ -1,0 +1,101 @@
+# PROPUESTA (la aplica quien administra el clúster). Acceso del equipo limitado al namespace insightfulgames, en
+# lugar de repartir /etc/rancher/k3s/k3s.yaml, que es administrador de TODO el clúster.
+#
+# Permite: desplegar las etapas, crear los Secrets (sin poder leerlos después), ver Pods, logs, eventos y
+# Endpoints, "exec" para las pruebas de conectividad y borrar Pods para la prueba de recuperación.
+# NO permite: leer Secrets, tocar otros namespaces, ni drenar, acordonar o modificar nodos (eso lo hace
+# infraestructura durante las pruebas de caída de nodo).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: equipo-pruebas
+  namespace: insightfulgames
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: equipo-pruebas
+  namespace: insightfulgames
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "services", "endpoints", "configmaps", "events"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["create", "delete"]               # Pods de prueba de conectividad y prueba de borrado de un Pod
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["create"]
+  - apiGroups: [""]
+    resources: ["services", "configmaps"]
+    verbs: ["create", "update", "patch"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["create"]                          # crear sí; leer/listar no
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets", "statefulsets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets"]
+    verbs: ["create", "update", "patch"]
+  - apiGroups: ["policy"]
+    resources: ["poddisruptionbudgets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["networkpolicies"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  - apiGroups: ["discovery.k8s.io"]
+    resources: ["endpointslices"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["events.k8s.io"]
+    resources: ["events"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: equipo-pruebas
+  namespace: insightfulgames
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: equipo-pruebas
+subjects:
+  - kind: ServiceAccount
+    name: equipo-pruebas
+    namespace: insightfulgames
+---
+# Solo lectura de nodos y de su consumo: necesaria para ver la distribución de réplicas y el estado de los nodos.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: insightfulgames-ver-nodos
+rules:
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["nodes"]
+    verbs: ["get", "list"]
+  # Las etapas incluyen el Namespace: "apply" necesita leerlo y actualizar sus etiquetas. Crearlo lo hace quien
+  # administra el clúster (create no se puede limitar por nombre).
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    resourceNames: ["insightfulgames"]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: insightfulgames-ver-nodos
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: insightfulgames-ver-nodos
+subjects:
+  - kind: ServiceAccount
+    name: equipo-pruebas
+    namespace: insightfulgames

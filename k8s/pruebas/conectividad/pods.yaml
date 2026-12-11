@@ -1,0 +1,114 @@
+# PRUEBA TEMPORAL de NetworkPolicy (no forma parte de ninguna etapa). Tres Pods sin privilegios que solo duermen;
+# desde ellos se lanzan peticiones con "kubectl exec" (K3S.md, "Pruebas de conectividad").
+#
+#   prueba-sin-permiso             etiqueta que ninguna NetworkPolicy admite: TODO debe fallar por timeout.
+#   prueba-como-reverse-proxy-web  se presenta como reverse-proxy-web: solo debe llegar al gateway web (8080).
+#   prueba-como-analysis-worker    se presenta como analysis-worker: debe llegar a Botcito análisis (8091) y a
+#                                  Game Logic (8082), y a nada más.
+#
+# Ningún Service selecciona estas etiquetas (reverse-proxy-web y analysis-worker aún no están en el clúster), así
+# que estos Pods no reciben tráfico de la aplicación. NUNCA imitar con esta técnica a un componente que sí tenga
+# Service (api-gateway-component, game-logic-component...): el Pod entraría en sus Endpoints.
+#
+# Se borran a mano al terminar:  kubectl -n insightfulgames delete pod -l insightfulgames.io/prueba=conectividad
+apiVersion: v1
+kind: Pod
+metadata:
+  name: prueba-sin-permiso
+  labels:
+    app.kubernetes.io/name: prueba-sin-permiso
+    insightfulgames.io/prueba: conectividad
+spec:
+  automountServiceAccountToken: false
+  restartPolicy: Never
+  activeDeadlineSeconds: 7200          # el Pod termina solo a las 2 h si se olvida borrarlo
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65534
+    runAsGroup: 65534
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: cliente
+      image: busybox:1.36.1
+      command: ["sleep", "7200"]
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+        limits:
+          cpu: 100m
+          memory: 32Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: prueba-como-reverse-proxy-web
+  labels:
+    app.kubernetes.io/name: reverse-proxy-web
+    insightfulgames.io/prueba: conectividad
+spec:
+  automountServiceAccountToken: false
+  restartPolicy: Never
+  activeDeadlineSeconds: 7200          # el Pod termina solo a las 2 h si se olvida borrarlo
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65534
+    runAsGroup: 65534
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: cliente
+      image: busybox:1.36.1
+      command: ["sleep", "7200"]
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+        limits:
+          cpu: 100m
+          memory: 32Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: prueba-como-analysis-worker
+  labels:
+    app.kubernetes.io/name: analysis-worker
+    insightfulgames.io/prueba: conectividad
+spec:
+  automountServiceAccountToken: false
+  restartPolicy: Never
+  activeDeadlineSeconds: 7200          # el Pod termina solo a las 2 h si se olvida borrarlo
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65534
+    runAsGroup: 65534
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: cliente
+      image: busybox:1.36.1
+      command: ["sleep", "7200"]
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+        limits:
+          cpu: 100m
+          memory: 32Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
