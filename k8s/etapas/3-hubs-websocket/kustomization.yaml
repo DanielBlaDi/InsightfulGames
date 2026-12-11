@@ -1,0 +1,10 @@
+# ETAPA 3: etapa 2 + hubs WebSocket (Single Player y Multiplayer, 1 réplica cada uno). Equivale a k8s/.
+#   Requiere: Secrets single-player-secrets y multiplayer-secrets. Para ser funcionales necesitan Game Logic y
+#   RabbitMQ (pueden llegar a Ready sin RabbitMQ: reintentan la conexión).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: insightfulgames
+resources:
+  - ../2-botcito
+  - ../../single-player
+  - ../../multiplayer

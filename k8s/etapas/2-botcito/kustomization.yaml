@@ -1,0 +1,8 @@
+# ETAPA 2: etapa 1 + Botcito (juego y análisis). Acumulativa: aplicarla no retira nada de la etapa 1.
+#   Botcito no necesita Secrets ni otros servicios para llegar a Ready.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: insightfulgames
+resources:
+  - ../1-gateway-game-logic
+  - ../../botcito
