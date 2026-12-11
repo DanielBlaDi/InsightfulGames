@@ -1,0 +1,26 @@
+# Solo los gateways (web y móvil) llaman a Single Player: WebSocket /internal/single-player/ws/... y publish.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: single-player-component-ingress
+  labels:
+    app.kubernetes.io/name: single-player-component
+    app.kubernetes.io/component: single-player
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: single-player-component
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values:
+                  - api-gateway-component
+                  - api-gateway-mobile
+      ports:
+        - protocol: TCP
+          port: 8083

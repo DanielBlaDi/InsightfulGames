@@ -1,0 +1,19 @@
+# Configuración NO secreta de Multiplayer (backend/multiplayer-component/internal/config/config.go).
+# RABBITMQ_URL lleva credenciales: llega del Secret multiplayer-secrets.
+# WS_ALLOWED_ORIGINS no se define, igual que en compose.yaml: el hub solo recibe WebSockets del gateway (sin
+# Origin), y el gateway ya valida el Origin del navegador.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: multiplayer-config
+  labels:
+    app.kubernetes.io/name: multiplayer-component
+    app.kubernetes.io/component: multiplayer
+data:
+  SERVER_PORT: "8084"
+  PORT: "8084"
+  GAME_LOGIC_URL: http://game-logic-component:8082
+  # Ventana para que un jugador desconectado vuelva antes de perder por abandono (1-600). En Compose sale del
+  # .env; 30 es el valor por defecto del código. Ajustar al mismo valor que el .env del equipo.
+  RECONNECT_WINDOW_SECONDS: "30"
+  LOG_LEVEL: INFO

@@ -1,0 +1,33 @@
+# Segmentación (equivale a private_back de compose.yaml): a Game Logic solo llegan quienes lo llaman en Compose
+# (variable GAME_LOGIC_URL): los dos gateways, Single Player, Multiplayer, timeout-worker y analysis-worker.
+# Requiere un CNI que aplique NetworkPolicy (K3s lo incluye por defecto). Los Pods que se migren después deben usar estas etiquetas
+# app.kubernetes.io/name (mismo valor que su nombre de servicio en Compose).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: game-logic-component-ingress
+  labels:
+    app.kubernetes.io/name: game-logic-component
+    app.kubernetes.io/component: game-logic
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: game-logic-component
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values:
+                  - api-gateway-component
+                  - api-gateway-mobile
+                  - single-player-component
+                  - multiplayer-component
+                  - timeout-worker
+                  - analysis-worker
+      ports:
+        - protocol: TCP
+          port: 8082

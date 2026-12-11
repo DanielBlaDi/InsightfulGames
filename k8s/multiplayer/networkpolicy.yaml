@@ -1,0 +1,22 @@
+# Solo el gateway web llama a Multiplayer (el gateway móvil no tiene partidas en línea).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: multiplayer-component-ingress
+  labels:
+    app.kubernetes.io/name: multiplayer-component
+    app.kubernetes.io/component: multiplayer
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: multiplayer-component
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-component
+      ports:
+        - protocol: TCP
+          port: 8084

@@ -1,0 +1,182 @@
+# Botcito: motor Stockfish detrás de una API sin estado. Cada petición trae la posición completa (FEN) y la réplica
+# responde con un motor de su pool local; no guarda nada entre peticiones. Por eso se puede replicar sin cambios de
+# código: el Service reparte las peticiones y si una réplica cae las demás siguen respondiendo.
+# Si una petición en curso se pierde, el gateway lo trata como fallo del turno del bot (botón "Reintentar turno de
+# Botcito" o resume_bot_if_needed al reconectar); la partida no se corrompe porque la jugada aún no llegó a Game Logic.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: botcito-component
+  labels:
+    app.kubernetes.io/name: botcito-component
+    app.kubernetes.io/component: botcito
+spec:
+  replicas: 3
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: botcito-component
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: botcito-component
+        app.kubernetes.io/component: botcito
+        app.kubernetes.io/part-of: insightfulgames
+        insightfulgames.io/zone: private-back
+    spec:
+      automountServiceAccountToken: false
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: botcito-component
+      terminationGracePeriodSeconds: 20
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001                          # USER 10001:10001 de backend/botcito-component/Dockerfile
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: botcito
+          image: botcito-component:dev
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8086
+          envFrom:
+            - configMapRef:
+                name: botcito-config
+          # Stockfish usa CPU de forma intensiva: ENGINE_POOL_SIZE (2) x ENGINE_THREADS (1) = hasta 2 núcleos.
+          resources:
+            requests:
+              cpu: 250m
+              memory: 192Mi
+            limits:
+              cpu: "2"
+              memory: 512Mi
+          # GET /health (main.py) responde 503 si ningún motor Stockfish del pool está operativo: la réplica sale
+          # del Service y, si no se recupera, la liveness la reinicia con motores nuevos.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+---
+# Rol de análisis (Tutor): misma aplicación y mismas propiedades sin estado.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: botcito-analysis-component
+  labels:
+    app.kubernetes.io/name: botcito-analysis-component
+    app.kubernetes.io/component: botcito-analysis
+spec:
+  replicas: 3
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: botcito-analysis-component
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: botcito-analysis-component
+        app.kubernetes.io/component: botcito-analysis
+        app.kubernetes.io/part-of: insightfulgames
+        insightfulgames.io/zone: private-back
+    spec:
+      automountServiceAccountToken: false
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: botcito-analysis-component
+      terminationGracePeriodSeconds: 20
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: botcito-analysis
+          image: botcito-analysis-component:dev
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8091
+          envFrom:
+            - configMapRef:
+                name: botcito-analysis-config
+          resources:
+            requests:
+              cpu: 250m
+              memory: 192Mi
+            limits:
+              cpu: "2"
+              memory: 512Mi
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]

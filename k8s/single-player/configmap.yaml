@@ -1,0 +1,13 @@
+# Configuración NO secreta de Single Player (backend/GameService/src/main/resources/application.yml).
+# RABBITMQ_URL lleva credenciales: llega del Secret single-player-secrets.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: single-player-config
+  labels:
+    app.kubernetes.io/name: single-player-component
+    app.kubernetes.io/component: single-player
+data:
+  SERVER_PORT: "8083"
+  GAME_LOGIC_URL: http://game-logic-component:8082
+  JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError"

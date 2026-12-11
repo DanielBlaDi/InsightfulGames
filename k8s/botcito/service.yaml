@@ -1,0 +1,35 @@
+# Services internos de Botcito: mismos nombres y puertos que en Compose (BOTCITO_URL del gateway web y
+# BOTCITO_ANALYSIS_URL de analysis-worker). ClusterIP.
+apiVersion: v1
+kind: Service
+metadata:
+  name: botcito-component
+  labels:
+    app.kubernetes.io/name: botcito-component
+    app.kubernetes.io/component: botcito
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: botcito-component
+  ports:
+    - name: http
+      port: 8086
+      targetPort: http
+      protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: botcito-analysis-component
+  labels:
+    app.kubernetes.io/name: botcito-analysis-component
+    app.kubernetes.io/component: botcito-analysis
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: botcito-analysis-component
+  ports:
+    - name: http
+      port: 8091
+      targetPort: http
+      protocol: TCP

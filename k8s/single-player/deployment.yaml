@@ -1,0 +1,104 @@
+# Single Player (hub WebSocket de partidas local y vs_bot): UNA réplica a propósito.
+#
+# Por qué no 3 (ver k8s/README.md, "Matriz de replicación"):
+#   - GameChannels guarda en memoria las sesiones WebSocket de cada partida. El gateway hace POST .../publish al
+#     Service: con varias réplicas el aviso llega a UNA réplica al azar y los clientes conectados a otra no lo
+#     reciben.
+#   - game.finished se consume de la cola compartida single-player.game-finished: cada evento lo recibe una sola
+#     réplica, que solo avisa a sus propias sesiones.
+#
+# Recuperación con una réplica: el estado de la partida está en Game Logic. Si el Pod o su nodo caen, los clientes
+# pierden el WebSocket, la nueva réplica arranca y, al reconectar, el hub envía el estado leído de Game Logic y el
+# gateway retoma el turno del bot (resume_bot_if_needed). Mientras tanto el reloj de la partida sigue corriendo.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: single-player-component
+  labels:
+    app.kubernetes.io/name: single-player-component
+    app.kubernetes.io/component: single-player
+spec:
+  replicas: 1                                    # NO subir sin resolver el reparto de avisos entre réplicas
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: single-player-component
+  # Recreate: nunca hay dos hubs a la vez durante una actualización (con RollingUpdate el nuevo recibiría los
+  # publish mientras los clientes siguen conectados al viejo). Se acepta un corte breve en cada despliegue.
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: single-player-component
+        app.kubernetes.io/component: single-player
+        app.kubernetes.io/part-of: insightfulgames
+        insightfulgames.io/zone: private-back
+    spec:
+      automountServiceAccountToken: false
+      # Caída de nodo: por defecto Kubernetes espera 300 s antes de desalojar los Pods de un nodo no disponible.
+      # Para el único hub se reduce a 30 s para que la réplica se recree antes en otro nodo.
+      # RIESGO (K3S.md, "Tolerancias y duplicación"): si el nodo queda aislado del plano de control pero sigue vivo,
+      # el Pod viejo NO se detiene (el kubelet no recibe la orden) y el Deployment crea otro: durante la partición
+      # puede haber DOS hubs a la vez. Recreate no lo evita (solo actúa en actualizaciones).
+      tolerations:
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+        - key: node.kubernetes.io/unreachable
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+        # La imagen eclipse-temurin:21-jre se ejecuta como root (backend/GameService/Dockerfile sin USER): pendiente.
+      containers:
+        - name: single-player
+          image: single-player-component:dev
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8083
+          envFrom:
+            - configMapRef:
+                name: single-player-config
+          env:
+            - name: RABBITMQ_URL
+              valueFrom:
+                secretKeyRef:
+                  name: single-player-secrets
+                  key: RABBITMQ_URL
+          resources:
+            requests:
+              cpu: 200m
+              memory: 384Mi
+            limits:
+              cpu: "1"
+              memory: 640Mi
+          # GET /health (GameController) devuelve {"status":"ok"} fijo: Spring arrancó y atiende HTTP. No consulta
+          # Game Logic ni RabbitMQ.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false

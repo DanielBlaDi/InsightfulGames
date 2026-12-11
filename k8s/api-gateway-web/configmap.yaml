@@ -1,0 +1,29 @@
+# Configuración NO secreta del API Gateway web (mismos valores que el ancla x-api-gateway-web de compose.yaml).
+# Las URLs usan los nombres de Service de Kubernetes, que coinciden con los nombres de servicio de Compose; hoy
+# solo game-logic-component existe en k8s/ (los demás Services los aporta una fase posterior; ver README).
+# JWT_SECRET NO está aquí: llega del Secret insightful-jwt (deployment.yaml).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api-gateway-web-config
+  labels:
+    app.kubernetes.io/name: api-gateway-component
+    app.kubernetes.io/component: api-gateway-web
+data:
+  PORT: "8080"
+  AUTH_URL: http://auth-component:8081
+  GAME_LOGIC_URL: http://game-logic-component:8082
+  SINGLE_PLAYER_URL: http://single-player-component:8083
+  MULTIPLAYER_URL: http://multiplayer-component:8084
+  TUTOR_URL: http://tutor-component:8085
+  BOTCITO_URL: http://botcito-component:8086
+  PROFILE_URL: http://profile-stats-component:8087
+  JWT_ALGORITHM: HS256
+  HTTP_TIMEOUT: "15"
+  LOG_LEVEL: INFO
+  # El navegador entra por HTTPS (WAF): la cookie de sesión solo viaja cifrada.
+  COOKIE_SECURE: "true"
+  # Origen público EXACTO que verá el navegador (esquema://host[:puerto]). Depende del dominio/puerto que
+  # publique la infraestructura; el gateway no arranca si está vacío o mal formado.
+  WS_ALLOWED_ORIGINS: https://localhost:8443
+  CORS_ORIGINS: https://localhost:8443,https://127.0.0.1:8443

@@ -1,0 +1,18 @@
+# Service interno de Game Logic (ClusterIP, sin exposición externa). Mismo nombre y puerto que en Compose
+# (game-logic-component:8082): los gateways, Single Player, Multiplayer y los workers lo usan sin cambios.
+apiVersion: v1
+kind: Service
+metadata:
+  name: game-logic-component
+  labels:
+    app.kubernetes.io/name: game-logic-component
+    app.kubernetes.io/component: game-logic
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: game-logic-component
+  ports:
+    - name: http
+      port: 8082
+      targetPort: http
+      protocol: TCP

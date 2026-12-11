@@ -1,0 +1,8 @@
+# Namespace de la aplicación. Si la infraestructura ya lo crea, quitar "comun" de k8s/kustomization.yaml y
+# "../../comun" de la etapa 1, y conservar el nombre "insightfulgames".
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: insightfulgames
+  labels:
+    app.kubernetes.io/part-of: insightfulgames

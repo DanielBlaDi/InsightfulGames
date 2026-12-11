@@ -1,0 +1,13 @@
+# Un drenado de nodo solo puede desalojar una réplica de Game Logic a la vez.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: game-logic-component
+  labels:
+    app.kubernetes.io/name: game-logic-component
+    app.kubernetes.io/component: game-logic
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: game-logic-component

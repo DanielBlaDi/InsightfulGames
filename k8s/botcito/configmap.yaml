@@ -1,0 +1,37 @@
+# Configuración de Botcito (backend/botcito-component/main.py). Sin secretos: Botcito no usa credenciales.
+# Dos roles de la misma aplicación, como en compose.yaml:
+#   botcito-component           ENGINE_ROLE=game      jugadas del bot (gateway web)            :8086
+#   botcito-analysis-component  ENGINE_ROLE=analysis  evaluación para el Tutor (analysis-worker) :8091
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: botcito-config
+  labels:
+    app.kubernetes.io/name: botcito-component
+    app.kubernetes.io/component: botcito
+data:
+  PORT: "8086"
+  ENGINE_ROLE: game
+  STOCKFISH_PATH: /usr/games/stockfish
+  ENGINE_POOL_SIZE: "2"
+  ENGINE_THREADS: "1"
+  ENGINE_TIMEOUT_MS: "2000"
+  LOG_LEVEL: INFO
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: botcito-analysis-config
+  labels:
+    app.kubernetes.io/name: botcito-analysis-component
+    app.kubernetes.io/component: botcito-analysis
+data:
+  PORT: "8091"
+  ENGINE_ROLE: analysis
+  STOCKFISH_PATH: /usr/games/stockfish
+  ENGINE_POOL_SIZE: "2"
+  ENGINE_THREADS: "1"
+  ENGINE_TIMEOUT_MS: "10000"
+  # En Compose sale del .env (ANALYSIS_DEPTH_MAX); 18 es el valor por defecto del código. Igualar al .env del equipo.
+  ANALYSIS_DEPTH_MAX: "18"
+  LOG_LEVEL: INFO

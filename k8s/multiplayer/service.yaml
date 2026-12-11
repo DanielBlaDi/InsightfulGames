@@ -1,0 +1,17 @@
+# Service interno de Multiplayer: mismo nombre y puerto que espera el gateway web (MULTIPLAYER_URL). ClusterIP.
+apiVersion: v1
+kind: Service
+metadata:
+  name: multiplayer-component
+  labels:
+    app.kubernetes.io/name: multiplayer-component
+    app.kubernetes.io/component: multiplayer
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: multiplayer-component
+  ports:
+    - name: http
+      port: 8084
+      targetPort: http
+      protocol: TCP

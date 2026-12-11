@@ -1,0 +1,17 @@
+# Configuración NO secreta de Game Logic (backend/GameLogic/src/main/resources/application.properties).
+# MONGO_URL y RABBITMQ_URL llevan credenciales: llegan del Secret game-logic-secrets (deployment.yaml).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: game-logic-config
+  labels:
+    app.kubernetes.io/name: game-logic-component
+    app.kubernetes.io/component: game-logic
+data:
+  SERVER_PORT: "8082"
+  # Igual que en compose.yaml. El código actual de Game Logic usa una constante de 2 minutos (Match.java) y no
+  # lee esta variable; se conserva para no divergir de Compose.
+  WAITING_TIMEOUT_MINUTES: "2"
+  # La JVM ajusta el heap al límite de memoria del contenedor: 75 % de resources.limits.memory. Si se agota la
+  # memoria, el proceso termina (y el kubelet lo reinicia) en vez de quedar degradado.
+  JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError"

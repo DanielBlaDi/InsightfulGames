@@ -1,0 +1,107 @@
+# Multiplayer (hub WebSocket de partidas en línea, Go): UNA réplica. Replicarlo sin cambios de código es INSEGURO.
+#
+# Estado en memoria (internal/service/service.go y internal/realtime/hub.go): sesiones de cada partida, quién está
+# conectado, temporizadores de reconexión (time.AfterFunc) y eventos game.finished ya procesados.
+# Con varias réplicas:
+#   - los dos jugadores de una partida pueden quedar en Pods distintos: cada uno ve una sesión distinta y no recibe
+#     "opponent_connected/disconnected" ni los publish que lleguen al otro Pod;
+#   - un jugador que se desconecta del Pod 1 y reconecta en el Pod 2 deja un temporizador vivo en el Pod 1, que no lo
+#     ve conectado y, al vencer, llama a Game Logic para ABANDONAR una partida que el jugador sigue jugando;
+#   - game.finished se reparte entre réplicas (cola compartida multiplayer.game-finished).
+#
+# Recuperación con una réplica: el estado de la partida está en Game Logic y la nueva réplica lo relee al reconectar.
+# Se pierden los temporizadores de reconexión en curso (ver README, "Matriz de replicación"): si un jugador no
+# vuelve, la partida solo termina cuando vence su reloj (timeout-worker).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: multiplayer-component
+  labels:
+    app.kubernetes.io/name: multiplayer-component
+    app.kubernetes.io/component: multiplayer
+spec:
+  replicas: 1                                    # NO subir: ver los riesgos de arriba
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: multiplayer-component
+  strategy:
+    type: Recreate                               # nunca dos hubs a la vez (temporizadores duplicados)
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: multiplayer-component
+        app.kubernetes.io/component: multiplayer
+        app.kubernetes.io/part-of: insightfulgames
+        insightfulgames.io/zone: private-back
+    spec:
+      automountServiceAccountToken: false
+      # RIESGO (K3S.md, "Tolerancias y duplicación"): si el nodo queda aislado del plano de control pero sigue vivo,
+      # el Pod viejo NO se detiene (el kubelet no recibe la orden) y el Deployment crea otro: durante la partición
+      # puede haber DOS hubs a la vez (el viejo puede seguir abandonando partidas por reconexión). Recreate no
+      # lo evita (solo actúa en actualizaciones).
+      tolerations:                               # recrear antes la única réplica si su nodo cae (defecto: 300 s)
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+        - key: node.kubernetes.io/unreachable
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+      # El servidor espera hasta 10 s a las conexiones al recibir SIGTERM (cmd/multiplayer/main.go).
+      terminationGracePeriodSeconds: 20
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+        # La imagen ya usa el usuario "app" (alpine adduser -S), pero sin UID numérico: runAsNonRoot no puede
+        # verificarlo sin fijar runAsUser. Pendiente: declarar un UID numérico en el Dockerfile.
+      containers:
+        - name: multiplayer
+          image: multiplayer-component:dev
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8084
+          envFrom:
+            - configMapRef:
+                name: multiplayer-config
+          env:
+            - name: RABBITMQ_URL
+              valueFrom:
+                secretKeyRef:
+                  name: multiplayer-secrets
+                  key: RABBITMQ_URL
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          # GET /health (internal/httpapi/http.go) devuelve {"status":"ok"} fijo; el proceso termina si falta
+          # configuración obligatoria (RABBITMQ_URL, GAME_LOGIC_URL), así que nunca llega a Ready mal configurado.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]

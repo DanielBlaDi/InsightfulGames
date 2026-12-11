@@ -1,0 +1,26 @@
+# Segmentación (equivale a private_api de compose.yaml): al gateway web solo llega reverse-proxy-web, que a su vez
+# solo recibe tráfico del WAF. El navegador nunca habla directo con el gateway.
+# Solo tiene efecto si el CNI del clúster aplica NetworkPolicy (en K3s lo hace su controlador de NetworkPolicy integrado).
+# Mientras reverse-proxy-web no esté desplegado en el clúster, ningún Pod puede llamar al gateway (sí funcionan las
+# sondas del kubelet y `kubectl port-forward` para pruebas).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-gateway-component-ingress
+  labels:
+    app.kubernetes.io/name: api-gateway-component
+    app.kubernetes.io/component: api-gateway-web
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: api-gateway-component
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: reverse-proxy-web
+      ports:
+        - protocol: TCP
+          port: 8080

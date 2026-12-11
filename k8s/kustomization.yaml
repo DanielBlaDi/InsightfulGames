@@ -1,0 +1,20 @@
+# Kubernetes (K3s, 3 nodos): todos los componentes preparados. Equivale a la etapa 3 (k8s/etapas/).
+#   API Gateway web, Game Logic y Botcito: 3 réplicas.
+#   Single Player y Multiplayer: 1 réplica (estado en memoria; ver README, matriz de replicación).
+#
+#   kubectl kustomize k8s/                 # ver los manifiestos finales (sin tocar el clúster)
+#   kubectl apply -k k8s/etapas/<n>        # despliegue incremental recomendado (K3S.md)
+#
+# Los Secrets NO están aquí: se crean aparte con valores reales (README, "Secrets"); secrets.example.yaml solo
+# documenta sus claves. Etiquetas e imágenes: transformaciones/kustomization.yaml.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: insightfulgames
+resources:
+  - comun
+  - api-gateway-web
+  - game-logic
+  - botcito
+  - single-player
+  - multiplayer
+# NO incluido: propuestas/ (MongoDB Replica Set sin desplegar; ver su README)

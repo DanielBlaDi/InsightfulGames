@@ -1,0 +1,31 @@
+# Transformaciones comunes que aplica cada componente (etiquetas e imágenes). Un único lugar para cambiar el
+# registro: los nodos de K3s usan containerd y no ven las imágenes locales de Docker, así que newName debe apuntar a
+# un registro accesible desde los 3 nodos (o importarse en cada nodo: ver K3S.md, "Imágenes").
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: insightfulgames
+      app.kubernetes.io/managed-by: kustomize
+    includeSelectors: false
+
+images:
+  - name: api-gateway-component
+    newName: api-gateway-component
+    newTag: dev
+  - name: game-logic-component
+    newName: game-logic-component
+    newTag: dev
+  - name: single-player-component
+    newName: single-player-component
+    newTag: dev
+  - name: multiplayer-component
+    newName: multiplayer-component
+    newTag: dev
+  - name: botcito-component
+    newName: botcito-component
+    newTag: dev
+  - name: botcito-analysis-component
+    newName: botcito-analysis-component
+    newTag: dev

@@ -1,0 +1,106 @@
+# API Gateway web: 3 réplicas idénticas (misma imagen, mismo ConfigMap, mismo Secret) repartidas entre los nodos.
+# No hace falta un gateway de respaldo como el Hot Spare de Compose: el Service solo envía tráfico a las réplicas
+# "Ready" y el Deployment recrea cualquier Pod que muera (ver README, "Relación con Compose").
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-gateway-component
+  labels:
+    app.kubernetes.io/name: api-gateway-component
+    app.kubernetes.io/component: api-gateway-web
+spec:
+  replicas: 3
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: api-gateway-component
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0        # una actualización nunca baja de 3 réplicas listas
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: api-gateway-component
+        app.kubernetes.io/component: api-gateway-web
+        app.kubernetes.io/part-of: insightfulgames
+        insightfulgames.io/zone: private-api      # equivalente lógico de las redes private_api + private_back
+    spec:
+      automountServiceAccountToken: false       # el gateway no usa la API de Kubernetes
+      # Reparto entre nodos: como mucho 1 réplica de diferencia entre dos nodos. ScheduleAnyway: si un nodo cae
+      # o falta capacidad, el Pod se programa igual (disponibilidad antes que reparto perfecto).
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-component
+      # El lifespan del gateway espera hasta 2 x HTTP_TIMEOUT (30 s) a las tareas en segundo plano al apagarse
+      # (jugadas ya aceptadas por Game Logic pendientes de publicar). 5 s de preStop + 30 s + margen.
+      terminationGracePeriodSeconds: 45
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001                         # usuario "app" creado en backend/api-gateway/Dockerfile
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api-gateway
+          image: api-gateway-component:dev      # se sustituye en kustomization.yaml (registro de imágenes del clúster)
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: api-gateway-web-config
+          env:
+            - name: JWT_SECRET                  # el mismo que Auth y el gateway móvil (Secret compartido)
+              valueFrom:
+                secretKeyRef:
+                  name: insightful-jwt
+                  key: JWT_SECRET
+          # Valores iniciales (ver README, "Recursos"): proceso Python/uvicorn de un solo worker.
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          # GET /health (backend/api-gateway/main.py) responde {"status":"ok"} sin llamar a ningún servicio y solo
+          # después del lifespan, que valida JWT_SECRET (>= 32 bytes), JWT_ALGORITHM y WS_ALLOWED_ORIGINS: si la
+          # configuración es insegura el proceso no arranca y el Pod no llega a Ready.
+          # No se comprueban las dependencias a propósito: si Auth o Game Logic fallan, las 3 réplicas quedarían
+          # fuera del Service a la vez y el gateway no podría ni responder 503 con el error del contrato.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 2
+            failureThreshold: 30                # hasta 60 s para arrancar
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 2                 # ~10 s sin responder -> sale del Service
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3                 # ~30 s colgado -> reinicio del contenedor
+          lifecycle:
+            preStop:
+              exec:
+                # Deja tiempo a que el Pod salga de los Endpoints antes de que uvicorn deje de aceptar
+                # conexiones (evita errores en peticiones que aún llegan durante un rolling update).
+                command: ["sleep", "5"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
