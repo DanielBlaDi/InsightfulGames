@@ -7,19 +7,24 @@ reloj de 10 min) y **borrado de cuenta**. No juega contra el bot ni multijugador
 
 ## Cómo abrirla
 1. Android Studio (Koala o más nuevo) → *Open* → esta carpeta.
-2. Levantar el **gateway móvil** (puerto 8090) y revisar `BASE_URL` en `app/build.gradle.kts`:
-   - Emulador: `http://10.0.2.2:8090/` (ya configurado).
-   - Dispositivo físico: `http://<IP-del-PC>:8090/` (mismo Wi-Fi, firewall abierto).
-   - Siempre con `/` al final y **sin** `/api`. La app habla con el gateway móvil, no con el web.
-3. **Backend real: validado el 2026-11-21** (MOB-01) en un emulador Android 14 contra `docker compose up` completo
-   (app → nginx :8090 → gateway móvil → Auth, Profile/Stats, Game Logic). Funcionó todo esto:
+2. Levantar el stack y revisar `BASE_URL` (Secure Channel, `docs/deployment.md`: la app solo usa HTTPS):
+   - Emulador: `https://10.0.2.2:8444/` (ya configurado; `8444` = `MOBILE_HTTPS_PORT`). Antes, instala en el
+     emulador la CA de desarrollo (`mkcert -CAROOT` → `rootCA.pem`, sección Android emulator de la guía): la variante debug
+     confía en las CA instaladas por el usuario; el certificado debe incluir `10.0.2.2`.
+   - Dispositivo físico: `.\gradlew installDebug -PinsightfulDebugBaseUrl=https://<IP-del-PC>:8444/` con un
+     certificado que incluya esa IP.
+   - Siempre con `/` al final y **sin** `/api`. La app habla con el gateway móvil (a través de
+     `reverse-proxy-mobile`), no con el web. El build falla si la URL no empieza por `https://`.
+3. **Evidencia histórica de integración (2026-11-21; no equivale a validar la ruta TLS/WAF actual):** MOB-01 se probó
+   en un emulador Android 14 contra el stack Docker disponible en ese momento (app → nginx :8090 → gateway móvil
+   → Auth, Profile/Stats, Game Logic). El recorrido reportó lo siguiente:
    - registro con login automático, login y validación del formulario;
    - Inicio con perfil, estadísticas y últimas partidas;
    - Historial y el detalle de partidas `local`, `vs_bot` y `multiplayer` (incluida una invitación caducada), con replay;
    - Estadísticas, Perfil y cierre de sesión, que no se restaura al reabrir la app.
 
    Para eso, Game Logic ahora incluye `matchId`, `endReason` y `color` en cada partida de `GET /games`.
-4. Sin backend, o con parte real: `Backend/api-gateway-mobile/README.md` explica cómo correr el gateway móvil contra
+4. Sin backend, o con parte real: `backend/api-gateway-mobile/README.md` explica cómo correr el gateway móvil contra
    servicios **simulados** o **mixtos** (servicios reales donde existen, simulados donde no). Con el simulado,
    registrarse desde la app crea el usuario en la simulación.
 
@@ -64,7 +69,7 @@ Desde `mobile/` (necesita JDK 17 y el Android SDK; define `ANDROID_HOME` o `sdk.
 Cubre `GameLabelsTest` (incluye la etiqueta de `account_deleted`), `UserMessageTest` (`PROFILE_NOT_FOUND` es "no disponible"),
 `FenParserTest`, `ReplayTest` y `MoveInputTest` (selección, destinos, coronación y relojes).
 
-El wrapper (`gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar`) se copió de `Backend/GameLogic/`; el `.jar` se
+El wrapper (`gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar`) se copió de `backend/GameLogic/`; el `.jar` se
 versiona gracias a la excepción de `mobile/.gitignore`. `gradle-wrapper.properties` fija Gradle 8.9. Si `./gradlew --version`
 falla, regenera con `gradle wrapper --gradle-version 8.9` (o desde Android Studio).
 
@@ -80,4 +85,5 @@ El emulador necesita la aceleración WHPX (Windows Hypervisor Platform); compru�
 
 ## Pendiente
 - Logo, tipografías (Playfair Display / Plus Jakarta Sans) y modo oscuro.
-- Release: poner el dominio HTTPS en `BASE_URL` (el release bloquea HTTP).
+- Release: `.\gradlew assembleRelease -PinsightfulReleaseBaseUrl=https://<tu-dominio>/` (certificado de una CA
+  pública; el release solo confía en las CA del sistema y bloquea HTTP).

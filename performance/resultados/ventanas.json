@@ -1,0 +1,26 @@
+﻿[
+    {
+        "prueba":  "humo",
+        "inicio":  1795495879501,
+        "fin":  1795495948453,
+        "codigo":  99
+    },
+    {
+        "prueba":  "carga",
+        "inicio":  1795496030048,
+        "fin":  1795496425168,
+        "codigo":  99
+    },
+    {
+        "prueba":  "estres",
+        "inicio":  1795496502816,
+        "fin":  1795497265525,
+        "codigo":  99
+    },
+    {
+        "prueba":  "pico",
+        "inicio":  1795497340345,
+        "fin":  1795497526791,
+        "codigo":  0
+    }
+]

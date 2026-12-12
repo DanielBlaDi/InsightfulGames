@@ -5,7 +5,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-// Paleta "Terracotta & Tallow" (Frontend/desing/.../terracotta_tallow/DESIGN.md).
+// Paleta "Terracotta & Tallow" (frontend/desing/.../terracotta_tallow/DESIGN.md).
 private val TerracottaLight = lightColorScheme(
     primary = Color(0xFFA53605),
     onPrimary = Color(0xFFFFFFFF),
