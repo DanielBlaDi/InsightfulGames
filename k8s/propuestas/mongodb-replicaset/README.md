@@ -4,6 +4,11 @@
 > no la aplica. Solo se ha validado de forma estática (`k8s/validar_k8s.py`, bloque "Mongo RS", y
 > `kubectl kustomize`). Nada de lo que sigue sobre la recuperación tras fallos está demostrado hasta probarlo en el
 > clúster K3s del equipo.
+>
+> **Decisión pendiente (D-1 en `docs/auditoria/decisiones-tecnicas.md`):** el equipo acordó primario + secundario,
+> y esta propuesta usa tres miembros. Con dos, el secundario debe ir sin voto (`votes: 0`, `priority: 0`):
+> hay que cambiar `replicas`, la lista de miembros de `rs-init.js` y los votos. El `keyfile`, la creación de usuarios
+> y las sondas se reutilizan. Hasta decidirlo no se adapta ni se despliega.
 
 ## 1. Archivos
 

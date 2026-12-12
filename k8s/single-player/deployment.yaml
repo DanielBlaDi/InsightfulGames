@@ -50,11 +50,14 @@ spec:
           operator: Exists
           effect: NoExecute
           tolerationSeconds: 30
-      terminationGracePeriodSeconds: 30
+      # SERVER_SHUTDOWN=graceful (ConfigMap): Spring espera hasta 30 s a las peticiones en curso antes de cerrar.
+      terminationGracePeriodSeconds: 40
       securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001                          # USER 10001:10001 de backend/GameService/Dockerfile
+        runAsGroup: 10001
         seccompProfile:
           type: RuntimeDefault
-        # La imagen eclipse-temurin:21-jre se ejecuta como root (backend/GameService/Dockerfile sin USER): pendiente.
       containers:
         - name: single-player
           image: single-player-component:dev
@@ -71,6 +74,11 @@ spec:
                 secretKeyRef:
                   name: single-player-secrets
                   key: RABBITMQ_URL
+            - name: WS_ALLOWED_ORIGINS          # el mismo valor que el gateway (comun/origen-publico.yaml)
+              valueFrom:
+                configMapKeyRef:
+                  name: insightfulgames-origen-publico
+                  key: WS_ALLOWED_ORIGINS
           resources:
             requests:
               cpu: 200m
@@ -102,3 +110,5 @@ spec:
             failureThreshold: 3
           securityContext:
             allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]

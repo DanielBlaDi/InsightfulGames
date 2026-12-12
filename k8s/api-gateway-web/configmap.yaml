@@ -23,7 +23,5 @@ data:
   LOG_LEVEL: INFO
   # El navegador entra por HTTPS (WAF): la cookie de sesión solo viaja cifrada.
   COOKIE_SECURE: "true"
-  # Origen público EXACTO que verá el navegador (esquema://host[:puerto]). Depende del dominio/puerto que
-  # publique la infraestructura; el gateway no arranca si está vacío o mal formado.
-  WS_ALLOWED_ORIGINS: https://localhost:8443
+  # WS_ALLOWED_ORIGINS no está aquí: el gateway y los dos hubs lo leen de comun/origen-publico.yaml.
   CORS_ORIGINS: https://localhost:8443,https://127.0.0.1:8443

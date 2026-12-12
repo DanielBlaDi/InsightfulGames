@@ -1,6 +1,11 @@
-# Transformaciones comunes que aplica cada componente (etiquetas e imágenes). Un único lugar para cambiar el
-# registro: los nodos de K3s usan containerd y no ven las imágenes locales de Docker, así que newName debe apuntar a
+# Transformaciones comunes que aplica cada componente (etiquetas e imágenes). Único lugar donde se definen las
+# imágenes: los nodos de K3s usan containerd y no ven las imágenes locales de Docker, así que newName debe apuntar a
 # un registro accesible desde los 3 nodos (o importarse en cada nodo: ver K3S.md, "Imágenes").
+#
+# PENDIENTE (M4, D-8 y D-9): "dev" es una etiqueta que se reutiliza; con IfNotPresent, dos nodos pueden ejecutar
+# código distinto. Cuando se fije el commit base, construir con IMAGE_TAG=$(git rev-parse --short=12 HEAD) (compose.yaml
+# ya lo admite) y poner ese valor en los newTag. newName solo cambia cuando exista el registro.
+# validar_k8s.py lo lista como pendiente, sin fallar.
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 

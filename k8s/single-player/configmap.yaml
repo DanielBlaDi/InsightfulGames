@@ -10,4 +10,9 @@ metadata:
 data:
   SERVER_PORT: "8083"
   GAME_LOGIC_URL: http://game-logic-component:8082
-  JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError"
+  # Heap: 60 % de resources.limits.memory (384 Mi de 640 Mi); el resto, para la JVM fuera del heap.
+  JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60.0 -XX:+ExitOnOutOfMemoryError"
+  # Spring Boot 3.3.5 corta las peticiones en curso al apagarse si no se indica. Con graceful espera hasta 30 s
+  # (terminationGracePeriodSeconds 40 en deployment.yaml).
+  SERVER_SHUTDOWN: graceful
+  # WS_ALLOWED_ORIGINS llega de comun/origen-publico.yaml (deployment.yaml), igual que en el gateway.

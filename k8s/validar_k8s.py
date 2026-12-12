@@ -15,13 +15,19 @@ Comprueba:
                1 réplica en Single Player y Multiplayer (estado WebSocket en memoria) con estrategia Recreate,
                tolerations not-ready/unreachable <= 60 s y SIN PDB (un PDB bloquearía el drenado del nodo).
   Requisitos
-               startup/readiness/liveness contra el endpoint REAL (leído del código fuente); requests <= limits;
-               ConfigMap + secretKeyRef sin credenciales; un solo MONGO_URL para todas las réplicas.
+               startup/readiness/liveness contra el endpoint REAL (leído del código fuente; readiness de Game Logic
+               en /ready, que consulta MongoDB, y liveness nunca en /ready); requests <= limits y memoria
+               solicitada >= la medida en reposo; ConfigMap + secretKeyRef sin credenciales; un solo MONGO_URL.
+  Java         heap <= 60 % del límite, SERVER_SHUTDOWN=graceful y terminationGracePeriodSeconds que cubre
+               preStop + 30 s de apagado.
   Seguridad    solo Services ClusterIP (sin NodePort/LoadBalancer/Ingress/hostPort/hostNetwork); ningún Secret con
-               valores en kustomization; NetworkPolicy de entrada en ambos servicios.
-  Coherencia   mismas variables que compose.yaml (salvo las secretas), mismos nombres/puertos de servicio.
-  Etapas       k8s/etapas/1..3 renderizan, son acumulativas, la 3 es idéntica a k8s/, y cada componente se puede
-               renderizar solo. Pods de prueba de conectividad sin privilegios y sin imitar a nadie con Service.
+               valores en kustomization; NetworkPolicy de entrada en cada servicio; runAsNonRoot con el UID que
+               declara el USER del Dockerfile; capabilities drop ALL.
+  Coherencia   mismas variables que compose.yaml (salvo las secretas), mismos nombres/puertos de servicio;
+               WS_ALLOWED_ORIGINS del gateway y los dos hubs leído de un único ConfigMap compartido.
+  Pendientes   se listan sin fallar: imágenes con etiqueta reutilizable (dev/latest) hasta fijar el commit (M4).
+  Etapas       k8s/etapas/1..3 renderizan, son acumulativas, la 3 es idéntica a k8s/, cada configMapKeyRef se
+               resuelve dentro de su etapa, y cada componente se puede renderizar solo. Pods de prueba de conectividad sin privilegios y sin imitar a nadie con Service.
   K3s          sin características de otras distribuciones (Route, anotaciones de nube, LoadBalancer, Ingress,
                hostPath, privileged, storageClassName fija).
   Mongo RS     (propuestas/mongodb-replicaset, NO desplegada) StatefulSet de 3 miembros con antiafinidad obligatoria
@@ -56,32 +62,46 @@ SERVICES = {
     "api-gateway-component": {
         "port": 8080, "replicas": 3, "source": ROOT / "backend" / "api-gateway" / "main.py",
         "health_re": r'@app\.get\("(/health)"\)', "secret_env": {"JWT_SECRET"},
-        "configmap": "api-gateway-web-config", "callers": {"reverse-proxy-web"}},
+        "configmap": "api-gateway-web-config", "callers": {"reverse-proxy-web", "frontend-component"},
+        "dockerfile": "backend/api-gateway/Dockerfile", "idle_mib": 42},
     "game-logic-component": {
         "port": 8082, "replicas": 3, "source": ROOT / "backend" / "GameLogic" / "src" / "main" / "java" / "chess"
                                                 / "matches" / "MatchController.java",
         "health_re": r'@GetMapping\(\{"(/health)"', "secret_env": {"MONGO_URL", "RABBITMQ_URL"},
-        "configmap": "game-logic-config",
+        "configmap": "game-logic-config", "java": True,
+        "ready_source": ROOT / "backend" / "GameLogic" / "src" / "main" / "java" / "chess" / "ReadinessController.java",
+        "ready_re": r'@GetMapping\("(/ready)"\)',
+        "dockerfile": "backend/GameLogic/Dockerfile", "idle_mib": 323,
         "callers": {"api-gateway-component", "api-gateway-mobile", "single-player-component",
                     "multiplayer-component", "timeout-worker", "analysis-worker"}},
     "single-player-component": {
         "port": 8083, "replicas": 1, "source": JAVA / "GameController.java",
         "health_re": r'@GetMapping\("(/health)"\)', "secret_env": {"RABBITMQ_URL"},
-        "configmap": "single-player-config", "callers": {"api-gateway-component", "api-gateway-mobile"}},
+        "configmap": "single-player-config", "callers": {"api-gateway-component", "api-gateway-mobile"},
+        "java": True, "dockerfile": "backend/GameService/Dockerfile", "idle_mib": 207},
     "multiplayer-component": {
         "port": 8084, "replicas": 1,
         "source": ROOT / "backend" / "multiplayer-component" / "internal" / "httpapi" / "http.go",
         "health_re": r'HandleFunc\("GET (/health)"', "secret_env": {"RABBITMQ_URL"},
-        "configmap": "multiplayer-config", "callers": {"api-gateway-component"}},
+        "configmap": "multiplayer-config", "callers": {"api-gateway-component"},
+        "dockerfile": "backend/multiplayer-component/Dockerfile", "idle_mib": 4},
     "botcito-component": {
         "port": 8086, "replicas": 3, "source": ROOT / "backend" / "botcito-component" / "main.py",
         "health_re": r'@app\.get\("(/health)"\)', "secret_env": set(),
-        "configmap": "botcito-config", "callers": {"api-gateway-component"}},
+        "configmap": "botcito-config", "callers": {"api-gateway-component"},
+        "dockerfile": "backend/botcito-component/Dockerfile", "idle_mib": 240},
     "botcito-analysis-component": {
         "port": 8091, "replicas": 3, "source": ROOT / "backend" / "botcito-component" / "main.py",
         "health_re": r'@app\.get\("(/health)"\)', "secret_env": set(),
-        "configmap": "botcito-analysis-config", "callers": {"analysis-worker"}},
+        "configmap": "botcito-analysis-config", "callers": {"analysis-worker"},
+        "dockerfile": "backend/botcito-component/Dockerfile", "idle_mib": 240},
 }
+# idle_mib: memoria en reposo medida con docker stats (docs/auditoria/preparacion-k3s.md, sección 10).
+# Servicios cuyo origen WebSocket debe coincidir: lo leen todos del mismo ConfigMap compartido (k8s/comun).
+WS_ORIGIN_SERVICES = {"api-gateway-component", "single-player-component", "multiplayer-component"}
+WS_ORIGIN_CM = "insightfulgames-origen-publico"
+ORIGIN_RE = re.compile(r"^https?://[A-Za-z0-9.\-]+(:\d{1,5})?$")
+MUTABLE_TAGS = {"dev", "latest", None}
 CRED_RE = re.compile(r"(mongodb|amqp|mysql|postgres(ql)?)://[^<\s:\"']+:[^<@\s\"']+@")  # usuario:clave@ reales
 
 
@@ -102,6 +122,24 @@ def load_docs(base=K8S):
         if d["kind"] != "Namespace":
             d["metadata"]["namespace"] = kust.get("namespace")
     return docs, "archivos de kustomization.yaml"
+
+
+def cpu(v):
+    v = str(v)
+    return float(v[:-1]) / 1000 if v.endswith("m") else float(v)
+
+
+def mem(v):
+    v = str(v)
+    units = {"Ki": 2**10, "Mi": 2**20, "Gi": 2**30}
+    return float(v[:-2]) * units[v[-2:]] if v[-2:] in units else float(v)
+
+
+def dockerfile_user(rel):
+    """(uid, gid) numéricos del último USER del Dockerfile; None si no hay USER numérico."""
+    users = re.findall(r"^USER\s+(\S+)", (ROOT / rel).read_text(encoding="utf-8"), re.M)
+    m = re.fullmatch(r"(\d+)(?::(\d+))?", users[-1]) if users else None
+    return (int(m.group(1)), int(m.group(2)) if m.group(2) else None) if m else None
 
 
 def compose_env(service):
@@ -181,14 +219,20 @@ def run_checks(docs):
               matches({"matchLabels": svc_t["spec"]["selector"]}, labels)
               and svc_t["spec"]["ports"][0]["port"] == cfg["port"] and svc_t["spec"]["ports"][0]["targetPort"] == "http")
 
-        src = cfg["source"].read_text(encoding="utf-8")
-        real = re.search(cfg["health_re"], src)
+        real = re.search(cfg["health_re"], cfg["source"].read_text(encoding="utf-8"))
         real_path = real.group(1) if real else None
-        for probe in ("startupProbe", "readinessProbe", "livenessProbe"):
-            p = c.get(probe) or {}
-            hg = p.get("httpGet") or {}
-            check(f"{name}: {probe} GET {hg.get('path')} en el puerto http (endpoint real en {cfg['source'].name})",
-                  real_path and hg.get("path") == real_path and hg.get("port") == "http", real_path)
+        ready_src = cfg.get("ready_source", cfg["source"])
+        ready = re.search(cfg.get("ready_re", cfg["health_re"]), ready_src.read_text(encoding="utf-8"))
+        ready_path = ready.group(1) if ready else None
+        for probe, path, source in (("startupProbe", real_path, cfg["source"]),
+                                    ("readinessProbe", ready_path, ready_src),
+                                    ("livenessProbe", real_path, cfg["source"])):
+            hg = (c.get(probe) or {}).get("httpGet") or {}
+            check(f"{name}: {probe} GET {hg.get('path')} en el puerto http (endpoint real en {source.name})",
+                  path and hg.get("path") == path and hg.get("port") == "http", path)
+        if "ready_re" in cfg:
+            check(f"{name}: la liveness no depende de la base (no usa {ready_path}: reiniciar no arregla MongoDB)",
+                  ((c.get("livenessProbe") or {}).get("httpGet") or {}).get("path") != ready_path)
         lv, rd, st = c.get("livenessProbe", {}), c.get("readinessProbe", {}), c.get("startupProbe", {})
         check(f"{name}: startupProbe da margen de arranque (>= 60 s) antes de que actúe la liveness",
               st.get("periodSeconds", 10) * st.get("failureThreshold", 3) >= 60)
@@ -198,22 +242,20 @@ def run_checks(docs):
 
         res = c.get("resources") or {}
         req, lim = res.get("requests") or {}, res.get("limits") or {}
-
-        def cpu(v):
-            v = str(v)
-            return float(v[:-1]) / 1000 if v.endswith("m") else float(v)
-
-        def mem(v):
-            v = str(v)
-            units = {"Ki": 2**10, "Mi": 2**20, "Gi": 2**30}
-            return float(v[:-2]) * units[v[-2:]] if v[-2:] in units else float(v)
         check(f"{name}: requests y limits de CPU y memoria definidos, requests <= limits",
               {"cpu", "memory"} <= set(req) and {"cpu", "memory"} <= set(lim)
               and cpu(req["cpu"]) <= cpu(lim["cpu"]) and mem(req["memory"]) <= mem(lim["memory"]), res)
+        check(f"{name}: memoria solicitada >= {cfg['idle_mib']} MiB medidos en reposo",
+              "memory" in req and mem(req["memory"]) >= cfg["idle_mib"] * 2**20, req.get("memory"))
 
-        # drop ALL solo se exige en imágenes sin root; en las que corren como root (Game Logic, Single Player) se
-        # deja para cuando sus responsables añadan USER y se pruebe en el clúster (README, "Pendientes").
-        check(f"{name}: allowPrivilegeEscalation false", (c.get("securityContext") or {}).get("allowPrivilegeEscalation") is False)
+        csc, psc = c.get("securityContext") or {}, pod.get("securityContext") or {}
+        check(f"{name}: allowPrivilegeEscalation false y capabilities drop ALL",
+              csc.get("allowPrivilegeEscalation") is False and (csc.get("capabilities") or {}).get("drop") == ["ALL"], csc)
+        user = dockerfile_user(cfg["dockerfile"])
+        run_uid, run_gid = csc.get("runAsUser", psc.get("runAsUser")), csc.get("runAsGroup", psc.get("runAsGroup"))
+        check(f"{name}: runAsNonRoot con el UID del USER de {cfg['dockerfile']} ({user})",
+              user and user[0] != 0 and psc.get("runAsNonRoot") is True and run_uid == user[0]
+              and (run_gid is None or user[1] is None or run_gid == user[1]), (run_uid, run_gid))
         refs = [e["configMapRef"]["name"] for e in c.get("envFrom", []) if "configMapRef" in e]
         check(f"{name}: configuración desde el ConfigMap {cfg['configmap']} (existe en kustomization)",
               refs == [cfg["configmap"]] and cfg["configmap"] in configmaps)
@@ -225,7 +267,31 @@ def run_checks(docs):
         check(f"{name}: cada secretKeyRef está documentado en secrets.example.yaml",
               all((r["name"], r["key"]) in secret_keys for r in sec.values()), sec)
 
-        cm = configmaps.get(cfg["configmap"], {}).get("data", {})
+        cm = dict(configmaps.get(cfg["configmap"], {}).get("data", {}))
+        for n, e in env.items():           # variables que llegan de otro ConfigMap (configMapKeyRef)
+            ref = e.get("valueFrom", {}).get("configMapKeyRef")
+            if ref:
+                cm[n] = (configmaps.get(ref["name"], {}).get("data") or {}).get(ref["key"])
+        if name in WS_ORIGIN_SERVICES:
+            ref = env.get("WS_ALLOWED_ORIGINS", {}).get("valueFrom", {}).get("configMapKeyRef") or {}
+            origins = str(cm.get("WS_ALLOWED_ORIGINS") or "").split(",")
+            check(f"{name}: WS_ALLOWED_ORIGINS desde {WS_ORIGIN_CM} (el mismo valor que el gateway y los hubs)",
+                  ref.get("name") == WS_ORIGIN_CM and ref.get("key") == "WS_ALLOWED_ORIGINS"
+                  and "WS_ALLOWED_ORIGINS" not in configmaps.get(cfg["configmap"], {}).get("data", {}), ref)
+            check(f"{name}: WS_ALLOWED_ORIGINS no vacío y con orígenes exactos (esquema://host[:puerto])",
+                  all(ORIGIN_RE.match(o.strip()) for o in origins), origins)
+        if cfg.get("java"):
+            opts = str(cm.get("JAVA_TOOL_OPTIONS", ""))
+            pct = re.search(r"-XX:MaxRAMPercentage=([\d.]+)", opts)
+            check(f"{name}: heap <= 60 % del límite de memoria y salida ante OutOfMemoryError",
+                  pct and float(pct.group(1)) <= 60 and "-XX:+ExitOnOutOfMemoryError" in opts, opts)
+            check(f"{name}: SERVER_SHUTDOWN=graceful (espera a las peticiones en curso al recibir SIGTERM)",
+                  cm.get("SERVER_SHUTDOWN") == "graceful", cm.get("SERVER_SHUTDOWN"))
+            stop = ((c.get("lifecycle") or {}).get("preStop") or {}).get("exec", {}).get("command") or []
+            pre = int(stop[1]) if stop[:1] == ["sleep"] and len(stop) == 2 else 0
+            grace = pod.get("terminationGracePeriodSeconds", 30)
+            check(f"{name}: terminationGracePeriodSeconds > preStop + 30 s de apagado de Spring",
+                  grace > pre + 30, {"preStop": pre, "grace": grace})
         cenv = compose_env(name)
         fixed = {k: v for k, v in cenv.items() if "${" not in v and k in cm}
         check(f"{name}: valores fijos de compose.yaml iguales en el ConfigMap",
@@ -325,6 +391,12 @@ def run_stage_checks(main_docs, rendered):
               and all(any(k[0] == "NetworkPolicy" and k[1].startswith(n) for k in keys) for n in deps))
         check(f"{e}: subconjunto de k8s/ (nada que no esté en la configuración completa)", keys <= main_keys,
               sorted(keys - main_keys))
+        refs = {(r["name"], r["key"]) for d in docs if d["kind"] == "Deployment"
+                for c in d["spec"]["template"]["spec"]["containers"] for x in c.get("env", [])
+                for r in [x.get("valueFrom", {}).get("configMapKeyRef")] if r}
+        cms = {(d["metadata"]["name"], k) for d in docs if d["kind"] == "ConfigMap" for k in d.get("data") or {}}
+        check(f"{e}: cada configMapKeyRef se resuelve con un ConfigMap de la propia etapa", refs <= cms,
+              sorted(refs - cms))
         prev = keys
     last = rendered.get("etapas/" + ETAPAS[-1])
     check("la etapa 3 es idéntica a k8s/ (mismos objetos y mismo contenido)",
@@ -343,6 +415,20 @@ def run_stage_checks(main_docs, rendered):
               and all(c["securityContext"].get("allowPrivilegeEscalation") is False for c in d["spec"]["containers"])
               and d["metadata"]["labels"].get("insightfulgames.io/prueba") == "conectividad" for d in probes))
     return results
+
+
+def pending_items(docs):
+    """Pendientes conocidos que no hacen fallar la validación (dependen de decisiones de infraestructura)."""
+    out = []
+    for d in docs:
+        if d["kind"] != "Deployment":
+            continue
+        for c in d["spec"]["template"]["spec"]["containers"]:
+            img = c["image"]
+            tag = img.rsplit(":", 1)[1] if ":" in img.rsplit("/", 1)[-1] else None
+            if tag in MUTABLE_TAGS and "@sha256:" not in img:
+                out.append(f"M4 {d['metadata']['name']}: imagen {img} con etiqueta reutilizable (fijar el commit, D-9)")
+    return out
 
 
 def run_k3s_checks(docs, label):
@@ -498,6 +584,29 @@ NEGATIVES = [
      .update(RABBITMQ_URL="amqp://guest:guest@rabbitmq:5672")),
     ("main", "ENGINE_ROLE de análisis cambiado", lambda d: cm(d, "botcito-analysis-config")["data"]
      .update(ENGINE_ROLE="game")),
+    ("main", "readiness de Game Logic en /health (no ve MongoDB caído)", lambda d: ctr(d, "game-logic-component")
+     ["readinessProbe"]["httpGet"].update(path="/health")),
+    ("main", "liveness de Game Logic en /ready (reinicios en cadena si cae MongoDB)", lambda d: ctr(
+        d, "game-logic-component")["livenessProbe"]["httpGet"].update(path="/ready")),
+    ("main", "Multiplayer con su propio WS_ALLOWED_ORIGINS", lambda d: env_of(d, "multiplayer-component").update(
+        {"value": "https://otro.example:8443"}) or env_of(d, "multiplayer-component").pop("valueFrom")),
+    ("main", "WS_ALLOWED_ORIGINS vacío", lambda d: cm(d, WS_ORIGIN_CM)["data"].update(WS_ALLOWED_ORIGINS="")),
+    ("main", "origen con ruta en vez de origen exacto", lambda d: cm(d, WS_ORIGIN_CM)["data"].update(
+        WS_ALLOWED_ORIGINS="https://localhost:8443/app")),
+    ("main", "gateway sin acceso del frontend", lambda d: [x for x in d if x["kind"] == "NetworkPolicy" and
+     x["metadata"]["name"] == "api-gateway-component-ingress"][0]["spec"]["ingress"][0]["from"].pop()),
+    ("main", "heap de Single Player al 75 %", lambda d: cm(d, "single-player-config")["data"].update(
+        JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError")),
+    ("main", "Single Player sin SERVER_SHUTDOWN", lambda d: cm(d, "single-player-config")["data"].pop("SERVER_SHUTDOWN")),
+    ("main", "plazo de terminación de Game Logic igual al apagado", lambda d: pod(d, "game-logic-component").update(
+        terminationGracePeriodSeconds=30)),
+    ("main", "Botcito con 192Mi solicitados", lambda d: ctr(d, "botcito-analysis-component")["resources"]["requests"]
+     .update(memory="192Mi")),
+    ("main", "Game Logic sin runAsNonRoot", lambda d: pod(d, "game-logic-component")["securityContext"].pop("runAsNonRoot")),
+    ("main", "Multiplayer con un UID distinto al del Dockerfile", lambda d: pod(d, "multiplayer-component")
+     ["securityContext"].update(runAsUser=1000)),
+    ("main", "Single Player sin capabilities drop ALL", lambda d: ctr(d, "single-player-component")["securityContext"]
+     .pop("capabilities")),
     ("main", "StatefulSet de Mongo dentro de k8s/", lambda d: d.append(
         {"apiVersion": "apps/v1", "kind": "StatefulSet", "metadata": {"name": "mongo", "namespace": "insightfulgames"}})),
     ("mongo", "2 miembros", lambda d: sts(d)["spec"].update(replicas=2)),
@@ -520,6 +629,9 @@ NEGATIVES = [
         x for x in r["etapas/2-botcito"] if not x["metadata"]["name"].startswith("game-logic")])),
     ("etapas", "etapa 3 distinta de k8s/ (réplicas cambiadas)", lambda r: [
         x for x in r["etapas/3-hubs-websocket"] if x["kind"] == "Deployment"][0]["spec"].update(replicas=7)),
+    ("etapas", "etapa 1 sin el ConfigMap del origen público", lambda r: r.__setitem__(
+        "etapas/1-gateway-game-logic", [x for x in r["etapas/1-gateway-game-logic"]
+                                        if x["metadata"]["name"] != WS_ORIGIN_CM])),
     ("etapas", "un componente que no renderiza solo", lambda r: r.__setitem__("multiplayer", None)),
     ("etapas", "Pod de prueba que imita al gateway", lambda r: r["pruebas/conectividad"][0]["metadata"]["labels"]
      .update({"app.kubernetes.io/name": "api-gateway-component"})),
@@ -546,6 +658,10 @@ def pod(docs, n):
 
 def ctr(docs, n):
     return pod(docs, n)["containers"][0]
+
+
+def env_of(docs, n, var="WS_ALLOWED_ORIGINS"):
+    return [e for e in ctr(docs, n).get("env", []) if e["name"] == var][0]
 
 
 def svc(docs, n):
@@ -589,6 +705,11 @@ def main():
         print(("OK   " if ok else "FAIL ") + name + (f" — {detail}" if detail and not ok else ""))
     passed = sum(ok for _, ok, _ in results)
     print(f"\n{passed}/{len(results)} comprobaciones estáticas superadas")
+    pend = pending_items(docs)
+    if pend:
+        print(f"\nPendientes conocidos ({len(pend)}, no hacen fallar la validación):")
+        for p in pend:
+            print("  PEND " + p)
     all_ok = passed == len(results)
     if args.controles_negativos:
         print("\n== Controles negativos (cada mutación debe hacer fallar al menos una comprobación)")

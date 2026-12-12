@@ -35,12 +35,14 @@ spec:
           labelSelector:
             matchLabels:
               app.kubernetes.io/name: game-logic-component
-      terminationGracePeriodSeconds: 40          # Spring Boot termina las peticiones en curso al recibir SIGTERM
+      # SERVER_SHUTDOWN=graceful (ConfigMap): Spring espera hasta 30 s a las peticiones en curso. 5 s de preStop + 30 s + margen.
+      terminationGracePeriodSeconds: 40
       securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001                          # USER 10001:10001 de backend/GameLogic/Dockerfile
+        runAsGroup: 10001
         seccompProfile:
           type: RuntimeDefault
-        # La imagen eclipse-temurin:21-jre se ejecuta como root (backend/GameLogic/Dockerfile no declara USER).
-        # No se fuerza runAsNonRoot sin probarlo en el clúster: pendiente (README, "Pendientes").
       containers:
         - name: game-logic
           image: game-logic-component:dev       # se sustituye en kustomization.yaml (registro de imágenes del clúster)
@@ -71,10 +73,14 @@ spec:
             limits:
               cpu: "1"
               memory: 768Mi
-          # GET /health (MatchController) devuelve {"status":"ok"} fijo: indica que Spring Boot terminó de arrancar
-          # y atiende HTTP. No consulta MongoDB ni RabbitMQ (no hay Actuator). Al arrancar, la creación de índices
-          # (spring.data.mongodb.auto-index-creation=true) necesita MongoDB, así que una réplica Ready sí llegó a
-          # conectarse una vez; una caída POSTERIOR de MongoDB no la saca del Service (pendiente, README).
+          # Dos rutas distintas:
+          #   /health (MatchController): {"status":"ok"} fijo; el proceso responde. Arranque y liveness: reiniciar
+          #     el Pod no arregla una base caída, así que la liveness no mira MongoDB.
+          #   /ready (ReadinessController): ping a MongoDB; 503 si no responde. RabbitMQ no cuenta (el outbox
+          #     retiene los eventos). Con MongoDB caído las 3 réplicas salen del Service y el gateway recibe un
+          #     error inmediato en vez de esperar a la base.
+          # El ping espera lo que diga serverSelectionTimeoutMS de MONGO_URL (30 s por defecto): pasado el
+          # timeoutSeconds de la sonda cuenta como fallo igualmente. Ver secrets.example.yaml.
           startupProbe:
             httpGet:
               path: /health
@@ -83,7 +89,7 @@ spec:
             failureThreshold: 36                # hasta 180 s: JVM + Spring + índices de MongoDB
           readinessProbe:
             httpGet:
-              path: /health
+              path: /ready
               port: http
             periodSeconds: 5
             timeoutSeconds: 3
@@ -101,3 +107,5 @@ spec:
                 command: ["sleep", "5"]
           securityContext:
             allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]

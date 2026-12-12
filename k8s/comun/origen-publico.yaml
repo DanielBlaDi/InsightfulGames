@@ -1,0 +1,19 @@
+# Origen público del navegador, compartido por el gateway web y los dos hubs WebSocket. Los tres lo leen de aquí
+# (configMapKeyRef) para que nunca difieran: si el gateway acepta un origen que un hub rechaza, el tablero se
+# cierra con código 4403.
+#   - Gateway web: no arranca si está vacío o mal formado.
+#   - Multiplayer (config.go): vacío significa "cualquier origen".
+#   - Single Player (WebSocketConfig.java): vacío significa "solo el propio".
+# El gateway se conecta a los hubs sin cabecera Origin, que ambos aceptan siempre.
+#
+# Valor provisional, el mismo que tenía el gateway. Cambia con el dominio público (D-5). Tras editarlo:
+#   kubectl -n insightfulgames rollout restart deploy/api-gateway-component deploy/single-player-component deploy/multiplayer-component
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: insightfulgames-origen-publico
+  labels:
+    app.kubernetes.io/component: comun
+data:
+  # Orígenes exactos (esquema://host[:puerto]) separados por comas.
+  WS_ALLOWED_ORIGINS: https://localhost:8443

@@ -1,7 +1,7 @@
 # Configuración NO secreta de Multiplayer (backend/multiplayer-component/internal/config/config.go).
 # RABBITMQ_URL lleva credenciales: llega del Secret multiplayer-secrets.
-# WS_ALLOWED_ORIGINS no se define, igual que en compose.yaml: el hub solo recibe WebSockets del gateway (sin
-# Origin), y el gateway ya valida el Origin del navegador.
+# WS_ALLOWED_ORIGINS llega de comun/origen-publico.yaml (deployment.yaml), igual que en el gateway. Vacío, el hub
+# aceptaría cualquier origen (internal/httpapi/http.go).
 apiVersion: v1
 kind: ConfigMap
 metadata:

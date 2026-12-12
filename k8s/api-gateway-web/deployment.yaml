@@ -61,6 +61,11 @@ spec:
                 secretKeyRef:
                   name: insightful-jwt
                   key: JWT_SECRET
+            - name: WS_ALLOWED_ORIGINS          # el mismo valor que los dos hubs (comun/origen-publico.yaml)
+              valueFrom:
+                configMapKeyRef:
+                  name: insightfulgames-origen-publico
+                  key: WS_ALLOWED_ORIGINS
           # Valores iniciales (ver README, "Recursos"): proceso Python/uvicorn de un solo worker.
           resources:
             requests:

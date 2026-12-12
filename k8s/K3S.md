@@ -6,7 +6,9 @@ de infraestructura. Todo se hace desde Windows con PowerShell y `kubectl`; el co
 
 > **Estado.** Todo lo de este documento se ha comprobado **solo de forma estática** (sección 11). Ningún manifiesto
 > se ha aplicado todavía a un clúster, ni se ha ejecutado ninguna prueba de recuperación. Los tiempos y
-> comportamientos de las secciones 8 y 9 son **lo esperado**, no resultados medidos.
+> comportamientos de las secciones 8 y 9 son **lo esperado**, no resultados medidos. Los manifiestos corresponden
+> al código de `fix/estabilizacion-pre-k3s` (correcciones M1 a M8 de `docs/auditoria/riesgos-pendientes.md`,
+> salvo la etiqueta de imagen, M4).
 
 Índice:
 1. Compatibilidad con K3s
@@ -20,6 +22,7 @@ de infraestructura. Todo se hace desde Windows con PowerShell y `kubectl`; el co
 9. Tolerancias y riesgo de duplicación con un nodo aislado
 10. Capacidad: CPU y memoria con 3 y con 2 nodos
 11. Qué se ha validado, qué depende de infraestructura y qué falta ejecutar
+12. Validación previa en un K3d local de un nodo
 
 ---
 
@@ -39,7 +42,7 @@ comprueba automáticamente (bloque "K3s").
 | Reparto por nodo | `topologySpreadConstraints` y `podAntiAffinity` con `kubernetes.io/hostname` | K3s pone esa etiqueta en cada nodo | Compatible |
 | Métricas | `kubectl top` (no lo usan los manifiestos) | metrics-server incluido | Compatible |
 | Almacenamiento (solo la propuesta de MongoDB) | `volumeClaimTemplates` sin `storageClassName` | La StorageClass por defecto es `local-path`: el volumen queda en el disco de **un** nodo | Compatible, con la consecuencia de la sección 8 (P6) |
-| Imágenes | `*-component:dev`, `imagePullPolicy: IfNotPresent` | K3s usa containerd: **no ve las imágenes del Docker local** | Requiere registro o importación (sección 5.1) |
+| Imágenes | `*-component:dev`, `imagePullPolicy: IfNotPresent` | K3s usa containerd: **no ve las imágenes del Docker local** | Requiere registro o importación (sección 5.1). `dev` se reutiliza: pendiente fijar el commit (M4) |
 
 No se ha encontrado nada exclusivo de otra distribución: no hay Routes de OpenShift, anotaciones de proveedores de
 nube, `hostPath`, contenedores privilegiados ni StorageClass de un proveedor.
@@ -60,23 +63,24 @@ nube, `hostPath`, contenedores privilegiados ni StorageClass de un proveedor.
 
 ## 2. Etapas de despliegue (Kustomize)
 
-Cada componente tiene su propio `kustomization.yaml` y se puede aplicar solo. Las etapas son **acumulativas**:
+Cada componente tiene su propio `kustomization.yaml` y se puede aplicar solo, después de `comun/` (el gateway y los
+hubs leen de ahí `WS_ALLOWED_ORIGINS`). Las etapas son **acumulativas**:
 aplicar una etapa no retira nada de la anterior. `k8s/kustomization.yaml` es idéntico a la etapa 3 (lo comprueba
 `validar_k8s.py`).
 
 ```
 k8s/
-├── comun/                      Namespace insightfulgames
-├── transformaciones/           Component: etiquetas comunes e imágenes (único sitio para cambiar el registro)
+├── comun/                      Namespace insightfulgames y ConfigMap del origen público (WS_ALLOWED_ORIGINS)
+├── transformaciones/           Component: etiquetas comunes e imágenes (único sitio para cambiar registro y etiqueta)
 ├── api-gateway-web/            Deployment, Service, ConfigMap, PDB, NetworkPolicy
 ├── game-logic/                 ídem
 ├── botcito/                    Botcito juego + análisis
 ├── single-player/              hub, 1 réplica
 ├── multiplayer/                hub, 1 réplica
 ├── etapas/
-│   ├── 1-gateway-game-logic/   comun + api-gateway-web + game-logic              (11 objetos)
-│   ├── 2-botcito/              etapa 1 + botcito                                 (21 objetos)
-│   └── 3-hubs-websocket/       etapa 2 + single-player + multiplayer             (29 objetos)
+│   ├── 1-gateway-game-logic/   comun + api-gateway-web + game-logic              (12 objetos)
+│   ├── 2-botcito/              etapa 1 + botcito                                 (22 objetos)
+│   └── 3-hubs-websocket/       etapa 2 + single-player + multiplayer             (30 objetos)
 ├── pruebas/conectividad/       3 Pods temporales para probar NetworkPolicy (no están en ninguna etapa)
 ├── propuestas/
 │   ├── mongodb-replicaset/     Replica Set de 3 miembros (sin desplegar)
@@ -94,10 +98,11 @@ k8s/
 Lo que necesita cada componente para llegar a Ready y para funcionar está en [README.md](README.md), sección 3.
 Resumen para planificar las etapas:
 
-- **Aislados:** el gateway (solo su Secret) y Botcito (nada externo).
+- **Aislados:** el gateway (su Secret y `comun/`) y Botcito (nada externo).
 - **Llegan a Ready sin RabbitMQ:** Multiplayer (comprobado en el código) y Single Player (esperado). Ambos
   necesitan su Secret.
-- **No arranca sin un servicio real:** Game Logic, que necesita MongoDB.
+- **No llega a Ready sin un servicio real:** Game Logic, que necesita MongoDB para arrancar (índices) y para su
+  readiness (`/ready`). Si MongoDB cae después, sus réplicas salen del Service sin reiniciarse.
 
 **Recursos que se validan sin ningún servicio de la aplicación:** Namespace, ConfigMaps, Services,
 PodDisruptionBudgets y NetworkPolicies (`kubectl apply --dry-run=server` y `kubectl diff`), y los Deployments del
@@ -194,9 +199,11 @@ Los comandos que **cambian** el clúster están marcados con ⚠ y se ejecutan a
    - **Registro accesible desde los nodos** (recomendado). Se cambian `newName`/`newTag` en
      `k8s/transformaciones/kustomization.yaml`. Si el registro es privado: `imagePullSecrets` o
      `/etc/rancher/k3s/registries.yaml`.
-   - **Importación en cada nodo**: `docker save <imagen>:dev | sudo k3s ctr images import -`, repetido en los 3.
-     Con `IfNotPresent` y la etiqueta `:dev`, un nodo sin la imagen deja el Pod en `ErrImagePull` justo cuando más
-     se necesita, al reprogramar tras una caída.
+   - **Importación en cada nodo**: `docker save <imagen>:<etiqueta> | sudo k3s ctr images import -`, repetido en
+     los 3. Con `IfNotPresent`, un nodo sin la imagen deja el Pod en `ErrImagePull` justo cuando más se necesita,
+     al reprogramar tras una caída.
+   - **Etiqueta (M4):** construir con `IMAGE_TAG=$(git rev-parse --short=12 HEAD)` desde el commit base (D-9) y
+     poner ese valor en los `newTag`. Con `dev`, dos nodos pueden tener versiones distintas de la misma imagen.
 2. **Namespace.** Lo crea la etapa 1. Con la cuenta limitada (opción A), lo debe crear infraestructura antes
    (`kubectl create namespace insightfulgames`).
 3. **MongoDB y RabbitMQ** alcanzables desde los Pods, para Game Logic y los hubs.
@@ -237,11 +244,23 @@ kubectl --context insightful-k3s -n insightfulgames port-forward svc/api-gateway
 Invoke-WebRequest -UseBasicParsing http://127.0.0.1:18080/health | Select-Object StatusCode, Content
 ```
 
+**Readiness de Game Logic** (sin exponer nada):
+```powershell
+kubectl --context insightful-k3s -n insightfulgames port-forward deploy/game-logic-component 18082:8082   # otra ventana
+Invoke-WebRequest -UseBasicParsing http://127.0.0.1:18082/ready | Select-Object StatusCode, Content     # 200 con MongoDB
+```
+
+**Cambio del origen público** (cuando infraestructura fije el dominio, D-5): editar
+`comun/origen-publico.yaml` y aplicar la etapa vigente ⚠. El ConfigMap no reinicia los Pods, así que después:
+```powershell
+kubectl --context insightful-k3s -n insightfulgames rollout restart deploy/api-gateway-component deploy/single-player-component deploy/multiplayer-component   # ⚠
+```
+
 **Criterios para pasar a la etapa 2:**
 - 3/3 Ready en los dos Deployments, idealmente uno por nodo.
 - 0 reinicios tras 10 minutos.
 - Sin eventos `Unhealthy`.
-- Los logs de Game Logic muestran la conexión a MongoDB.
+- Los logs de Game Logic muestran la conexión a MongoDB y `/ready` responde 200.
 
 ### 5.4 Etapa 2: Botcito
 
@@ -295,9 +314,13 @@ Todas son de solo lectura (`k3s.ps1`):
   `Unhealthy ... Readiness probe failed`.
 - **Liveness fallida:** el contador de reinicios sube, el último motivo suele ser `Error` (exit 137 si lo mata el
   kubelet) y hay eventos `Liveness probe failed` seguidos de `Killing`.
-- **`OOMKilled`:** el límite de memoria es bajo (Game Logic y Single Player limitan el heap al 75 %).
-- **`CrashLoopBackOff` en Game Logic:** casi siempre es MongoDB (sección 3). Se diagnostica con
+- **`OOMKilled`:** el límite de memoria es bajo. Game Logic y Single Player limitan el heap al 60 % y dejan el
+  resto para la JVM; si aun así ocurre, hay que medir con `Get-IgRecursos` y subir el límite.
+- **Game Logic `Ready=False` sin reinicios:** `/ready` no llega a MongoDB. Es lo esperado con la base caída; la
+  liveness usa `/health` y no lo reinicia.
+- **`CrashLoopBackOff` en Game Logic:** casi siempre es MongoDB al arrancar (sección 3). Se diagnostica con
   `Get-IgLogs -Anterior`.
+- **`CreateContainerConfigError`:** falta un Secret o el ConfigMap `insightfulgames-origen-publico` (`comun/`).
 
 ---
 
@@ -310,6 +333,7 @@ Cada servicio acepta, en su puerto, solo a quienes lo llaman en `compose.yaml`:
 | Origen \ Destino | gateway 8080 | Game Logic 8082 | Single Player 8083 | Multiplayer 8084 | Botcito 8086 | Botcito análisis 8091 |
 |---|---|---|---|---|---|---|
 | reverse-proxy-web | ✔ | ✘ | ✘ | ✘ | ✘ | ✘ |
+| frontend-component | ✔ | ✘ | ✘ | ✘ | ✘ | ✘ |
 | api-gateway-component | — | ✔ | ✔ | ✔ | ✔ | ✘ |
 | api-gateway-mobile | ✘ | ✔ | ✔ | ✘ | ✘ | ✘ |
 | single-player / multiplayer | ✘ | ✔ | ✘ | ✘ | ✘ | ✘ |
@@ -333,7 +357,8 @@ kubectl --context insightful-k3s -n insightfulgames delete pod -l insightfulgame
 - `RECHAZADA`: el Service no tiene Endpoints listos; no es concluyente.
 
 Los Pods de prueba terminan solos a las 2 h si se olvida borrarlos. Solo imitan a `reverse-proxy-web` y a
-`analysis-worker`, que no tienen Service en el clúster. Imitar a un componente con Service lo metería en sus
+`analysis-worker`, que no tienen Service en el clúster. El acceso de `frontend-component` se probará cuando se
+migre el frontend. Imitar a un componente con Service lo metería en sus
 Endpoints, y `validar_k8s.py` lo impide.
 
 **Interpretación:**
@@ -370,6 +395,7 @@ Watch-IgEstado -Intervalo 2        # muestra la ruta del CSV; Ctrl+C para parar
 |---|---|
 | Precondición | 3/3 Ready, distribución conocida (`Get-IgDistribucion`) |
 | Acción ⚠ | `kubectl --context insightful-k3s -n insightfulgames delete pod <nombre-exacto>`, copiando el nombre de `Get-IgDistribucion` |
+| Apagado | Con `SERVER_SHUTDOWN=graceful` (Game Logic) y `preStop`, el Pod debería terminar sus peticiones antes de salir: revisar en `Get-IgLogs -Anterior` que no haya peticiones cortadas |
 | Esperado | El Pod sale de los Endpoints; el ReplicaSet crea otro de inmediato; las otras 2 réplicas siguen atendiendo |
 | Medir | En el CSV: segundos hasta 3/3 Ready. Errores vistos por un cliente durante la prueba (p. ej. `/health` en bucle por port-forward a otra réplica) |
 | Éxito | El servicio nunca se queda sin réplicas Ready; vuelve a 3/3 |
@@ -388,10 +414,23 @@ Watch-IgEstado -Intervalo 2        # muestra la ruta del CSV; Ctrl+C para parar
 
 Igual que P2, con dos navegadores. Hay que observar además:
 - qué ven los dos jugadores;
-- si alguno queda marcado como abandonado;
-- que los temporizadores de reconexión se pierden (comportamiento esperado, documentado en el README).
+- en los logs del Pod nuevo, la línea `reconnect deadlines recovered` con el número de partidas y de plazos
+  rearmados (`RecoverDeadlines`, solo con prueba unitaria hasta ahora);
+- si un jugador que **no** vuelve pierde por abandono al vencer el plazo nuevo (`RECONNECT_WINDOW_SECONDS`);
+- que un jugador que **sí** vuelve no quede marcado como abandonado.
 
-**Éxito:** la partida continúa, o termina solo por jugada o por reloj, nunca por un abandono incorrecto.
+**Éxito:** la partida continúa, o termina por jugada, por reloj o por un abandono real; nunca por un abandono
+incorrecto.
+
+### P3b. MongoDB no disponible para Game Logic
+
+| | |
+|---|---|
+| Precondición | Etapa 1 desplegada; MongoDB lo gestiona infraestructura |
+| Acción (infraestructura) ⚠ | Detener MongoDB, o cortar el acceso de los Pods a su puerto |
+| Esperado | `/ready` falla en las 3 réplicas: `Ready=False` y fuera de los Endpoints, **sin reinicios** (la liveness usa `/health`). Al volver MongoDB, vuelven a Ready solas |
+| Medir | Segundos hasta `Ready=False` y hasta volver a Ready (CSV); reinicios (deben ser 0); respuesta del gateway mientras tanto |
+| Éxito | Ningún reinicio de Game Logic y recuperación sin intervención |
 
 ### P4. Caída real de un nodo (agente)
 
@@ -451,12 +490,15 @@ Esta prueba existe por el riesgo de la sección 9.
    WebSockets ya abiertos (si el aislamiento es parcial) y **sigue conectado a RabbitMQ y a Game Logic**.
 5. **Efectos posibles:**
    - **Multiplayer:** el proceso viejo mantiene sus temporizadores de reconexión. Si un jugador reconectó al nuevo,
-     el viejo puede **abandonar su partida** al vencer el plazo (llama a Game Logic). Es el riesgo más grave.
+     el viejo puede **abandonar su partida** al vencer el plazo (llama a Game Logic). Es el riesgo más grave. A la
+     inversa, `RecoverDeadlines` del proceso nuevo no ve a los jugadores que sigan conectados al viejo y les arma
+     un plazo. El abandono lleva la versión de la partida, lo que puede frenar algunos casos; no está medido.
    - **Single Player y Multiplayer:** las colas `*.game-finished` son compartidas. El viejo puede consumir avisos de
      partidas cuyos jugadores ya están en el nuevo. El cliente no recibe el aviso de fin en directo, aunque el estado
      correcto esté en Game Logic.
    - **Componentes replicados (gateway, Game Logic, Botcito):** una réplica de más durante la partición no rompe
-     nada nuevo. Los problemas de concurrencia de Game Logic (sección 8 del README) ya existen con 3 réplicas.
+     nada nuevo. Game Logic ya admite varias instancias (escrituras condicionadas e índices únicos; README,
+     sección 4).
 6. **`Recreate` no lo evita:** solo ordena las actualizaciones del Deployment, no los desalojos.
 7. **El valor de 30 s no crea el problema, lo adelanta.** Con 300 s ocurriría igual, pero solo en particiones de
    más de 5 minutos. Con 30 s, un corte de red de un minuto ya basta para duplicar el hub.
@@ -483,26 +525,27 @@ aislado deja de serlo al perder la mayoría.
 
 ## 10. Capacidad: CPU y memoria con 3 y con 2 nodos
 
-Valores iniciales de los manifiestos, sin medir (`python k8s/herramientas/capacidad.py`):
+Requests y limits de los manifiestos (`python k8s/herramientas/capacidad.py`). Los requests de memoria cubren la
+lectura en reposo de la auditoría; con carga no se han medido:
 
 | Componente | Pods | requests CPU | requests memoria | limits CPU | limits memoria |
 |---|---|---|---|---|---|
 | api-gateway-component | 3 | 0,30 | 384Mi | 1,50 | 768Mi |
 | game-logic-component | 3 | 0,75 | 1.536Mi | 3,00 | 2.304Mi |
-| botcito-component | 3 | 0,75 | 576Mi | 6,00 | 1.536Mi |
-| botcito-analysis-component | 3 | 0,75 | 576Mi | 6,00 | 1.536Mi |
+| botcito-component | 3 | 0,75 | 768Mi | 6,00 | 1.536Mi |
+| botcito-analysis-component | 3 | 0,75 | 768Mi | 6,00 | 1.536Mi |
 | single-player-component | 1 | 0,20 | 384Mi | 1,00 | 640Mi |
 | multiplayer-component | 1 | 0,10 | 64Mi | 0,50 | 256Mi |
 | **Total etapa 1** | 6 | 1,05 | 1.920Mi | 4,50 | 3.072Mi |
-| **Total etapa 2** | 12 | 2,55 | 3.072Mi | 16,50 | 6.144Mi |
-| **Total etapa 3 (k8s/)** | 14 | **2,85** | **3.520Mi** | 18,00 | 7.040Mi |
+| **Total etapa 2** | 12 | 2,55 | 3.456Mi | 16,50 | 6.144Mi |
+| **Total etapa 3 (k8s/)** | 14 | **2,85** | **3.904Mi** | 18,00 | 7.040Mi |
 | MongoDB (propuesta: mongod + rs-init) | 3 | 0,78 | 1.728Mi | 3,60 | 3.840Mi |
-| **Total con MongoDB** | 17 | **3,63** | **5.248Mi** | 21,60 | 10.880Mi |
+| **Total con MongoDB** | 17 | **3,63** | **5.632Mi** | 21,60 | 10.880Mi |
 
 El scheduler solo mira los **requests**. Se reservan, por estimación, 400m de CPU y 900Mi por nodo para K3s,
 CoreDNS, metrics-server, Traefik y local-path (`--reserva` lo cambia).
 
-Resultado del script para nodos iguales:
+Resultado del script para nodos iguales (no cambió al subir Botcito a 256Mi; el límite es la CPU):
 
 | Tamaño de cada nodo | Sin MongoDB, 3 nodos | Sin MongoDB, 2 supervivientes | Con MongoDB, 3 nodos | Con MongoDB, 2 supervivientes |
 |---|---|---|---|---|
@@ -532,8 +575,8 @@ Con 2 supervivientes, un miembro de MongoDB queda siempre `Pending`. Es lo esper
 
 | Comprobación | Resultado |
 |---|---|
-| `python k8s/validar_k8s.py --controles-negativos`: componentes, NetworkPolicy, Secrets, Mongo RS, **etapas** y **compatibilidad K3s** | 221/221; 46/46 controles negativos detectados |
-| `kubectl kustomize` de `k8s/`, de las 3 etapas, de cada componente, de los Pods de prueba y de la propuesta de MongoDB | Todos renderizan; la etapa 3 es idéntica a `k8s/` |
+| `python k8s/validar_k8s.py --controles-negativos`: componentes, sondas (`/ready`), usuarios de las imágenes, memoria, apagado, origen WebSocket, NetworkPolicy, Secrets, Mongo RS, **etapas** y **compatibilidad K3s** | 249/249; 60/60 controles negativos detectados; 6 pendientes M4 (etiqueta `dev`) |
+| `kubectl kustomize` de `k8s/`, de las 3 etapas, de cada componente, de los Pods de prueba y de la propuesta de MongoDB | Todos renderizan (12, 22 y 30 objetos); la etapa 3 es idéntica a `k8s/` |
 | `k3s.ps1` en Windows PowerShell 5.1 | 0 errores de sintaxis; carga correcta; 13 verbos peligrosos bloqueados en la prueba |
 | `capacidad.py` | Ejecutado con los escenarios de la sección 10 |
 
@@ -563,10 +606,99 @@ Con 2 supervivientes, un miembro de MongoDB queda siempre `Pending`. Es lo esper
 
 ### Falta ejecutar en el clúster (nada de esto se ha hecho)
 
-1. `Test-IgConexion` y `Test-IgValidacionServidor` para las 3 etapas (`--dry-run=server`).
+1. `Test-IgConexion` y `Test-IgValidacionServidor` para las 3 etapas (`--dry-run=server`). Se puede adelantar en
+   un K3d local de un nodo (sección 12).
 2. Despliegue de las etapas 1, 2 y 3 con sus criterios de paso.
 3. `Test-IgConectividad`: confirmar que K3s aplica las NetworkPolicy.
-4. Pruebas de recuperación P1 a P7 con su registro CSV.
+4. Pruebas de recuperación P1 a P7 (y P3b) con su registro CSV.
 5. Medición real de recursos (`Get-IgRecursos`) y ajuste de requests y limits.
 
 Hasta completar los puntos 4 y 5 no se puede afirmar que exista tolerancia a fallos.
+
+---
+
+## 12. Validación previa en un K3d local de un nodo
+
+Sirve para adelantar la validación del API server y una primera prueba de recuperación antes de tener el clúster.
+**No sustituye a las pruebas de las secciones 7 a 9:** con un nodo no hay reparto entre nodos, ni caída o
+aislamiento de un nodo, ni drenado. Está pensado para un equipo con 2 CPU y unos 3,8 GiB para Docker, así que
+**no se despliega la etapa 3** (`capacidad.py --nodo 2,3800Mi` deja 7 Pods en `Pending`) ni Game Logic sin MongoDB.
+
+### 12.1 Validar los manifiestos contra el API server (sin desplegar la aplicación)
+
+Desde la raíz del repositorio, en PowerShell:
+
+```powershell
+kubectl config get-contexts -o name                 # el de K3d suele ser k3d-<nombre-del-clúster>
+$ctx = 'k3d-<nombre-del-clúster>'
+. .\k8s\herramientas\k3s.ps1
+Set-IgContexto -Contexto $ctx
+Test-IgConexion                                     # versión, nodo y permisos
+
+python k8s\validar_k8s.py --controles-negativos     # estático: 249/249 y 60/60
+
+# --dry-run=server rechaza los objetos de un namespace que aún no existe. Este paso crea solo el namespace y el
+# ConfigMap del origen público, sin Pods:
+kubectl --context $ctx apply -k k8s\comun          # ⚠
+
+Test-IgValidacionServidor -Etapa 1-gateway-game-logic
+Test-IgValidacionServidor -Etapa 2-botcito
+Test-IgValidacionServidor -Etapa 3-hubs-websocket
+
+Save-IgNodosJson                                    # %TEMP%\insightful-nodos.json (lectura)
+python k8s\herramientas\capacidad.py --nodos-json "$env:TEMP\insightful-nodos.json" --etapa 1-gateway-game-logic
+```
+
+**Qué confirma:**
+- **El dry-run en el servidor:** que el API server de la versión de K3s instalada acepta todos los objetos.
+  Revisa esquema, campos desconocidos y valores inválidos, y no crea nada.
+- **`kubectl diff`:** muestra lo que crearía cada etapa.
+
+**Qué no confirma:**
+- que las imágenes existan;
+- que los Pods arranquen;
+- que las sondas respondan;
+- que las NetworkPolicy se apliquen.
+
+Para retirar lo creado: `kubectl --context $ctx delete -k k8s\comun` ⚠ (borra el namespace y todo lo que contenga).
+
+### 12.2 Primera prueba de recuperación local (gateway y Botcito de juego)
+
+Son los dos componentes que llegan a Ready sin servicios externos. Juntos piden 1,05 CPU y 768Mi, y caben en el
+K3d. Las imágenes se construyen sin Compose (no hace falta `.env`) y se importan con la etiqueta `dev`, que es la
+que esperan los manifiestos:
+
+```powershell
+docker build -t api-gateway-component:dev -f backend\api-gateway\Dockerfile backend
+docker build -t botcito-component:dev backend\botcito-component
+k3d image import api-gateway-component:dev botcito-component:dev -c <nombre-del-clúster>
+
+function Read-IgSecreto([string]$Nombre) {
+    $s = Read-Host $Nombre -AsSecureString
+    [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
+}
+kubectl --context $ctx -n insightfulgames create secret generic insightful-jwt --from-literal=JWT_SECRET=$(Read-IgSecreto 'JWT_SECRET')   # ⚠
+kubectl --context $ctx apply -k k8s\api-gateway-web                 # ⚠ 3 Pods
+kubectl --context $ctx apply -k k8s\botcito                         # ⚠ los dos roles
+# Solo en el K3d local, para no pasar de la CPU disponible: el rol de análisis no hace falta en esta prueba
+kubectl --context $ctx -n insightfulgames scale deploy/botcito-analysis-component --replicas=0   # ⚠
+kubectl --context $ctx -n insightfulgames rollout status deploy/api-gateway-component --timeout=180s
+kubectl --context $ctx -n insightfulgames rollout status deploy/botcito-component --timeout=180s
+```
+
+**Prueba P1 local:**
+1. En una ventana, `Watch-IgEstado -Intervalo 2`.
+2. En otra, `Get-IgDistribucion` para elegir un Pod del gateway.
+3. Borrarlo con `kubectl --context $ctx -n insightfulgames delete pod <pod>` ⚠.
+4. Mientras se recrea, `/health` en bucle por `port-forward` a **otra** réplica no debería fallar
+   (`port-forward` se ata a un solo Pod, aunque se indique el Service).
+5. Repetir con un Pod de Botcito.
+
+Se mide lo mismo que en P1 (sección 8): segundos hasta volver a 3/3 Ready, y errores vistos por el cliente.
+
+**Lo que esta prueba local no puede mostrar:**
+- **Game Logic y los hubs:** necesitan MongoDB, RabbitMQ y la imagen Java. Compilarla con 2 CPU es lento.
+- **Caída de nodo, partición y drenado (P4, P5, P7):** necesitan varios nodos.
+- **Si el K3d aplica las NetworkPolicy:** hay que comprobarlo con la sección 7 cuando estén los Pods de prueba.
+
+Al terminar: `kubectl --context $ctx delete -k k8s\comun` ⚠.
