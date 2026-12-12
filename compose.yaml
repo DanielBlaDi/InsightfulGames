@@ -70,6 +70,13 @@ services:
     volumes:
       - *edge-cert
       - *internal-ca
+      # Exclusión acotada del CRS para POST /api/games/import (campo pgn): ver el comentario del archivo
+      - type: bind
+        source: ./backend/waf/exclusiones-pgn.conf
+        target: /etc/modsecurity.d/owasp-crs/rules/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf
+        read_only: true
+        bind:
+          create_host_path: false
     networks:
       public_network:
         ipv4_address: 10.20.1.13
