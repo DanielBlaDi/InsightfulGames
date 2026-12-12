@@ -140,3 +140,50 @@ export async function fetchAnalysisResult(
   }
 }
 
+// --- Datos de la partida para la vista de análisis ---
+
+export interface GameMoveData {
+  ply: number;
+  color: 'white' | 'black';
+  san: string;
+  uci: string;
+  fenAfter: string;
+}
+
+export interface GameStateData {
+  gameId: string;
+  fen: string;
+  initialFen?: string;
+  moves: GameMoveData[];
+  participants?: Array<{ userId: string; color: 'white' | 'black' }>;
+}
+
+export type GameDataResult =
+  | { kind: 'ok'; game: GameStateData }
+  | { kind: 'unavailable' };
+
+/**
+ * Obtiene el estado completo de la partida para extraer los FEN de cada jugada.
+ * GET /api/games/{id}
+ */
+export async function fetchGameData(
+  gameId: string,
+  fetchFn: typeof fetch = fetch
+): Promise<GameDataResult> {
+  try {
+    const res = await fetchFn(apiUrl(`/games/${gameId}`), {
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' },
+    });
+
+    if (!res.ok) return { kind: 'unavailable' };
+
+    const body = (await res.json().catch(() => null)) as GameStateData | null;
+    if (!body || typeof body.gameId !== 'string') return { kind: 'unavailable' };
+
+    return { kind: 'ok', game: body };
+  } catch {
+    return { kind: 'unavailable' };
+  }
+}
+

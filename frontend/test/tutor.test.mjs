@@ -145,3 +145,41 @@ describe('resultado del análisis: GET /api/tutor/analyses/{id}/result', () => {
   });
 });
 
+describe('datos de la partida: GET /api/games/{id}', () => {
+  const GAME_ID = '33333333-3333-4333-8333-333333333333';
+
+  test('200 = devuelve GameStateData con moves y fenAfter', async () => {
+    const gameData = {
+      gameId: GAME_ID,
+      fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1',
+      initialFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+      moves: [
+        {
+          ply: 1,
+          color: 'white',
+          san: 'e4',
+          uci: 'e2e4',
+          fenAfter: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1',
+        },
+      ],
+      participants: [{ userId: 'u1', color: 'white' }],
+    };
+    const f = fakeFetch(200, gameData);
+    const res = await api.fetchGameData(GAME_ID, f);
+
+    assert.equal(res.kind, 'ok');
+    assert.equal(res.game.gameId, GAME_ID);
+    assert.equal(res.game.moves.length, 1);
+    assert.equal(res.game.moves[0].uci, 'e2e4');
+    assert.equal(f.calls[0].url, `/api/games/${GAME_ID}`);
+  });
+
+  test('404 o error de red = unavailable', async () => {
+    const fNotFound = fakeFetch(404);
+    assert.equal((await api.fetchGameData(GAME_ID, fNotFound)).kind, 'unavailable');
+
+    const fNetwork = fakeFetch('network');
+    assert.equal((await api.fetchGameData(GAME_ID, fNetwork)).kind, 'unavailable');
+  });
+});
+
