@@ -1,0 +1,30 @@
+2026-12-12T17:54:21.364+00:00 === escala:timeouts
+2026-12-12T17:54:26.575+00:00 segunda instancia f1x-timeout-worker en 10.20.3.2, lista en 4.2s
+2026-12-12T17:55:30.696+00:00 OK    [escala:timeouts] timeout-worker ×2: las 15 partidas vencidas se cierran por reloj — 62.6s
+2026-12-12T17:55:38.908+00:00 OK    [escala:timeouts] un solo evento de fin por partida — 15 mensajes, 15 eventos
+2026-12-12T17:55:39.763+00:00 OK    [escala:timeouts] cada partida se cerró una sola vez (versión 2) — [2]
+2026-12-12T17:55:39.804+00:00 OK    [escala:timeouts] 15 victorias en estadísticas — {'gamesPlayed': 15, 'wins': 15, 'losses': 0, 'draws': 0}
+2026-12-12T17:55:40.102+00:00 === escala:analisis
+2026-12-12T17:55:43.043+00:00 segunda instancia f1x-analysis-worker en 10.20.3.2, lista en 2.0s
+2026-12-12T17:55:46.971+00:00 OK    [escala:analisis] analysis-worker ×2: 8 análisis completados, cada uno tomado una vez — ('0.7s', [1, 1, 1, 1, 1, 1, 1, 1])
+2026-12-12T17:55:47.980+00:00 DATO  [escala:analisis] análisis mencionados en el log de cada worker: [4, 4]
+2026-12-12T17:55:48.298+00:00 === escala:auth_profile
+2026-12-12T17:55:56.121+00:00 segunda instancia f1x-profile-stats-component en 10.20.3.2, lista en 7.3s
+2026-12-12T17:56:03.959+00:00 segunda instancia f1x-auth-component en 10.20.3.3, lista en 7.2s
+2026-12-12T17:56:07.789+00:00 DATO  [escala:auth_profile] registros aceptados: 60 de 60
+2026-12-12T17:56:09.170+00:00 OK    [escala:auth_profile] Auth ×2 y Profile ×2: un perfil por registro — 1.4s
+2026-12-12T17:56:13.352+00:00 DATO  [escala:auth_profile] publicaciones repetidas por los dos relays de Auth: 63 mensajes para 60 eventos
+2026-12-12T17:56:13.352+00:00 OK    [escala:auth_profile] ningún evento de registro se pierde
+2026-12-12T17:56:13.656+00:00 OK    [escala:auth_profile] una sola fila de estadísticas por usuario — 60
+2026-12-12T17:56:14.202+00:00 FALLO [escala:auth_profile] el experimento terminó sin excepción del arnés — AssertionError: ('', 'Traceback (most recent call last):\n  File "/usr/local/bin/rabbitmqadmin", line 1190, in <module>\n    main()\n  File "/usr/local/bin/rabbitmqadmin", line 527, in main\n    method()\n  File "/usr/local/bin/rabbitmqadmin", line 678, in invoke_publish\n    (uri, upload) = self.pa
+Traceback (most recent call last):
+  File "/tmp/claude-1000/s/752132095353/scratchpad/t/escala.py", line 155, in <module>
+    try: fn()
+         ^^^^
+  File "/tmp/claude-1000/s/752132095353/scratchpad/t/escala.py", line 127, in auth_profile
+    for _ in range(12): Tap.adm(None, "publish", "exchange=", "routing_key=profile.game-finished", "payload=" + json.dumps(e))
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-1000/s/752132095353/scratchpad/t/escala.py", line 112, in adm
+    def adm(s, *a): rc, o, e = sh("docker", "exec", "rabbitmq-broker", "bash", "-c", 'rabbitmqadmin -q -f raw_json -u "$RABBITMQ_DEFAULT_USER" -p "$RABBITMQ_DEFAULT_PASS" "$@"', "_", *a); assert rc == 0, (o, e); return o
+                                                                                                                                                                                                   ^^^^^^^
+AssertionError: ('', 'Traceback (most recent call last):\n  File "/usr/local/bin/rabbitmqadmin", line 1190, in <module>\n    main()\n  File "/usr/local/bin/rabbitmqadmin", line 527, in main\n    method()\n  File "/usr/local/bin/rabbitmqadmin", line 678, in invoke_publish\n    (uri, upload) = self.parse_args(self.args, EXTRA_VERBS[\'publish\'])\n                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File "/usr/local/bin/rabbitmqadmin", line 844, in parse_args\n    uri = uri_template.format(**uri_args)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nKeyError: \'exchange\'')

@@ -1,0 +1,740 @@
+ Image tutor-component:audit-f1 Building 
+ Image profile-stats-component:audit-f1 Building 
+ Image timeout-worker:audit-f1 Building 
+ Image botcito-analysis-component:audit-f1 Building 
+ Image reverse-proxy-web:audit-f1 Building 
+ Image auth-component:audit-f1 Building 
+ Image reverse-proxy-mobile:audit-f1 Building 
+ Image analysis-worker:audit-f1 Building 
+ Image botcito-component:audit-f1 Building 
+ Image api-gateway-mobile:audit-f1 Building 
+ Image api-gateway-component:audit-f1 Building 
+ Image single-player-component:audit-f1 Building 
+ Image multiplayer-component:audit-f1 Building 
+ Image frontend:audit-f1 Building 
+ Image game-logic-component:audit-f1 Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 8.48kB done
+#1 DONE 0.0s
+
+#2 [single-player-component internal] load build definition from Dockerfile
+#2 DONE 0.0s
+
+#3 [auth-component internal] load build definition from Dockerfile
+#3 transferring dockerfile: 570B done
+#3 DONE 0.1s
+
+#4 [auth-component internal] load metadata for docker.io/library/maven:3.9-eclipse-temurin-21@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320
+#4 ...
+
+#5 [game-logic-component internal] load build definition from Dockerfile
+#5 transferring dockerfile: 545B done
+#5 DONE 0.1s
+
+#6 [frontend internal] load build definition from Dockerfile
+#6 transferring dockerfile: 1.11kB done
+#6 DONE 0.1s
+
+#7 [profile-stats-component internal] load build definition from Dockerfile
+#7 transferring dockerfile: 609B done
+#7 DONE 0.2s
+
+#8 [botcito-component internal] load build definition from Dockerfile
+#8 transferring dockerfile: 765B done
+#8 DONE 0.2s
+
+#9 [tutor-component internal] load build definition from Dockerfile
+#9 transferring dockerfile: 631B done
+#9 DONE 0.2s
+
+#4 [profile-stats-component internal] load metadata for docker.io/library/maven:3.9-eclipse-temurin-21@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320
+#4 DONE 0.2s
+
+#10 [reverse-proxy-web internal] load build definition from Dockerfile
+#10 transferring dockerfile: 2.25kB done
+#10 DONE 0.2s
+
+#2 [single-player-component internal] load build definition from Dockerfile
+#2 transferring dockerfile: 580B done
+#2 DONE 0.2s
+
+#11 [timeout-worker internal] load build definition from Dockerfile
+#11 transferring dockerfile: 692B done
+#11 DONE 0.2s
+
+#12 [analysis-worker internal] load build definition from Dockerfile
+#12 transferring dockerfile: 631B done
+#12 DONE 0.3s
+
+#13 [multiplayer-component internal] load build definition from Dockerfile
+#13 transferring dockerfile: 726B done
+#13 DONE 0.3s
+
+#14 [multiplayer-component internal] load metadata for docker.io/library/alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab
+#14 ...
+
+#15 [api-gateway-component internal] load build definition from Dockerfile
+#15 transferring dockerfile: 528B done
+#15 DONE 0.3s
+
+#16 [api-gateway-mobile internal] load build definition from Dockerfile
+#16 transferring dockerfile: 625B done
+#16 DONE 0.3s
+
+#17 [timeout-worker internal] load metadata for docker.io/library/eclipse-temurin:21-jdk@sha256:a23dfdaf46f0fed2a5332565fe504fc02cfe0149ca68f6a58722ab96020cf68d
+#17 DONE 0.2s
+
+#18 [profile-stats-component internal] load .dockerignore
+#18 transferring context: 2B done
+#18 DONE 0.1s
+
+#19 [auth-component internal] load .dockerignore
+#19 transferring context: 2B done
+#19 DONE 0.1s
+
+#20 [game-logic-component internal] load .dockerignore
+#20 transferring context: 56B done
+#20 DONE 0.1s
+
+#21 [profile-stats-component internal] load build context
+#21 DONE 0.0s
+
+#22 [auth-component internal] load build context
+#22 DONE 0.0s
+
+#23 [frontend internal] load metadata for docker.io/library/node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498
+#23 DONE 0.3s
+
+#24 [game-logic-component internal] load build context
+#24 DONE 0.0s
+
+#25 [tutor-component internal] load metadata for docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+#25 DONE 0.3s
+
+#26 [frontend internal] load .dockerignore
+#26 transferring context: 114B done
+#26 DONE 0.1s
+
+#27 [botcito-component internal] load .dockerignore
+#27 transferring context: 78B done
+#27 DONE 0.1s
+
+#28 [reverse-proxy-mobile internal] load metadata for docker.io/nginxinc/nginx-unprivileged:1.27-alpine@sha256:65e3e85dbaed8ba248841d9d58a899b6197106c23cb0ff1a132b7bfe0547e4c0
+#28 DONE 0.3s
+
+#29 [analysis-worker internal] load .dockerignore
+#29 transferring context: 211B done
+#29 DONE 0.1s
+
+#30 [tutor-component internal] load .dockerignore
+#30 transferring context: 211B done
+#30 DONE 0.1s
+
+#31 [timeout-worker internal] load metadata for docker.io/library/eclipse-temurin:21-jre@sha256:29a28010cbba870b62ada5c495c258393aef8476c9ba886059de4901024bbd6b
+#31 DONE 0.5s
+
+#32 [reverse-proxy-web internal] load .dockerignore
+#32 transferring context: 2B done
+#32 DONE 0.1s
+
+#33 [tutor-component internal] load build context
+#33 DONE 0.0s
+
+#34 [botcito-analysis-component internal] load build context
+#34 transferring context: 64B 0.0s done
+#34 DONE 0.1s
+
+#35 [multiplayer-component internal] load metadata for docker.io/library/golang:1.24-alpine@sha256:8bee1901f1e530bfb4a7850aa7a479d17ae3a18beb6e09064ed54cfd245b7191
+#35 DONE 0.4s
+
+#14 [multiplayer-component internal] load metadata for docker.io/library/alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab
+#14 DONE 0.4s
+
+#36 [frontend internal] load build context
+#36 transferring context: 4.78kB 0.0s done
+#36 DONE 0.1s
+
+#37 [single-player-component internal] load .dockerignore
+#37 transferring context: 2B 0.0s done
+#37 DONE 0.1s
+
+#38 [api-gateway-component internal] load metadata for docker.io/library/python:3.10-slim@sha256:6ff506466f8b1e981719b468cc0023b8ef000b983cdec0eafe119d01f379e31d
+#38 DONE 0.4s
+
+#39 [reverse-proxy-web 1/3] FROM docker.io/nginxinc/nginx-unprivileged:1.27-alpine@sha256:65e3e85dbaed8ba248841d9d58a899b6197106c23cb0ff1a132b7bfe0547e4c0
+#39 resolve docker.io/nginxinc/nginx-unprivileged:1.27-alpine@sha256:65e3e85dbaed8ba248841d9d58a899b6197106c23cb0ff1a132b7bfe0547e4c0
+#39 ...
+
+#40 [analysis-worker internal] load build context
+#40 transferring context: 671B done
+#40 DONE 0.2s
+
+#41 [api-gateway-mobile internal] load metadata for docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#41 DONE 0.4s
+
+#42 [single-player-component internal] load build context
+#42 DONE 0.0s
+
+#43 [timeout-worker internal] load .dockerignore
+#43 transferring context: 74B done
+#43 DONE 0.2s
+
+#33 [tutor-component internal] load build context
+#33 transferring context: 528B done
+#33 DONE 0.1s
+
+#44 [auth-component build 1/6] FROM docker.io/library/maven:3.9-eclipse-temurin-21@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320
+#44 resolve docker.io/library/maven:3.9-eclipse-temurin-21@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320 0.3s done
+#44 DONE 0.4s
+
+#45 [auth-component stage-1 1/3] FROM docker.io/library/eclipse-temurin:21-jre@sha256:29a28010cbba870b62ada5c495c258393aef8476c9ba886059de4901024bbd6b
+#45 resolve docker.io/library/eclipse-temurin:21-jre@sha256:29a28010cbba870b62ada5c495c258393aef8476c9ba886059de4901024bbd6b 0.4s done
+#45 DONE 0.4s
+
+#46 [timeout-worker build 1/4] FROM docker.io/library/eclipse-temurin:21-jdk@sha256:a23dfdaf46f0fed2a5332565fe504fc02cfe0149ca68f6a58722ab96020cf68d
+#46 resolve docker.io/library/eclipse-temurin:21-jdk@sha256:a23dfdaf46f0fed2a5332565fe504fc02cfe0149ca68f6a58722ab96020cf68d 0.3s done
+#46 DONE 0.4s
+
+#47 [frontend builder 1/6] FROM docker.io/library/node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498
+#47 resolve docker.io/library/node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 0.3s done
+#47 DONE 0.3s
+
+#48 [analysis-worker 1/6] FROM docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+#48 resolve docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 0.3s done
+#48 DONE 0.3s
+
+#39 [reverse-proxy-web 1/3] FROM docker.io/nginxinc/nginx-unprivileged:1.27-alpine@sha256:65e3e85dbaed8ba248841d9d58a899b6197106c23cb0ff1a132b7bfe0547e4c0
+#39 resolve docker.io/nginxinc/nginx-unprivileged:1.27-alpine@sha256:65e3e85dbaed8ba248841d9d58a899b6197106c23cb0ff1a132b7bfe0547e4c0 0.2s done
+#39 DONE 0.2s
+
+#49 [reverse-proxy-web internal] load build context
+#49 transferring context: 116B done
+#49 DONE 0.3s
+
+#50 [reverse-proxy-mobile internal] load build context
+#50 transferring context: 119B done
+#50 DONE 0.3s
+
+#51 [api-gateway-component internal] load .dockerignore
+#51 transferring context: 320B done
+#51 DONE 0.2s
+
+#52 [timeout-worker internal] load build context
+#52 transferring context: 1.60kB done
+#52 DONE 0.2s
+
+#53 [multiplayer-component internal] load .dockerignore
+#53 transferring context: 68B done
+#53 DONE 0.4s
+
+#54 [reverse-proxy-web 2/3] COPY nginx/common.conf.template /etc/nginx/templates/00-common.conf.template
+#54 CACHED
+
+#55 [reverse-proxy-web 3/3] COPY nginx/web.conf.template /etc/nginx/templates/default.conf.template
+#55 CACHED
+
+#56 [reverse-proxy-mobile 2/3] COPY nginx/common.conf.template /etc/nginx/templates/00-common.conf.template
+#56 CACHED
+
+#57 [tutor-component 5/6] COPY app ./app
+#57 CACHED
+
+#58 [tutor-component 4/6] RUN pip install --no-cache-dir -r requirements.txt
+#58 CACHED
+
+#59 [tutor-component 3/6] COPY requirements.txt ./
+#59 CACHED
+
+#60 [reverse-proxy-mobile 3/3] COPY nginx/mobile.conf.template /etc/nginx/templates/default.conf.template
+#60 CACHED
+
+#61 [tutor-component 6/6] COPY main.py ./
+#61 CACHED
+
+#62 [analysis-worker 3/6] COPY requirements.txt ./
+#62 CACHED
+
+#63 [analysis-worker 2/6] WORKDIR /app
+#63 CACHED
+
+#64 [analysis-worker 4/6] RUN pip install --no-cache-dir -r requirements.txt
+#64 CACHED
+
+#65 [analysis-worker 5/6] COPY app ./app
+#65 CACHED
+
+#66 [timeout-worker stage-1 2/3] WORKDIR /app
+#66 CACHED
+
+#67 [timeout-worker build 2/4] WORKDIR /app
+#67 CACHED
+
+#68 [timeout-worker build 3/4] COPY . .
+#68 CACHED
+
+#69 [timeout-worker stage-1 3/4] COPY --from=build /app/build/libs/timeout-worker.jar app.jar
+#69 CACHED
+
+#70 [timeout-worker build 4/4] RUN chmod +x gradlew && ./gradlew bootJar --no-daemon
+#70 CACHED
+
+#24 [game-logic-component internal] load build context
+#24 transferring context: 5.52kB done
+#24 DONE 0.0s
+
+#71 [botcito-component 5/6] RUN pip install --no-cache-dir -r requirements.txt
+#71 CACHED
+
+#72 [botcito-component 4/6] COPY requirements.txt ./
+#72 CACHED
+
+#73 [botcito-component 2/6] RUN apt-get update     && apt-get install -y --no-install-recommends stockfish=15.1-4     && rm -rf /var/lib/apt/lists/*
+#73 CACHED
+
+#74 [botcito-component 3/6] WORKDIR /app
+#74 CACHED
+
+#75 [reverse-proxy-mobile] exporting to image
+#75 exporting layers 0.0s done
+#75 ...
+
+#76 [analysis-worker 6/6] COPY main.py ./
+#76 CACHED
+
+#77 [timeout-worker stage-1 4/4] COPY --chmod=755 docker/timeout-worker /app/timeout-worker
+#77 CACHED
+
+#78 [botcito-analysis-component 6/6] COPY main.py ./
+#78 CACHED
+
+#42 [single-player-component internal] load build context
+#42 transferring context: 3.20kB done
+#42 DONE 0.1s
+
+#22 [auth-component internal] load build context
+#22 transferring context: 3.79kB done
+#22 DONE 0.1s
+
+#21 [profile-stats-component internal] load build context
+#21 transferring context: 3.46kB done
+#21 DONE 0.1s
+
+#79 [frontend stage-1 4/6] RUN npm ci --omit=dev && npm cache clean --force
+#79 CACHED
+
+#80 [frontend builder 3/6] COPY package.json package-lock.json ./
+#80 CACHED
+
+#81 [frontend builder 5/6] COPY . .
+#81 CACHED
+
+#82 [frontend builder 4/6] RUN npm ci
+#82 CACHED
+
+#83 [frontend builder 6/6] RUN npm run build
+#83 CACHED
+
+#84 [frontend stage-1 5/6] COPY --from=builder /app/dist ./dist
+#84 CACHED
+
+#85 [frontend builder 2/6] WORKDIR /app
+#85 CACHED
+
+#86 [api-gateway-component internal] load build context
+#86 DONE 0.0s
+
+#75 [reverse-proxy-mobile] exporting to image
+#75 exporting manifest sha256:9a8b588d395a4a7372e59b93a67aaaef43bbbdee36edf6bbc8573527a9823ded 0.0s done
+#75 exporting config sha256:886bd82155d07efe56e8e161eb7fb7f72e42b0611fb4c7a0250039c9efb54993 0.1s done
+#75 ...
+
+#87 [frontend stage-1 6/6] COPY server ./server
+#87 CACHED
+
+#66 [game-logic-component stage-1 2/3] WORKDIR /app
+#66 CACHED
+
+#88 [game-logic-component build 3/4] COPY . .
+#88 CACHED
+
+#89 [game-logic-component build 4/4] RUN chmod +x gradlew && ./gradlew bootJar --no-daemon
+#89 CACHED
+
+#67 [game-logic-component build 2/4] WORKDIR /app
+#67 CACHED
+
+#90 [game-logic-component stage-1 3/3] COPY --from=build /app/build/libs/*-SNAPSHOT.jar app.jar
+#90 CACHED
+
+#91 [multiplayer-component internal] load build context
+#91 DONE 0.0s
+
+#92 [profile-stats-component build 5/6] COPY src ./src
+#92 CACHED
+
+#93 [profile-stats-component build 6/6] RUN mvn -B -DskipTests package
+#93 CACHED
+
+#94 [profile-stats-component build 3/6] COPY pom.xml .
+#94 CACHED
+
+#95 [profile-stats-component build 4/6] RUN mvn -B -q dependency:go-offline
+#95 CACHED
+
+#96 [profile-stats-component stage-1 3/3] COPY --from=build /app/target/profile-stats-component-0.0.1-SNAPSHOT.jar app.jar
+#96 CACHED
+
+#97 [api-gateway-mobile internal] load build context
+#97 DONE 0.0s
+
+#98 [auth-component build 5/5] RUN mvn -B -DskipTests package
+#98 CACHED
+
+#99 [auth-component build 3/5] COPY pom.xml .
+#99 CACHED
+
+#100 [auth-component build 4/5] COPY src ./src
+#100 CACHED
+
+#101 [auth-component stage-1 3/3] COPY --from=build /app/target/auth-component-0.0.1-SNAPSHOT.jar app.jar
+#101 CACHED
+
+#102 [single-player-component build 6/6] RUN mvn -q package -DskipTests
+#102 CACHED
+
+#66 [profile-stats-component stage-1 2/3] WORKDIR /app
+#66 CACHED
+
+#103 [profile-stats-component build 2/6] WORKDIR /app
+#103 CACHED
+
+#104 [single-player-component build 5/6] COPY src ./src
+#104 CACHED
+
+#105 [single-player-component build 3/6] COPY pom.xml .
+#105 CACHED
+
+#106 [single-player-component build 4/6] RUN mvn -q dependency:go-offline
+#106 CACHED
+
+#107 [single-player-component stage-1 3/3] COPY --from=build /app/target/game-service.jar app.jar
+#107 CACHED
+
+#108 [frontend] exporting to image
+#108 exporting layers done
+#108 exporting manifest sha256:caa1baece4bfdb9fb705354a86ad445a4549de4063739de1175195b2f03e6963
+#108 exporting manifest sha256:caa1baece4bfdb9fb705354a86ad445a4549de4063739de1175195b2f03e6963 0.1s done
+#108 exporting config sha256:f2f71293e2bec6188b11b567659e218aaff18ba359a48613db74c5704c678b31
+#108 exporting config sha256:f2f71293e2bec6188b11b567659e218aaff18ba359a48613db74c5704c678b31 0.1s done
+#108 exporting attestation manifest sha256:14e656ba21dfbc0d24d473d0d4e4dd90c5bbd953ed3e7fe4b9921169c7466df1
+#108 ...
+
+#109 [reverse-proxy-web] exporting to image
+#109 exporting layers 0.0s done
+#109 exporting manifest sha256:10a4bbfe3d41dbe185bdaf5dcc6c54b2a1303f5edf0372288e681ce9674238ae done
+#109 exporting config sha256:9c596f9045db9ea4a4c53af184561353a034830fe8e4ac6cbc838efa75994064 0.0s done
+#109 exporting attestation manifest sha256:f401440a65fbc2c6b77f6dd7b2d8a65134eab48b0fdfd2f533e350346b3c7222 0.1s done
+#109 exporting manifest list sha256:7377495ef002b4895bcba640b93531b96901753911e59158a03a81b678f65f3d 0.1s done
+#109 naming to docker.io/library/reverse-proxy-web:audit-f1 0.2s done
+#109 unpacking to docker.io/library/reverse-proxy-web:audit-f1 0.3s done
+#109 DONE 1.1s
+
+#110 [api-gateway-component 1/7] FROM docker.io/library/python:3.10-slim@sha256:6ff506466f8b1e981719b468cc0023b8ef000b983cdec0eafe119d01f379e31d
+#110 resolve docker.io/library/python:3.10-slim@sha256:6ff506466f8b1e981719b468cc0023b8ef000b983cdec0eafe119d01f379e31d 0.7s done
+#110 DONE 0.8s
+
+#111 [multiplayer-component build 1/6] FROM docker.io/library/golang:1.24-alpine@sha256:8bee1901f1e530bfb4a7850aa7a479d17ae3a18beb6e09064ed54cfd245b7191
+#111 resolve docker.io/library/golang:1.24-alpine@sha256:8bee1901f1e530bfb4a7850aa7a479d17ae3a18beb6e09064ed54cfd245b7191 0.7s done
+#111 DONE 0.8s
+
+#112 [api-gateway-mobile 1/7] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#112 resolve docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 0.8s done
+#112 DONE 0.8s
+
+#86 [api-gateway-component internal] load build context
+#86 transferring context: 27.21kB 0.0s done
+#86 DONE 0.0s
+
+#91 [multiplayer-component internal] load build context
+#91 transferring context: 823B done
+#91 DONE 0.1s
+
+#113 [multiplayer-component stage-1 1/3] FROM docker.io/library/alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab
+#113 resolve docker.io/library/alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab 0.8s done
+#113 DONE 0.9s
+
+#97 [api-gateway-mobile internal] load build context
+#97 transferring context: 27.62kB done
+#97 DONE 0.1s
+
+#114 [botcito-analysis-component] exporting to image
+#114 exporting layers done
+#114 exporting manifest sha256:ec34c3b87cdd4ece50e79b724d34185d54dde943fc6020ee531769f199896255 0.0s done
+#114 exporting config sha256:e70754d0e0fbb704b0d828928fa7e90fbe3fc299d62607749f7dfdeb462844be 0.0s done
+#114 exporting attestation manifest sha256:e57e8de77c7381d42917a2c5da9a475eefa2ac9cbfb1533cfd763fea88a8af3d 0.4s done
+#114 exporting manifest list sha256:d387f5b19dfbfea16f02487cb906effbc608b89a1dced2be18ead2eb140fc397 0.2s done
+#114 naming to docker.io/library/botcito-analysis-component:audit-f1 0.2s done
+#114 unpacking to docker.io/library/botcito-analysis-component:audit-f1
+#114 ...
+
+#115 [api-gateway-component 3/7] COPY api-gateway/requirements.txt .
+#115 CACHED
+
+#116 [api-gateway-component 6/7] COPY gateway-shared/orchestration orchestration
+#116 CACHED
+
+#117 [api-gateway-component 5/7] COPY api-gateway/main.py .
+#117 CACHED
+
+#118 [api-gateway-component 4/7] RUN pip install --no-cache-dir -r requirements.txt
+#118 CACHED
+
+#119 [api-gateway-component 2/7] WORKDIR /app
+#119 CACHED
+
+#120 [tutor-component] exporting to image
+#120 exporting layers done
+#120 exporting manifest sha256:2f0e3d2910460475ce8579dddabb3f0631281ceed8860a9e81089bf0d3ef6b3a done
+#120 exporting config sha256:96379ad19171710d47b68a38f3e4ac8111debc3ad8ee3db5dfcbcd88adc2bae1 0.0s done
+#120 exporting attestation manifest sha256:3c5ef03ea8ee0a722cc7b8dae54c16f42e23e15880b12cd31baa335af415f2cd 0.2s done
+#120 exporting manifest list sha256:f3bdb95038fe22ec1907c574115480f8fceea8644171f48737574f245aa4421a 0.2s done
+#120 naming to docker.io/library/tutor-component:audit-f1 0.3s done
+#120 unpacking to docker.io/library/tutor-component:audit-f1 0.2s done
+#120 DONE 1.3s
+
+#114 [botcito-analysis-component] exporting to image
+#114 unpacking to docker.io/library/botcito-analysis-component:audit-f1 0.2s done
+#114 ...
+
+#121 [api-gateway-component 7/7] RUN useradd -r -u 1001 app && chown -R app /app
+#121 CACHED
+
+#122 [analysis-worker] exporting to image
+#122 exporting layers done
+#122 exporting manifest sha256:66d3985c22424076c546f0dc8e28de699fb473a8155184018a01dad5bbbb577b 0.0s done
+#122 exporting config sha256:640d51b5ff07486a846466c69e065c6b6d27a4ecec2cccc465f2ceaef1598ff5 0.0s done
+#122 exporting attestation manifest sha256:638c6ee799b9e28e48473e756aaf6500d387ad4bfff061ef1b853b1072f5f13f 0.3s done
+#122 exporting manifest list sha256:3eac84ec5eb768977aafdea0cc853cadb74f7ae6702b02c967bebb2d537aefa1 0.3s done
+#122 naming to docker.io/library/analysis-worker:audit-f1 0.2s done
+#122 unpacking to docker.io/library/analysis-worker:audit-f1 0.2s done
+#122 DONE 1.5s
+
+#75 [reverse-proxy-mobile] exporting to image
+#75 exporting attestation manifest sha256:81c4edc8ceb1e8667263dcc58202950ca3ea12fefbd9fad6d641b71451c208f9 0.3s done
+#75 exporting manifest list sha256:d4188b5eed2eb95d1f870093789d2a14eed68995be584caecce171243d252784 0.3s done
+#75 naming to docker.io/library/reverse-proxy-mobile:audit-f1 0.2s done
+#75 unpacking to docker.io/library/reverse-proxy-mobile:audit-f1 0.2s done
+#75 DONE 1.5s
+
+#123 [multiplayer-component build 3/6] COPY go.mod ./
+#123 CACHED
+
+#124 [multiplayer-component build 5/6] COPY . .
+#124 CACHED
+
+#125 [multiplayer-component build 2/6] WORKDIR /src
+#125 CACHED
+
+#126 [multiplayer-component build 6/6] RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/multiplayer ./cmd/multiplayer
+#126 CACHED
+
+#127 [multiplayer-component stage-1 2/3] RUN apk add --no-cache ca-certificates && addgroup -S -g 10001 app && adduser -S -u 10001 -G app app
+#127 CACHED
+
+#128 [multiplayer-component build 4/6] RUN go mod download
+#128 CACHED
+
+#129 [multiplayer-component stage-1 3/3] COPY --from=build /out/multiplayer /usr/local/bin/multiplayer
+#129 CACHED
+
+#130 [api-gateway-mobile 2/7] WORKDIR /app
+#130 CACHED
+
+#131 [api-gateway-mobile 4/7] RUN pip install --no-cache-dir -r requirements.txt
+#131 CACHED
+
+#132 [api-gateway-mobile 6/7] COPY gateway-shared/orchestration orchestration
+#132 CACHED
+
+#133 [api-gateway-mobile 3/7] COPY api-gateway-mobile/requirements.txt .
+#133 CACHED
+
+#134 [api-gateway-mobile 5/7] COPY api-gateway-mobile/main.py .
+#134 CACHED
+
+#135 [api-gateway-mobile 7/7] RUN useradd --create-home --uid 10001 appuser
+#135 CACHED
+
+#114 [botcito-analysis-component] exporting to image
+#114 DONE 1.4s
+
+#136 [api-gateway-component] exporting to image
+#136 exporting layers done
+#136 exporting manifest sha256:6d8a9487bb44a95f4c7df4c725afdf6e79796e62c84ed168f48eb0c10f85d2d1
+#136 exporting manifest sha256:6d8a9487bb44a95f4c7df4c725afdf6e79796e62c84ed168f48eb0c10f85d2d1 0.1s done
+#136 exporting config sha256:33815a7f010474a8388bfee53731e3ae7e9ef9555245e5845617d33afbcc5eff
+#136 exporting config sha256:33815a7f010474a8388bfee53731e3ae7e9ef9555245e5845617d33afbcc5eff 0.2s done
+#136 ...
+
+#108 [frontend] exporting to image
+#108 exporting attestation manifest sha256:14e656ba21dfbc0d24d473d0d4e4dd90c5bbd953ed3e7fe4b9921169c7466df1 0.3s done
+#108 exporting manifest list sha256:219c707b392de7df999ac8bff91e304a66d051354cd5d8b16a10225a09ed2d16 0.2s done
+#108 naming to docker.io/library/frontend:audit-f1 0.2s done
+#108 unpacking to docker.io/library/frontend:audit-f1 0.2s done
+#108 DONE 1.6s
+
+#137 [botcito-component] exporting to image
+#137 exporting layers 0.0s done
+#137 exporting manifest sha256:a3df71325869d82cde8fb42cab69f2fa4a685a31bf6a919603761cd05ec7691c 0.1s done
+#137 exporting config sha256:26ee1a191565af51ff10a52a0de7cd64e349f4cd07bfa184f82d1a1b242af9e4 0.1s done
+#137 exporting attestation manifest sha256:f5996901aae7be91b7bc5fdefa42bf4a21e8326850c8a94f522b956535eb52e5 0.4s done
+#137 exporting manifest list sha256:ab728d9a9c30d3e4a6387e65f8e7ee4a970208f1c932735d476c5b7cae9a6df6 0.2s done
+#137 naming to docker.io/library/botcito-component:audit-f1 0.2s done
+#137 unpacking to docker.io/library/botcito-component:audit-f1 0.2s done
+#137 DONE 1.8s
+
+#138 [timeout-worker] exporting to image
+#138 exporting layers done
+#138 exporting manifest sha256:e7278a617fb4c52398c0d6e5abcd5de775ef4d378ae33ee26a06f58577a59ecf 0.1s done
+#138 exporting config sha256:2dee92a605acb5e48a5d9ef65a4310df3a305ab50d1264172b0f6c65301efb38 0.1s done
+#138 exporting attestation manifest sha256:00fab4adb260469100456860be579ce5b2e4d4056bb5a2784e6811ada0ecc580 0.4s done
+#138 exporting manifest list sha256:7824229f51b6a73afec8c9fd0bc6ef69698987c26f81a6956b79f9e7abb6fbae 0.2s done
+#138 naming to docker.io/library/timeout-worker:audit-f1 0.1s done
+#138 unpacking to docker.io/library/timeout-worker:audit-f1 0.2s done
+#138 DONE 1.8s
+
+#139 [game-logic-component] exporting to image
+#139 exporting layers done
+#139 exporting manifest sha256:d0126174fe09b4d3b2c4b199fc11e23d64f114f5fe49a1c561a6913c457cc45b 0.1s done
+#139 exporting config sha256:858bf11603e9c817ed7e9a161a85d264bbc6f2e1a3b564163ab961700646af33 0.1s done
+#139 exporting attestation manifest sha256:fe2d73f75edcea246e0e6f9232de9ffe04b31de7f35d7ccddd4a418f7a7ccfb6 0.4s done
+#139 exporting manifest list sha256:bd083cd8ab4de2d2d412e6c12e46cfdb0c2acb7e3b198812b3477f2e9579802a 0.2s done
+#139 naming to docker.io/library/game-logic-component:audit-f1 0.1s done
+#139 unpacking to docker.io/library/game-logic-component:audit-f1 0.3s done
+#139 DONE 1.7s
+
+#140 [profile-stats-component] exporting to image
+#140 exporting layers done
+#140 exporting manifest sha256:74e40e026f016af03ef6cf4e6f41faa6390309f99e0e497facbe417e97a14381 0.1s done
+#140 exporting config sha256:dc6bfc3929c948e905added0a8772d39e54645a36721ba3a8705cf8edfdcac2c 0.1s done
+#140 exporting attestation manifest sha256:1fe4f26dc9ca121413ecd2d6a4da7d480e269dd4df0b85a9f53b9ab17a179f98 0.4s done
+#140 exporting manifest list sha256:c5c15c7cfdcb9e0e45abaf88beb36e00b8f31cc7b0e166546b98c10df1170f9d 0.2s done
+#140 naming to docker.io/library/profile-stats-component:audit-f1 0.1s done
+#140 unpacking to docker.io/library/profile-stats-component:audit-f1 0.3s done
+#140 DONE 1.7s
+
+#141 [single-player-component] exporting to image
+#141 exporting layers 0.0s done
+#141 exporting manifest sha256:b08101939123b7148201deb3572adf3050119b9cacc4336f36d54e74c9cc1b50 0.1s done
+#141 exporting config sha256:59f60b577543466e33f81e38b04475a28be49931c71244ce5649a05b7e059495 0.1s done
+#141 exporting attestation manifest sha256:6cc1373ba81f578f46e28433b5372bb5fa3feb0cefcd5b62994e216cf010b510 0.4s done
+#141 exporting manifest list sha256:13d2d024bfc4f9b2bf9fac4ae2bde9236786663bac8ead118e851f8e0dc3df54 0.2s done
+#141 naming to docker.io/library/single-player-component:audit-f1 0.1s done
+#141 unpacking to docker.io/library/single-player-component:audit-f1 0.3s done
+#141 DONE 1.7s
+
+#142 [auth-component] exporting to image
+#142 exporting layers 0.0s done
+#142 exporting manifest sha256:10379a28c4f3ec2b1b089590521a5c42ef5d177d066a66c9d5900bcb2e0bff1f 0.1s done
+#142 exporting config sha256:c98ed4b156de850af50e61dd9982fa0c601aaf1abf6f3f1c97b9167e04abd16c 0.1s done
+#142 exporting attestation manifest sha256:8043f055ce801166bcf18d47813305047709b5e2a4c511fdf442794de71fe776 0.4s done
+#142 exporting manifest list sha256:41d1143365d35f1146055fe8128ab532654833ed754b9254de84f1947e182035 0.2s done
+#142 naming to docker.io/library/auth-component:audit-f1 0.2s done
+#142 unpacking to docker.io/library/auth-component:audit-f1 0.3s done
+#142 DONE 1.7s
+
+#136 [api-gateway-component] exporting to image
+#136 exporting attestation manifest sha256:360e80dff8f9ffaedf1005f604f39480e4c4264dfcfe870f5a2a789b16ed4b52
+#136 exporting attestation manifest sha256:360e80dff8f9ffaedf1005f604f39480e4c4264dfcfe870f5a2a789b16ed4b52 0.4s done
+#136 exporting manifest list sha256:7f95b47166238dd55fa7d62ef0a2fcc39e439ebbb3427ec9c2b9b02153e22e30
+#136 ...
+
+#143 [multiplayer-component] exporting to image
+#143 exporting layers done
+#143 exporting manifest sha256:2bfe2ec39b05b8800af38ab940f800e8235a9e8bfee6b25a72f3495d3bb7a8b6 0.1s done
+#143 exporting config sha256:00abdcab7dd8f42f44e8fb054959619abef90cfd9038c7ba01db7db7ed342f18 0.1s done
+#143 exporting attestation manifest sha256:80cef509c08d43e5a85f31e0f351726a3704ddb010c1965ddf9bcf57d590688f 0.4s done
+#143 exporting manifest list sha256:c0eeee6e4e5bd4c9616f36bcf447bc0cc3b1028c6c7eb830f0fa6b49ec912e3a 0.2s done
+#143 naming to docker.io/library/multiplayer-component:audit-f1 0.0s done
+#143 unpacking to docker.io/library/multiplayer-component:audit-f1 0.0s done
+#143 DONE 1.2s
+
+#136 [api-gateway-component] exporting to image
+#136 exporting manifest list sha256:7f95b47166238dd55fa7d62ef0a2fcc39e439ebbb3427ec9c2b9b02153e22e30 0.1s done
+#136 naming to docker.io/library/api-gateway-component:audit-f1 0.0s done
+#136 unpacking to docker.io/library/api-gateway-component:audit-f1 0.0s done
+#136 DONE 1.2s
+
+#144 [api-gateway-mobile] exporting to image
+#144 exporting layers 0.0s done
+#144 exporting manifest sha256:813a583ef5166296515759ddb042e29c1a80d248acb70ef05ea6ab937133f6dc 0.1s done
+#144 exporting config sha256:5836b429261a116a3b67366f59f89e36af0442461636bf9c9dd8c367a2095df6 0.1s done
+#144 exporting attestation manifest sha256:398ae6d9fc338a0cc538e847d2681143b6e0eb6540735e3f9f235707a809d326 0.4s done
+#144 exporting manifest list sha256:3b5d2c0ffac6f7fba4604e03c3053ba78c74879d3b4f55e816f8c4438d8ff97e 0.1s done
+#144 naming to docker.io/library/api-gateway-mobile:audit-f1 0.0s done
+#144 unpacking to docker.io/library/api-gateway-mobile:audit-f1 0.0s done
+#144 DONE 1.2s
+
+#145 [reverse-proxy-web] resolving provenance for metadata file
+#145 DONE 0.7s
+
+#146 [multiplayer-component] resolving provenance for metadata file
+#146 DONE 0.5s
+
+#147 [frontend] resolving provenance for metadata file
+#147 DONE 0.7s
+
+#148 [profile-stats-component] resolving provenance for metadata file
+#148 DONE 0.7s
+
+#149 [analysis-worker] resolving provenance for metadata file
+#149 DONE 0.4s
+
+#150 [api-gateway-mobile] resolving provenance for metadata file
+#150 DONE 0.7s
+
+#151 [timeout-worker] resolving provenance for metadata file
+#151 DONE 0.7s
+
+#152 [reverse-proxy-mobile] resolving provenance for metadata file
+#152 DONE 0.7s
+
+#153 [botcito-component] resolving provenance for metadata file
+#153 DONE 0.1s
+
+#154 [botcito-analysis-component] resolving provenance for metadata file
+#154 DONE 0.2s
+
+#155 [game-logic-component] resolving provenance for metadata file
+#155 DONE 0.7s
+
+#156 [auth-component] resolving provenance for metadata file
+#156 DONE 0.6s
+
+#157 [tutor-component] resolving provenance for metadata file
+#157 DONE 0.3s
+
+#158 [single-player-component] resolving provenance for metadata file
+#158 DONE 0.7s
+
+#159 [api-gateway-component] resolving provenance for metadata file
+#159 DONE 0.0s
+ Image botcito-analysis-component:audit-f1 Built 
+ Image single-player-component:audit-f1 Built 
+ Image frontend:audit-f1 Built 
+ Image reverse-proxy-web:audit-f1 Built 
+ Image botcito-component:audit-f1 Built 
+ Image auth-component:audit-f1 Built 
+ Image game-logic-component:audit-f1 Built 
+ Image timeout-worker:audit-f1 Built 
+ Image reverse-proxy-mobile:audit-f1 Built 
+ Image profile-stats-component:audit-f1 Built 
+ Image api-gateway-component:audit-f1 Built 
+ Image tutor-component:audit-f1 Built 
+ Image multiplayer-component:audit-f1 Built 
+ Image api-gateway-mobile:audit-f1 Built 
+ Image analysis-worker:audit-f1 Built 
+
+real	0m7.484s
+user	0m0.700s
+sys	0m1.104s

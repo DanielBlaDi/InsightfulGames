@@ -1,0 +1,11 @@
+2026-12-12T18:09:07.388+00:00 === mongodb
+2026-12-12T18:09:23.650+00:00 OK    [mongodb] sin MongoDB la jugada falla con 5xx controlado — (503, '{"error":{"code":"SERVICES_UNAVAILABLE","message":"El servicio destino no respondió a tiempo"}}', '15.0s')
+2026-12-12T18:11:35.933+00:00 OK    [mongodb] Game Logic pasa a no sano — 147s
+2026-12-12T18:11:36.027+00:00 OK    [mongodb] login sigue disponible
+2026-12-12T18:11:36.107+00:00 OK    [mongodb] Game Logic no se reinicia
+2026-12-12T18:11:45.399+00:00 OK    [mongodb] Game Logic se recupera solo — 9s
+2026-12-12T18:11:45.427+00:00 versión tras la caída 2 (antes 2)
+2026-12-12T18:11:45.427+00:00 OK    [mongodb] la partida conserva sus jugadas — (2, 2)
+2026-12-12T18:11:45.467+00:00 OK    [mongodb] se puede seguir jugando — {"gameId":"05563eb6-fb39-418b-9999-8485f36a158e","mode":"local","visibility":"private","matchId":nul
+2026-12-12T18:11:46.148+00:00 stack sano al cerrar el grupo: True (0.3s)
+2026-12-12T18:11:46.153+00:00 TOTAL 7 OK, 0 fallos

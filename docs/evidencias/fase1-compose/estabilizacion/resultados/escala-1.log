@@ -1,0 +1,7 @@
+2026-12-12T17:46:58.750+00:00 === escala:mp_arranque
+2026-12-12T17:47:00.767+00:00 segunda instancia f1x-multiplayer-component en 10.20.3.2, lista en 0.0s
+2026-12-12T17:47:54.884+00:00 FALLO [escala:mp_arranque] partida quieta con los dos conectados a la instancia 1 sigue viva al arrancar la 2 — ('finished', 'abandonment', 'black')
+2026-12-12T17:47:54.885+00:00 FALLO [escala:mp_arranque] partida ACTIVA (jugada cada 5 s) con los dos conectados sigue viva — ('finished', 'draw', 'draw', '8 jugadas', '53s tras arrancar la 2')
+2026-12-12T17:47:55.241+00:00 === escala:mp_reconexion
+2026-12-12T17:47:56.324+00:00 segunda instancia f1x-multiplayer-component en 10.20.3.2, lista en 0.0s
+2026-12-12T17:48:33.209+00:00 FALLO [escala:mp_reconexion] quien se cae de la instancia 1 y reconecta en la 2 no pierde por abandono — ('finished', 'abandonment', 'black')

@@ -1,0 +1,14 @@
+2026-12-12T18:03:55.204+00:00 === rabbit
+2026-12-12T18:03:58.320+00:00 OK    [rabbit] sin RabbitMQ la partida termina igual — 200
+2026-12-12T18:03:59.124+00:00 OK    [rabbit] evento pendiente en el outbox
+2026-12-12T18:03:59.295+00:00 OK    [rabbit] sin RabbitMQ se puede registrar e iniciar sesión — (201, 200)
+2026-12-12T18:03:59.413+00:00 OK    [rabbit] sin RabbitMQ el Tutor acepta el análisis — 202
+2026-12-12T18:05:31.004+00:00 FALLO [rabbit] el worker lo recoge por sondeo, sin broker — 91.6s
+2026-12-12T18:06:11.287+00:00 OK    [rabbit] los servicios siguen sanos sin RabbitMQ — {}
+2026-12-12T18:07:21.974+00:00 OK    [rabbit] el evento pendiente se publica al volver — 68s tras arrancar
+2026-12-12T18:07:22.127+00:00 OK    [rabbit] estadísticas aplicadas una sola vez — {'gamesPlayed': 1, 'wins': 0, 'losses': 1, 'draws': 0}
+2026-12-12T18:07:22.147+00:00 OK    [rabbit] el perfil del usuario registrado durante la caída se crea — 0.0s
+2026-12-12T18:07:23.072+00:00 OK    [rabbit] los 5 consumidores se reconectan — 69s
+2026-12-12T18:07:24.855+00:00 OK    [rabbit] sin mensajes nuevos en .dlq — {}
+2026-12-12T18:07:25.501+00:00 stack sano al cerrar el grupo: True (0.3s)
+2026-12-12T18:07:25.502+00:00 TOTAL 10 OK, 1 fallos

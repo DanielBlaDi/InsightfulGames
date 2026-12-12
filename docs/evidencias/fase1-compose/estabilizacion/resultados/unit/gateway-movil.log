@@ -1,0 +1,29 @@
+WARNING: The directory '/tmp/h/.cache/pip' or its parent directory is not owned or is not writable by the current user. The cache has been disabled. Check the permissions and owner of that directory. If executing pip with sudo, you should use sudo's -H flag.
+
+[notice] A new release of pip is available: 25.0.1 -> 26.3.1
+[notice] To update, run: pip install --upgrade pip
+...............................................ssssssssss............... [ 48%]
+........................................................................ [ 97%]
+....                                                                     [100%]
+=============================== warnings summary ===============================
+../../usr/local/lib/python3.12/site-packages/starlette/testclient.py:40
+  /usr/local/lib/python3.12/site-packages/starlette/testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+tests/test_gateway.py::test_cookie_is_not_accepted
+  /usr/local/lib/python3.12/site-packages/httpx/_client.py:822: DeprecationWarning: Setting per-request cookies=<...> is being deprecated, because the expected behaviour on cookie persistence is ambiguous. Set cookies directly on the client instance instead.
+    warnings.warn(message, DeprecationWarning)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_e2e_mixed.py:68: define MOBILE_GATEWAY_URL para correr la prueba de punta a punta
+SKIPPED [1] tests/test_e2e_mixed.py:72: define MOBILE_GATEWAY_URL para correr la prueba de punta a punta
+SKIPPED [1] tests/test_e2e_mixed.py:79: define MOBILE_GATEWAY_URL para correr la prueba de punta a punta
+SKIPPED [1] tests/test_e2e_mixed.py:91: define MOBILE_GATEWAY_URL para correr la prueba de punta a punta
+SKIPPED [1] tests/test_e2e_mixed.py:97: define MOBILE_GATEWAY_URL para correr la prueba de punta a punta
+SKIPPED [1] tests/test_e2e_mixed.py:106: define MOBILE_GATEWAY_URL para correr la prueba de punta a punta
+SKIPPED [1] tests/test_e2e_mixed.py:142: define MOBILE_GATEWAY_URL para correr la prueba de punta a punta
+SKIPPED [1] tests/test_e2e_mixed.py:153: define MOBILE_GATEWAY_URL para correr la prueba de punta a punta
+SKIPPED [1] tests/test_e2e_mixed.py:158: define MOBILE_GATEWAY_URL para correr la prueba de punta a punta
+SKIPPED [1] tests/test_e2e_mixed.py:190: define MOBILE_GATEWAY_URL para correr la prueba de punta a punta
+138 passed, 10 skipped, 2 warnings in 2.58s

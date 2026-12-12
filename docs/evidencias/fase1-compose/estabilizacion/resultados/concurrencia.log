@@ -1,0 +1,7 @@
+2026-12-12T17:16:23.981+00:00 === concurrencia
+2026-12-12T17:16:50.994+00:00 OK    [concurrencia] 8 jugadas simultáneas × 30 partidas, 1 instancia(s): un solo ganador — {200: 30, 409: 210}
+2026-12-12T17:16:55.074+00:00 OK    [concurrencia] 12 creaciones simultáneas con la misma clave × 5 → 1 partida cada vez
+2026-12-12T17:17:05.071+00:00 OK    [concurrencia] rendiciones simultáneas de ambos bandos × 10: una sola se acepta — 10
+2026-12-12T17:17:05.119+00:00 OK    [concurrencia] 10 partidas terminadas cuentan exactamente 10 en estadísticas — {'gamesPlayed': 10, 'wins': 5, 'losses': 5, 'draws': 0}
+2026-12-12T17:17:06.016+00:00 stack sano al cerrar el grupo: True (0.5s)
+2026-12-12T17:17:06.021+00:00 TOTAL 4 OK, 0 fallos

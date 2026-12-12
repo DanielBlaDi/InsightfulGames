@@ -1,0 +1,9 @@
+2026-12-12T18:14:32.017+00:00 === postgres_corta
+2026-12-12T18:14:33.950+00:00 OK    [postgres_corta] sin PostgreSQL la partida termina — 200
+2026-12-12T18:14:34.141+00:00 OK    [postgres_corta] sin PostgreSQL se puede registrar — 201
+2026-12-12T18:14:49.156+00:00 OK    [postgres_corta] estadísticas fallan con 5xx controlado — (503, '{"error":{"code":"SERVICES_UNAVAILABLE","message":"El servicio destino no respondió a tiempo"}}')
+2026-12-12T18:14:54.599+00:00 OK    [postgres_corta] Profile se recupera solo — caída de 21s; sano 0s tras arrancar
+2026-12-12T18:15:55.563+00:00 OK    [postgres_corta] la derrota se aplica tras una caída de 21s — ({'gamesPlayed': 1, 'wins': 0, 'losses': 1, 'draws': 0}, {})
+2026-12-12T18:15:55.597+00:00 OK    [postgres_corta] el perfil del usuario nuevo se crea tras una caída de 21s — {"userId":"67d68d68-27d7-4e3f-9f37-36a699e9b2a6","username":"f1_ad5e263b27","createdAt":"2026-12-12T18:14:34Z"}
+2026-12-12T18:15:56.268+00:00 stack sano al cerrar el grupo: True (0.3s)
+2026-12-12T18:15:56.269+00:00 TOTAL 6 OK, 0 fallos

@@ -1,0 +1,324 @@
+[
+ {
+  "grupo": "funcional",
+  "prueba": "22 servicios sanos",
+  "ok": true,
+  "detalle": "",
+  "hora": "2026-12-12T17:16:02.726+00:00"
+ },
+ {
+  "grupo": "funcional",
+  "prueba": "registro y login web",
+  "ok": true,
+  "detalle": "(201, 200)",
+  "hora": "2026-12-12T17:16:03.124+00:00"
+ },
+ {
+  "grupo": "funcional",
+  "prueba": "user.registered crea el perfil (Auth → RabbitMQ → Profile)",
+  "ok": true,
+  "detalle": "0.0s",
+  "hora": "2026-12-12T17:16:03.152+00:00"
+ },
+ {
+  "grupo": "funcional",
+  "prueba": "login móvil",
+  "ok": true,
+  "detalle": "200",
+  "hora": "2026-12-12T17:16:03.231+00:00"
+ },
+ {
+  "grupo": "funcional",
+  "prueba": "inicio móvil agrega perfil, stats e historial",
+  "ok": true,
+  "detalle": "{\"profile\":{\"userId\":\"a9669274-1d43-4f7f-ae8f-b1f6f43a5e56\",\"username\":\"f1_ec0ad132d6\",\"createdAt\":\"2026-12-12T17:16:02Z\"},\"stats\":{\"gamesPlayed\":0,\"w",
+  "hora": "2026-12-12T17:16:03.264+00:00"
+ },
+ {
+  "grupo": "funcional",
+  "prueba": "partida local móvil hasta mate",
+  "ok": true,
+  "detalle": "('black', 'checkmate')",
+  "hora": "2026-12-12T17:16:03.521+00:00"
+ },
+ {
+  "grupo": "funcional",
+  "prueba": "jugada sobre partida terminada rechazada",
+  "ok": true,
+  "detalle": "{\"error\":{\"code\":\"GAME_FINISHED\",\"message\":\"La partida ya terminó\"}}",
+  "hora": "2026-12-12T17:16:03.546+00:00"
+ },
+ {
+  "grupo": "funcional",
+  "prueba": "partida contra el bot por WebSocket: el bot responde",
+  "ok": true,
+  "detalle": "0.58s",
+  "hora": "2026-12-12T17:16:04.224+00:00"
+ },
+ {
+  "grupo": "funcional",
+  "prueba": "jugada ilegal → move_rejected",
+  "ok": true,
+  "detalle": "INVALID_MOVE",
+  "hora": "2026-12-12T17:16:04.247+00:00"
+ },
+ {
+  "grupo": "funcional",
+  "prueba": "creación multijugador idempotente",
+  "ok": true,
+  "detalle": "",
+  "hora": "2026-12-12T17:16:04.352+00:00"
+ },
+ {
+  "grupo": "funcional",
+  "prueba": "misma clave con otro contenido → 409",
+  "ok": true,
+  "detalle": "{\"error\":{\"code\":\"IDEMPOTENCY_KEY_REUSED\",\"message\":\"La clave de idempotencia ya existe con otro cuerpo\"}}",
+  "hora": "2026-12-12T17:16:04.375+00:00"
+ },
+ {
+  "grupo": "funcional",
+  "prueba": "multijugador: jugadas y game_over llegan a los dos",
+  "ok": true,
+  "detalle": "{'endReason': 'surrender', 'result': 'white', 'type': 'game_over'}",
+  "hora": "2026-12-12T17:16:04.531+00:00"
+ },
+ {
+  "grupo": "funcional",
+  "prueba": "estadísticas tras la partida (Game Logic → RabbitMQ → Profile)",
+  "ok": true,
+  "detalle": "1.1s {'gamesPlayed': 1, 'wins': 0, 'losses': 1, 'draws': 0}",
+  "hora": "2026-12-12T17:16:05.613+00:00"
+ },
+ {
+  "grupo": "funcional",
+  "prueba": "análisis del tutor completado",
+  "ok": true,
+  "detalle": "2.1s",
+  "hora": "2026-12-12T17:16:07.734+00:00"
+ },
+ {
+  "grupo": "funcional",
+  "prueba": "resultado del análisis legible",
+  "ok": true,
+  "detalle": "200",
+  "hora": "2026-12-12T17:16:07.800+00:00"
+ },
+ {
+  "grupo": "funcional",
+  "prueba": "origen ajeno por el gateway → 4403",
+  "ok": true,
+  "detalle": "4403",
+  "hora": "2026-12-12T17:16:07.816+00:00"
+ },
+ {
+  "grupo": "funcional",
+  "prueba": "Single Player: hub rechaza origen ajeno y acepta sin Origin y el permitido",
+  "ok": true,
+  "detalle": "[403, 'aceptado', 'aceptado']",
+  "hora": "2026-12-12T17:16:07.922+00:00"
+ },
+ {
+  "grupo": "funcional",
+  "prueba": "Multiplayer: hub rechaza origen ajeno y acepta sin Origin y el permitido",
+  "ok": true,
+  "detalle": "[403, 'aceptado', 'aceptado']",
+  "hora": "2026-12-12T17:16:07.938+00:00"
+ },
+ {
+  "grupo": "funcional",
+  "prueba": "borrado de cuenta (saga completa)",
+  "ok": true,
+  "detalle": "204",
+  "hora": "2026-12-12T17:16:08.267+00:00"
+ },
+ {
+  "grupo": "funcional",
+  "prueba": "login de la cuenta borrada → 401",
+  "ok": true,
+  "detalle": "401",
+  "hora": "2026-12-12T17:16:08.334+00:00"
+ },
+ {
+  "grupo": "concurrencia",
+  "prueba": "8 jugadas simultáneas × 30 partidas, 1 instancia(s): un solo ganador",
+  "ok": true,
+  "detalle": "{200: 30, 409: 210}",
+  "hora": "2026-12-12T17:16:50.994+00:00"
+ },
+ {
+  "grupo": "concurrencia",
+  "prueba": "12 creaciones simultáneas con la misma clave × 5 → 1 partida cada vez",
+  "ok": true,
+  "detalle": "",
+  "hora": "2026-12-12T17:16:55.074+00:00"
+ },
+ {
+  "grupo": "concurrencia",
+  "prueba": "rendiciones simultáneas de ambos bandos × 10: una sola se acepta",
+  "ok": true,
+  "detalle": "10",
+  "hora": "2026-12-12T17:17:05.071+00:00"
+ },
+ {
+  "grupo": "concurrencia",
+  "prueba": "10 partidas terminadas cuentan exactamente 10 en estadísticas",
+  "ok": true,
+  "detalle": "{'gamesPlayed': 10, 'wins': 5, 'losses': 5, 'draws': 0}",
+  "hora": "2026-12-12T17:17:05.119+00:00"
+ },
+ {
+  "grupo": "concurrencia2",
+  "prueba": "8 jugadas simultáneas × 30 partidas, 2 instancia(s): un solo ganador",
+  "ok": true,
+  "detalle": "{409: 210, 200: 30}",
+  "hora": "2026-12-12T18:03:40.222+00:00"
+ },
+ {
+  "grupo": "concurrencia2",
+  "prueba": "12 creaciones simultáneas con la misma clave × 5 → 1 partida cada vez",
+  "ok": true,
+  "detalle": "",
+  "hora": "2026-12-12T18:03:44.635+00:00"
+ },
+ {
+  "grupo": "concurrencia2",
+  "prueba": "rendiciones simultáneas de ambos bandos × 10: una sola se acepta",
+  "ok": true,
+  "detalle": "10",
+  "hora": "2026-12-12T18:03:53.576+00:00"
+ },
+ {
+  "grupo": "concurrencia2",
+  "prueba": "10 partidas terminadas cuentan exactamente 10 en estadísticas",
+  "ok": true,
+  "detalle": "{'gamesPlayed': 10, 'wins': 9, 'losses': 1, 'draws': 0}",
+  "hora": "2026-12-12T18:03:53.625+00:00"
+ },
+ {
+  "grupo": "mongodb",
+  "prueba": "sin MongoDB la jugada falla con 5xx controlado",
+  "ok": true,
+  "detalle": "(503, '{\"error\":{\"code\":\"SERVICES_UNAVAILABLE\",\"message\":\"El servicio destino no respondió a tiempo\"}}', '15.0s')",
+  "hora": "2026-12-12T18:09:23.650+00:00"
+ },
+ {
+  "grupo": "mongodb",
+  "prueba": "Game Logic pasa a no sano",
+  "ok": true,
+  "detalle": "147s",
+  "hora": "2026-12-12T18:11:35.933+00:00"
+ },
+ {
+  "grupo": "mongodb",
+  "prueba": "login sigue disponible",
+  "ok": true,
+  "detalle": "",
+  "hora": "2026-12-12T18:11:36.027+00:00"
+ },
+ {
+  "grupo": "mongodb",
+  "prueba": "Game Logic no se reinicia",
+  "ok": true,
+  "detalle": "",
+  "hora": "2026-12-12T18:11:36.107+00:00"
+ },
+ {
+  "grupo": "mongodb",
+  "prueba": "Game Logic se recupera solo",
+  "ok": true,
+  "detalle": "9s",
+  "hora": "2026-12-12T18:11:45.399+00:00"
+ },
+ {
+  "grupo": "mongodb",
+  "prueba": "la partida conserva sus jugadas",
+  "ok": true,
+  "detalle": "(2, 2)",
+  "hora": "2026-12-12T18:11:45.427+00:00"
+ },
+ {
+  "grupo": "mongodb",
+  "prueba": "se puede seguir jugando",
+  "ok": true,
+  "detalle": "{\"gameId\":\"05563eb6-fb39-418b-9999-8485f36a158e\",\"mode\":\"local\",\"visibility\":\"private\",\"matchId\":nul",
+  "hora": "2026-12-12T18:11:45.467+00:00"
+ },
+ {
+  "grupo": "mysql",
+  "prueba": "sin MySQL el login falla con 5xx controlado",
+  "ok": true,
+  "detalle": "(503, '{\"error\":{\"code\":\"SERVICES_UNAVAILABLE\",\"message\":\"El servicio destino no respondió a tiempo\"}}', '15.0s')",
+  "hora": "2026-12-12T18:12:06.114+00:00"
+ },
+ {
+  "grupo": "mysql",
+  "prueba": "una sesión ya emitida sigue sirviendo para jugar",
+  "ok": true,
+  "detalle": "1",
+  "hora": "2026-12-12T18:12:06.162+00:00"
+ },
+ {
+  "grupo": "mysql",
+  "prueba": "Auth pasa a no sano",
+  "ok": true,
+  "detalle": "149s",
+  "hora": "2026-12-12T18:14:20.496+00:00"
+ },
+ {
+  "grupo": "mysql",
+  "prueba": "Auth se recupera solo",
+  "ok": true,
+  "detalle": "10s",
+  "hora": "2026-12-12T18:14:30.612+00:00"
+ },
+ {
+  "grupo": "mysql",
+  "prueba": "el usuario sigue existiendo",
+  "ok": true,
+  "detalle": "",
+  "hora": "2026-12-12T18:14:30.708+00:00"
+ },
+ {
+  "grupo": "postgres_corta",
+  "prueba": "sin PostgreSQL la partida termina",
+  "ok": true,
+  "detalle": "200",
+  "hora": "2026-12-12T18:14:33.950+00:00"
+ },
+ {
+  "grupo": "postgres_corta",
+  "prueba": "sin PostgreSQL se puede registrar",
+  "ok": true,
+  "detalle": "201",
+  "hora": "2026-12-12T18:14:34.141+00:00"
+ },
+ {
+  "grupo": "postgres_corta",
+  "prueba": "estadísticas fallan con 5xx controlado",
+  "ok": true,
+  "detalle": "(503, '{\"error\":{\"code\":\"SERVICES_UNAVAILABLE\",\"message\":\"El servicio destino no respondió a tiempo\"}}')",
+  "hora": "2026-12-12T18:14:49.156+00:00"
+ },
+ {
+  "grupo": "postgres_corta",
+  "prueba": "Profile se recupera solo",
+  "ok": true,
+  "detalle": "caída de 21s; sano 0s tras arrancar",
+  "hora": "2026-12-12T18:14:54.599+00:00"
+ },
+ {
+  "grupo": "postgres_corta",
+  "prueba": "la derrota se aplica tras una caída de 21s",
+  "ok": true,
+  "detalle": "({'gamesPlayed': 1, 'wins': 0, 'losses': 1, 'draws': 0}, {})",
+  "hora": "2026-12-12T18:15:55.563+00:00"
+ },
+ {
+  "grupo": "postgres_corta",
+  "prueba": "el perfil del usuario nuevo se crea tras una caída de 21s",
+  "ok": true,
+  "detalle": "{\"userId\":\"67d68d68-27d7-4e3f-9f37-36a699e9b2a6\",\"username\":\"f1_ad5e263b27\",\"createdAt\":\"2026-12-12T18:14:34Z\"}",
+  "hora": "2026-12-12T18:15:55.597+00:00"
+ }
+]
