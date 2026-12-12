@@ -1,7 +1,10 @@
 package chess;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -24,6 +27,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = "spring.data.mongodb.auto-index-creation=false")
 @AutoConfigureMockMvc
 class ChessApplicationBasicTests extends ChessApplicationTests{
+	private static final int MOVEMENT_COUNT_LIMIT = 10;
+
 	/**
 	 * Solo comprueba que el contexto se arma. Con auto-index-creation=true (application.properties)
 	 * Spring crearía los índices al arrancar y necesitaría un MongoDB en marcha; aquí no hace falta.
@@ -43,15 +48,22 @@ class ChessApplicationBasicTests extends ChessApplicationTests{
 
 		String requestBody = objectMapper.writeValueAsString(request);
 
+		int currentRequest = 1;
+		Instant startTime = Instant.now();
+
 		for(int i=0; i<10; i++){
 			this.mockMvc.perform(post("/internal/logic/games").contentType(MediaType.APPLICATION_JSON).content(requestBody))
 				.andExpect(status().isCreated()
 			);
+
+			System.out.println("Match creation request number " + (currentRequest++) + " accepted " + startTime.until(Instant.now(), ChronoUnit.MILLIS) + "ms after the test started");
 		}
 		
 		this.mockMvc.perform(post("/internal/logic/games").contentType(MediaType.APPLICATION_JSON).content(requestBody))
 			.andExpect(status().isTooManyRequests()
 		);
+
+		System.out.println("Match creation request number " + (currentRequest++) + " rejected " + startTime.until(Instant.now(), ChronoUnit.MILLIS) + "ms after the test started");
 	}
 
 	/** Tests that the throttling configuration for match creation is properly working */
@@ -68,12 +80,32 @@ class ChessApplicationBasicTests extends ChessApplicationTests{
 
 		String[] validChessMoves = {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "g8f6", "d2d3", "f8c5", "c2c3", "d7d6", "b1d2"};
 
-		for(int i=0; i<10; i++){
+		int currentRequest = 1;
+		Instant startTime = Instant.now();
+
+		for(int i=0; i<MOVEMENT_COUNT_LIMIT; i++){
 			postMove(testMatch.getGameId(), validChessMoves[i], i)
 				.andExpect(status().isOk());
+			System.out.println("Movement request number " + (currentRequest++) + " accepted " + startTime.until(Instant.now(), ChronoUnit.MILLIS) + "ms after the test started");
 		}
 
-		postMove(testMatch.getGameId(), validChessMoves[10], 10)
+		postMove(testMatch.getGameId(), validChessMoves[MOVEMENT_COUNT_LIMIT], MOVEMENT_COUNT_LIMIT)
 			.andExpect(status().isTooManyRequests());
+
+		System.out.println("Movement request number " + (currentRequest++) + " rejected " + startTime.until(Instant.now(), ChronoUnit.MILLIS) + "ms after the test started");
+
+		TimeUnit.SECONDS.sleep(5);
+
+		postMove(testMatch.getGameId(), validChessMoves[MOVEMENT_COUNT_LIMIT], MOVEMENT_COUNT_LIMIT)
+			.andExpect(status().isTooManyRequests());
+
+		System.out.println("Movement request number " + (currentRequest++) + " rejected " + startTime.until(Instant.now(), ChronoUnit.MILLIS) + "ms after the test started");
+
+		TimeUnit.SECONDS.sleep(5);
+
+		postMove(testMatch.getGameId(), validChessMoves[MOVEMENT_COUNT_LIMIT], MOVEMENT_COUNT_LIMIT)
+			.andExpect(status().isOk());
+
+		System.out.println("Movement request number " + (currentRequest++) + " accepted " + startTime.until(Instant.now(), ChronoUnit.MILLIS) + "ms after the test started");
 	}
 }
