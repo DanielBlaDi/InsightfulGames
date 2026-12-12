@@ -11,6 +11,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY api-gateway-mobile/main.py .
 COPY gateway-shared/orchestration orchestration
+COPY gateway-shared/rate_limit.py .
 
 RUN useradd --create-home --uid 10001 appuser
 USER appuser

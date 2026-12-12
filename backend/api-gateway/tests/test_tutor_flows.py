@@ -428,3 +428,19 @@ def test_many_games_are_resolved_with_bounded_concurrency(saga):
         s.games[g] = game(g, visibility="shared" if i % 2 == 0 else "private")
     assert erase_account(client).status_code == 204
     assert erase_body(s)["keepGameIds"] == ids[::2]
+
+
+def test_create_analysis_rate_limit_returns_429_without_reaching_services(env):
+    client, s = env
+    s.games[G1] = game(users=(A,))
+    s.tutor[POST] = (202, ANALYSIS)
+    app.state.rate_limiter = app.state.rate_limiter.__class__(max_requests=5, window_seconds=60)
+
+    for _ in range(5):
+        assert client.post("/tutor/analyses", json={"gameId": G1}).status_code == 202
+
+    blocked = client.post("/tutor/analyses", json={"gameId": G1})
+    assert blocked.status_code == 429
+    assert blocked.json()["error"]["code"] == "RATE_LIMIT_EXCEEDED"
+    assert int(blocked.headers["Retry-After"]) >= 1
+    assert len(s.tutor_calls()) == 5

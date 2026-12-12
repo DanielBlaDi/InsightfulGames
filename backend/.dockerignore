@@ -6,3 +6,5 @@
 !api-gateway-mobile/requirements.txt
 !gateway-shared/orchestration
 **/__pycache__
+
+!gateway-shared/rate_limit.py

@@ -81,12 +81,22 @@ def _validate_config() -> None:
         raise RuntimeError("JWT_ALGORITHM debe ser HS256 (contrato, sección 5)")
 
 
+
+from rate_limit import (
+    RATE_LIMIT_REQUESTS,
+    RATE_LIMIT_WINDOW_SECONDS,
+    RateLimitExceeded,
+    SlidingWindowRateLimiter,
+    enforce_rate_limit,
+)
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     _validate_config()
     app.state.client = httpx.AsyncClient(timeout=HTTP_TIMEOUT, follow_redirects=False)
     app.state.locks = GameLocks()
     app.state.tasks = BackgroundTasks()
+    app.state.rate_limiter = SlidingWindowRateLimiter()
     logger.info("Gateway móvil listo; servicios: %s", UPSTREAMS)
     try:
         yield
@@ -138,6 +148,18 @@ async def gateway_error_handler(_: Request, exc: GatewayError):
 async def flow_error_handler(_: Request, exc: FlowGatewayError):
     """Errores de los flows compartidos (orchestration): mismo formato común."""
     return error_response(exc.status, exc.code, exc.message)
+
+
+
+@app.exception_handler(RateLimitExceeded)
+async def rate_limit_error_handler(_: Request, exc: RateLimitExceeded):
+    response = error_response(
+        429,
+        "RATE_LIMIT_EXCEEDED",
+        f"Maximo {RATE_LIMIT_REQUESTS} solicitudes cada {RATE_LIMIT_WINDOW_SECONDS} segundos",
+    )
+    response.headers["Retry-After"] = str(exc.retry_after)
+    return response
 
 
 @app.exception_handler(RequestValidationError)
@@ -554,6 +576,7 @@ def _game_not_found() -> JSONResponse:
 @app.post("/games")
 async def create_game(request: Request, user_id: str = Depends(current_user)):
     """Crea una partida local (los dos colores para el usuario). La app no crea vs_bot ni multiplayer."""
+    await enforce_rate_limit(request, user_id, "create-game")
     raw = await request.body()
     body = _json_body(raw)
     if isinstance(body, dict) and body.get("mode") != "local":
