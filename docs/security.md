@@ -15,7 +15,7 @@ The WAFs are attached only to `public_network`. The reverse proxies bridge `publ
 
 ## WAF
 
-The Compose file defines two independent `owasp/modsecurity-crs:nginx` services:
+The Compose file defines two independent `owasp/modsecurity-crs` services (nginx variant, pinned by version and digest):
 
 - `waf-web` protects web pages, REST API requests, and WebSocket upgrades.
 - `waf-mobile` protects the Android API.

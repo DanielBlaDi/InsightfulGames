@@ -9,7 +9,7 @@ x-waf-tls-env: &waf-tls-env
   SSL_CERT_FILE: /etc/nginx/edge-certs/tls.crt
   SSL_CERT_KEY_FILE: /etc/nginx/edge-certs/tls.key
   SSL_PROTOCOLS: "TLSv1.2 TLSv1.3"
-  # Same ECDHE + AEAD list as backend/reverse-proxy/nginx/common.conf (the image default also allows DHE)
+  # Same ECDHE + AEAD list as backend/reverse-proxy/nginx/common.conf.template (the image default also allows DHE)
   SSL_CIPHERS: "ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305"
   SSL_OCSP_STAPLING: "off"             # development certificates have no OCSP responder
   # Plain HTTP is never proxied: 301 to HTTPS before ModSecurity or the reverse proxy see the request
@@ -50,7 +50,7 @@ x-real-ip-conf: &real-ip-conf
 services:
   waf-web:
     <<: *service
-    image: owasp/modsecurity-crs:nginx
+    image: owasp/modsecurity-crs:4.31.0-nginx-202612100312@sha256:74164b165d1e9002dfd6e9aa690906757519f345410850b0cdc6b2294a49b904
     container_name: waf-web
     environment:
       <<: *waf-tls-env
@@ -79,7 +79,7 @@ services:
 
   waf-mobile:
     <<: *service
-    image: owasp/modsecurity-crs:nginx
+    image: owasp/modsecurity-crs:4.31.0-nginx-202612100312@sha256:74164b165d1e9002dfd6e9aa690906757519f345410850b0cdc6b2294a49b904
     container_name: waf-mobile
     environment:
       <<: *waf-tls-env
@@ -121,9 +121,9 @@ services:
       context: ./backend/reverse-proxy
       dockerfile: Dockerfile
       args:
-        ENTRY: web            # nginx/common.conf + nginx/web.conf.template
+        ENTRY: web            # nginx/common.conf.template + nginx/web.conf.template
         HEALTH_PORT: "8000"
-    image: reverse-proxy-web:dev
+    image: reverse-proxy-web:${IMAGE_TAG:-dev}
     expose:
       - "8000"
       - "8443"
@@ -156,9 +156,9 @@ services:
       context: ./backend/reverse-proxy
       dockerfile: Dockerfile
       args:
-        ENTRY: mobile         # nginx/common.conf + nginx/mobile.conf.template
+        ENTRY: mobile         # nginx/common.conf.template + nginx/mobile.conf.template
         HEALTH_PORT: "8090"
-    image: reverse-proxy-mobile:dev
+    image: reverse-proxy-mobile:${IMAGE_TAG:-dev}
     expose:
       - "8090"
       - "8443"
@@ -190,7 +190,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    image: frontend:dev
+    image: frontend:${IMAGE_TAG:-dev}
     expose:
       - "80"
     environment:
@@ -217,7 +217,7 @@ services:
     build:
       context: ./backend
       dockerfile: api-gateway-mobile/Dockerfile
-    image: api-gateway-mobile:dev
+    image: api-gateway-mobile:${IMAGE_TAG:-dev}
     expose:
       - "8090"
     environment:
@@ -260,7 +260,7 @@ services:
     build:
       context: ./backend
       dockerfile: api-gateway/Dockerfile
-    image: api-gateway-component:dev
+    image: api-gateway-component:${IMAGE_TAG:-dev}
     expose:
       - "8080"
     environment:
@@ -315,7 +315,7 @@ services:
     build:
       context: ./backend/auth-component
       dockerfile: Dockerfile
-    image: auth-component:dev
+    image: auth-component:${IMAGE_TAG:-dev}
     expose:
       - "8081"
     environment:
@@ -331,8 +331,8 @@ services:
       private_back:
         ipv4_address: 10.20.3.12
     healthcheck:
-      # eclipse-temurin JRE image does not include curl or wget; bash checks HTTP 200 on /health.
-      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8081 && printf 'GET /health HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 && head -n 1 <&3 | grep -q '200'"]
+      # eclipse-temurin JRE image does not include curl or wget; bash checks HTTP 200 on /ready.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8081 && printf 'GET /ready HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 && head -n 1 <&3 | grep -q '200'"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -349,7 +349,7 @@ services:
     build:
       context: ./backend/GameLogic
       dockerfile: Dockerfile
-    image: game-logic-component:dev
+    image: game-logic-component:${IMAGE_TAG:-dev}
     expose:
       - "8082"
     environment:
@@ -362,7 +362,7 @@ services:
         ipv4_address: 10.20.3.13
     healthcheck:
       # eclipse-temurin JRE image does not include curl or wget; bash opens the TCP socket directly.
-      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8082 && printf 'GET /health HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 && grep -q '\"ok\"' <&3"]
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8082 && printf 'GET /ready HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 && grep -q '\"ok\"' <&3"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -379,12 +379,13 @@ services:
     build:
       context: ./backend/GameService
       dockerfile: Dockerfile
-    image: single-player-component:dev
+    image: single-player-component:${IMAGE_TAG:-dev}
     expose:
       - "8083"
     environment:
       SERVER_PORT: "8083"
       GAME_LOGIC_URL: http://game-logic-component:8082
+      WS_ALLOWED_ORIGINS: ${WS_ALLOWED_ORIGINS:?}
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?}:${RABBITMQ_DEFAULT_PASS:?}@rabbitmq:5672
     networks:
       private_back:
@@ -407,7 +408,7 @@ services:
     build:
       context: ./backend/multiplayer-component
       dockerfile: Dockerfile
-    image: multiplayer-component:dev
+    image: multiplayer-component:${IMAGE_TAG:-dev}
     expose:
       - "8084"
     environment:
@@ -415,13 +416,14 @@ services:
       PORT: "8084"
       GAME_LOGIC_URL: http://game-logic-component:8082
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?}:${RABBITMQ_DEFAULT_PASS:?}@rabbitmq:5672
+      WS_ALLOWED_ORIGINS: ${WS_ALLOWED_ORIGINS:?}
       RECONNECT_WINDOW_SECONDS: ${RECONNECT_WINDOW_SECONDS:?}
       LOG_LEVEL: ${LOG_LEVEL:?}
     networks:
       private_back:
         ipv4_address: 10.20.3.15
     healthcheck:
-      test: ["CMD", "sh", "-c", "nc -z 127.0.0.1 8084 || exit 1"]
+      test: ["CMD", "/usr/local/bin/multiplayer", "-health"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -438,7 +440,7 @@ services:
     build:
       context: ./backend/tutor-component
       dockerfile: Dockerfile
-    image: tutor-component:dev
+    image: tutor-component:${IMAGE_TAG:-dev}
     expose:
       - "8085"
     environment:
@@ -474,7 +476,7 @@ services:
     build:
       context: ./backend/botcito-component
       dockerfile: Dockerfile
-    image: botcito-component:dev
+    image: botcito-component:${IMAGE_TAG:-dev}
     expose:
       - "8086"
     environment:
@@ -501,7 +503,7 @@ services:
     build:
       context: ./backend/botcito-component
       dockerfile: Dockerfile
-    image: botcito-analysis-component:dev
+    image: botcito-analysis-component:${IMAGE_TAG:-dev}
     expose:
       - "8091"
     environment:
@@ -529,7 +531,7 @@ services:
     build:
       context: ./backend/profile-stats-component
       dockerfile: Dockerfile
-    image: profile-stats-component:dev
+    image: profile-stats-component:${IMAGE_TAG:-dev}
     expose:
       - "8087"
     environment:
@@ -543,7 +545,7 @@ services:
         ipv4_address: 10.20.3.19
     healthcheck:
       # eclipse-temurin JRE image does not include curl or wget; bash opens the TCP socket directly.
-      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8087 && printf 'GET /health HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 && grep -q '\"ok\"' <&3"]
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8087 && printf 'GET /ready HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 && grep -q '\"ok\"' <&3"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -563,7 +565,7 @@ services:
     build:
       context: ./backend/timeout-worker
       dockerfile: Dockerfile
-    image: timeout-worker:dev
+    image: timeout-worker:${IMAGE_TAG:-dev}
     expose:
       - "8088"
     environment:
@@ -591,7 +593,7 @@ services:
     build:
       context: ./backend/analysis-worker
       dockerfile: Dockerfile
-    image: analysis-worker:dev
+    image: analysis-worker:${IMAGE_TAG:-dev}
     expose:
       - "8089"
     environment:
@@ -633,7 +635,7 @@ services:
   # =============================================================================================
   rabbitmq:
     <<: *service
-    image: rabbitmq:3.13-management
+    image: rabbitmq:3.13-management@sha256:e582c0bc7766f3342496d8485efb5a1df782b5ce3886ad017e2eaae442311f69
     container_name: rabbitmq-broker
     # Fixed hostname: RabbitMQ stores node state in a directory derived from the node name.
     hostname: rabbitmq
@@ -656,7 +658,7 @@ services:
 
   mongo:
     <<: *service
-    image: mongo:7
+    image: mongo:7@sha256:3210401160ca092340cc794e2c26a428032b9b7b17cefc96a7e347d894bb1e02
     container_name: mongo-db
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:?}
@@ -687,7 +689,7 @@ services:
 
   mongo-analysis:
     <<: *service
-    image: mongo:7
+    image: mongo:7@sha256:3210401160ca092340cc794e2c26a428032b9b7b17cefc96a7e347d894bb1e02
     container_name: mongo-analysis-db
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:?}
@@ -718,7 +720,7 @@ services:
 
   mysql:
     <<: *service
-    image: mysql:8.4
+    image: mysql:8.4@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
     container_name: mysql-db
     environment:
       MYSQL_DATABASE: ${MYSQL_DATABASE:?}
@@ -747,7 +749,7 @@ services:
 
   postgres-profile:
     <<: *service
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
     container_name: postgres-profile-db
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?}

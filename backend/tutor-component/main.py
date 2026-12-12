@@ -23,6 +23,7 @@ from app.config import Settings
 from app.db import create_mongo_client
 from app.errors import ApiError
 from app.events import EventPublisher
+from app.logs import RedactingFormatter, describe_error
 from app.repository import AnalysisRepository
 from app.routes import router
 from app.service import TutorService
@@ -33,44 +34,39 @@ LOGGER = logging.getLogger("tutor")
 def _configure_logging(level: str) -> None:
     root = logging.getLogger()
     if not root.handlers:
-        logging.basicConfig(
-            level=getattr(logging, level, logging.INFO),
-            format="%(asctime)s %(levelname)s %(name)s %(message)s",
+        handler = logging.StreamHandler()
+        handler.setFormatter(
+            RedactingFormatter("%(asctime)s %(levelname)s %(name)s %(message)s")
         )
+        root.addHandler(handler)
     root.setLevel(getattr(logging, level, logging.INFO))
 
 
-async def _prepare_indexes(
-    repository: AnalysisRepository, attempts: int = 5, delay: float = 1.0
-) -> bool:
-    """Crea los índices reintentando mientras Mongo termina de arrancar.
+async def _try_indexes(repository: AnalysisRepository) -> bool:
+    try:
+        await repository.ensure_indexes()
+    except Exception as exc:  # depende de la red y del estado de Mongo
+        LOGGER.warning(
+            "Todavía no se pueden crear los índices de análisis: %s", describe_error(exc)
+        )
+        return False
+    LOGGER.info("Índices de la base de análisis listos")
+    return True
 
-    Si no se consigue, el servicio sigue funcionando: la comprobación previa al
-    insert cubre los duplicados salvo en peticiones simultáneas. El índice
-    único es obligatorio para la idempotencia estricta del contrato y /health
-    lo verifica en cada llamada.
+
+async def _retry_indexes(
+    repository: AnalysisRepository, delay: float = 1.0, max_delay: float = 30.0
+) -> None:
+    """Insiste hasta crear los índices, por mucho que tarde MongoDB.
+
+    Mientras tanto /health responde 503 (el índice único es obligatorio para la
+    idempotencia) y vuelve a 200 sin reiniciar el servicio.
     """
-    for attempt in range(1, attempts + 1):
-        try:
-            await repository.ensure_indexes()
-            LOGGER.info("Índices de la base de análisis listos")
-            return True
-        except Exception as exc:  # depende de la red y del estado de Mongo
-            if attempt == attempts:
-                LOGGER.error(
-                    "No se pudieron crear los índices de análisis tras %s intentos: %s",
-                    attempts,
-                    exc,
-                )
-                return False
-            LOGGER.warning(
-                "MongoDB de análisis no está listo para crear índices "
-                "(intento %s/%s)",
-                attempt,
-                attempts,
-            )
-            await asyncio.sleep(delay)
-    return False
+    while True:
+        await asyncio.sleep(delay)
+        if await _try_indexes(repository):
+            return
+        delay = min(delay * 2, max_delay)
 
 
 def create_app(
@@ -90,6 +86,7 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         owned: list[tuple[str, Any]] = []
+        index_task: asyncio.Task[None] | None = None
 
         current_repository = app.state.repository
         if current_repository is None:
@@ -100,7 +97,8 @@ def create_app(
             )
             app.state.repository = current_repository
             owned.append(("mongo", mongo_client))
-            await _prepare_indexes(current_repository)
+            if not await _try_indexes(current_repository):
+                index_task = asyncio.create_task(_retry_indexes(current_repository))
 
         current_publisher = app.state.publisher
         if current_publisher is None:
@@ -125,6 +123,9 @@ def create_app(
         try:
             yield
         finally:
+            if index_task is not None:
+                index_task.cancel()
+                await asyncio.gather(index_task, return_exceptions=True)
             for kind, resource in reversed(owned):
                 try:
                     if kind == "publisher":

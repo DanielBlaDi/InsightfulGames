@@ -9,10 +9,10 @@
 # certificado interno. Están en public_network (con los WAF) y en private_api, donde solo ven al frontend y a
 # los gateways: ningún proxy alcanza Auth, Game Logic ni las bases de datos (están en private_back).
 #
-# Los destinos se resuelven con el DNS de Docker en cada petición (variable + resolver), así el proxy sigue
+# Los destinos se resuelven con DNS_RESOLVER (por defecto, el DNS de Docker) en cada petición (variable + resolver), así el proxy sigue
 # funcionando si un contenedor se recrea y cambia de IP, y arranca aunque un destino aún no esté listo.
 
-resolver 127.0.0.11 valid=10s ipv6=off;
+resolver ${DNS_RESOLVER} valid=10s ipv6=off;
 
 # Oculta la versión de Nginx en cabeceras y páginas de error.
 server_tokens off;

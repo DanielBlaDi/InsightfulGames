@@ -59,7 +59,7 @@ public class DrawOfferHTTPTests {
 		match.setStatus("in_progress");
 		match.startClock();
 		when(repository.findByGameId(match.getGameId())).thenReturn(Optional.of(match));
-		when(repository.save(any(Match.class))).thenAnswer(invocation -> invocation.getArgument(0));
+		when(repository.replaceIfUnchanged(any(Match.class), any())).thenReturn(true);
 		return match;
 	}
 

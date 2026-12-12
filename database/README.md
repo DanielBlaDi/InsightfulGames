@@ -6,7 +6,7 @@ Las imágenes oficiales ejecutan `/docker-entrypoint-initdb.d` **solo la primera
 |---|---|---|---|---|
 | MySQL de Auth | `mysql` | `auth/01-init.sql` | Tabla `users` | Auth crea `outbox_events` al arrancar (`db/outbox.sql`) |
 | PostgreSQL de Profile/Stats | `postgres-profile` | `profile/01-init.sql` | `profiles`, `stats`, `processed_events`, `deleted_users` | Nada: Hibernate solo valida |
-| MongoDB de partidas | `mongo` | `mongo/init-mongo.sh` | Usuario de aplicación con `readWrite` | Game Logic debe crear sus índices al arrancar (GL-07, pendiente) |
+| MongoDB de partidas | `mongo` | `mongo/init-mongo.sh` | Usuario de aplicación con `readWrite` | Game Logic crea sus índices al arrancar, incluidos los únicos `uq_matchId` y `uq_creationKey` |
 | MongoDB de análisis | `mongo-analysis` | `mongo/init-mongo.sh` | Usuario de aplicación con `readWrite` | Tutor crea `analyses` y sus índices al arrancar |
 
 La base y el usuario de MySQL y PostgreSQL los crea cada imagen a partir de las variables del entorno, con permisos suficientes sobre su base. Por eso no hay scripts de usuarios ni de permisos.

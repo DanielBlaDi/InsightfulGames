@@ -14,19 +14,24 @@ import (
 	"insightfulgames/multiplayer-component/internal/realtime"
 )
 
-// Logic son las llamadas a Game Logic que le quedan al hub: releer una partida (por id o por matchId) y
-// abandonar cuando vence el plazo de reconexión. Todo lo demás (crear, unirse, jugar, rendirse, tablas,
+// Logic son las llamadas a Game Logic que le quedan al hub: releer una partida (por id o por matchId),
+// abandonar cuando vence el plazo de reconexión y, al arrancar, listar las partidas en curso. Todo lo demás (crear, unirse, jugar, rendirse, tablas,
 // visibilidad) lo orquesta el gateway.
 type Logic interface {
 	Get(context.Context, string) (gamelogic.Response, error)
 	GetByMatch(context.Context, string) (gamelogic.Response, error)
-	Abandon(context.Context, string, string) (gamelogic.Response, error)
+	Abandon(context.Context, string, string, int64) (gamelogic.Response, error)
+	ActiveMultiplayer(context.Context) ([]domain.GameState, error)
 }
+
+// defaultRetryDelay separa los reintentos cuando Game Logic no responde (recuperación inicial y abandonos).
+const defaultRetryDelay = 5 * time.Second
 
 type Service struct {
 	logic           Logic
 	hub             *realtime.Hub
 	reconnectWindow time.Duration
+	retryDelay      time.Duration
 	logger          *slog.Logger
 	mu              sync.Mutex
 	sessions        map[string]*matchSession
@@ -57,6 +62,7 @@ func New(logic Logic, hub *realtime.Hub, reconnectWindow time.Duration, logger *
 		logic:           logic,
 		hub:             hub,
 		reconnectWindow: reconnectWindow,
+		retryDelay:      defaultRetryDelay,
 		logger:          logger,
 		sessions:        make(map[string]*matchSession),
 		matchToGame:     make(map[string]string),
@@ -186,11 +192,7 @@ func (s *Service) Disconnected(matchID, userID string) {
 	var reconnectDeadline any
 	if session.state.Status == "in_progress" && session.state.IsPlayersTurn(userID) {
 		if session.timers[userID] == nil {
-			deadline := time.Now().Add(s.reconnectWindow)
-			session.deadlines[userID] = deadline
-			session.timers[userID] = time.AfterFunc(s.reconnectWindow, func() {
-				s.expireReconnect(matchID, userID)
-			})
+			s.armTimer(session, matchID, userID, s.reconnectWindow)
 		}
 		if deadline, ok := session.deadlines[userID]; ok {
 			reconnectDeadline = deadline.UTC().Format(time.RFC3339)
@@ -200,6 +202,64 @@ func (s *Service) Disconnected(matchID, userID string) {
 		"type":              "opponent_disconnected",
 		"reconnectDeadline": reconnectDeadline,
 	})
+}
+
+// armTimer inicia el plazo de reconexión de un jugador. Requiere session.mu.
+func (s *Service) armTimer(session *matchSession, matchID, userID string, window time.Duration) {
+	session.deadlines[userID] = time.Now().Add(window)
+	session.timers[userID] = time.AfterFunc(window, func() {
+		s.expireReconnect(matchID, userID)
+	})
+}
+
+// RecoverDeadlines rearma, al arrancar, los plazos de reconexión que el proceso anterior tenía en memoria. Un
+// reinicio corta todos los WebSocket, así que cada partida en curso cuyo jugador de turno no haya vuelto recibe un
+// plazo completo nuevo: si no se conecta, la partida se cierra por abandono como en una desconexión normal. Game
+// Logic es la fuente de verdad, por lo que no hace falta guardar los plazos. Reintenta hasta lograrlo.
+func (s *Service) RecoverDeadlines(ctx context.Context) {
+	for {
+		states, err := s.logic.ActiveMultiplayer(ctx)
+		if err == nil {
+			armed := 0
+			for _, state := range states {
+				if s.recoverDeadline(state) {
+					armed++
+				}
+			}
+			s.logger.Info("reconnect deadlines recovered", "activeMatches", len(states), "deadlines", armed)
+			return
+		}
+		if ctx.Err() != nil {
+			return
+		}
+		s.logger.Warn("could not recover reconnect deadlines; retrying", "error", err)
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(s.retryDelay):
+		}
+	}
+}
+
+func (s *Service) recoverDeadline(state domain.GameState) bool {
+	session := s.getSession(state.MatchID)
+	session.mu.Lock()
+	defer session.mu.Unlock()
+	// Mientras se pedía la lista pudo llegar un publish o una conexión con un estado más nuevo.
+	if !session.loaded || state.Version > session.state.Version {
+		s.update(session, state)
+	}
+	if session.state.Status != "in_progress" || session.state.IsFinished() {
+		return false
+	}
+	for _, participant := range session.state.Participants {
+		userID := participant.UserID
+		if session.state.IsPlayersTurn(userID) && !s.hub.IsConnected(state.MatchID, userID) && session.timers[userID] == nil {
+			s.armTimer(session, state.MatchID, userID, s.reconnectWindow)
+			return true
+		}
+	}
+	return false
 }
 
 func (s *Service) HandleGameFinished(ctx context.Context, eventID, matchID string) error {
@@ -255,10 +315,14 @@ func (s *Service) expireReconnect(matchID, userID string) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	response, err := s.logic.Abandon(ctx, session.state.GameID, side)
+	response, err := s.logic.Abandon(ctx, session.state.GameID, side, session.state.Version)
 	if err != nil {
 		if s.refreshIfFinished(ctx, session, session.state.GameID, err) {
 			return
+		}
+		// El abandono sigue pendiente: si el jugador no vuelve y sigue siendo su turno, se reintenta.
+		if !session.state.IsFinished() && session.state.IsPlayersTurn(userID) && isRetryable(err) {
+			s.armTimer(session, matchID, userID, s.retryDelay)
 		}
 		s.logger.Error("reconnect deadline abandonment failed", "matchId", matchID, "userId", userID, "error", err)
 		s.hub.Broadcast(matchID, map[string]any{"type": "error", "code": "SERVICES_UNAVAILABLE", "message": "Could not close the game after the reconnect deadline"})
@@ -367,6 +431,16 @@ func (s *Service) refreshIfFinished(ctx context.Context, session *matchSession, 
 	}
 	s.finishUpdate(session, response.State)
 	return response.State.IsFinished()
+}
+
+// isRetryable distingue lo que puede resolverse solo (Game Logic caído, o la partida cambió y ya se releyó) de un
+// rechazo definitivo.
+func isRetryable(err error) bool {
+	var apiErr *gamelogic.APIError
+	if !errors.As(err, &apiErr) {
+		return true
+	}
+	return apiErr.StatusCode >= http.StatusInternalServerError || apiErr.Code == "VERSION_CONFLICT"
 }
 
 func mapLogicError(err error) error {

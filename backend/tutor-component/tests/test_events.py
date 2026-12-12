@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import logging
+import sys
 import uuid
 
 import aio_pika
 
 from app.events import EventPublisher, build_event_payload
+from app.logs import RedactingFormatter
 
 ANALYSIS = {
     "analysisId": "11111111-1111-4111-8111-111111111111",
@@ -103,3 +106,37 @@ async def test_publicacion_confirma_usa_mandatory_y_no_reintenta(monkeypatch):
         assert published[0]["routing_key"] == "tutor.analysis.requested"
     finally:
         await publisher.close()
+
+
+async def test_el_fallo_de_conexion_no_escribe_credenciales(caplog):
+    publisher = EventPublisher("amqp://usuario:s3cr3t-Clave@127.0.0.1:1/", timeout=0.5)
+
+    assert await publisher.start() is False
+
+    assert "amqp://***@127.0.0.1:1/" in caplog.text
+    assert "s3cr3t-Clave" not in caplog.text
+    assert "usuario" not in caplog.text
+
+
+async def test_una_url_mal_formada_tampoco_escribe_la_clave(caplog):
+    publisher = EventPublisher("amqp://usuario:cla/ve#s3cr3t@rabbitmq:5672", timeout=0.5)
+
+    assert await publisher.start() is False
+
+    for fragment in ("s3cr3t", "cla/ve", "usuario"):
+        assert fragment not in caplog.text
+
+
+def test_el_formato_de_log_limpia_mensajes_y_trazas():
+    try:
+        raise RuntimeError("falló mongodb://app:s3cr3t@mongo:27017/db")
+    except RuntimeError:
+        record = logging.LogRecord(
+            "x", logging.ERROR, "f", 1, "url %s", ("amqp://u:p@ss@rabbit:5672",), sys.exc_info()
+        )
+
+    text = RedactingFormatter("%(message)s").format(record)
+
+    assert "url amqp://***@rabbit:5672" in text
+    assert "mongodb://***@mongo:27017/db" in text
+    assert "s3cr3t" not in text and "p@ss" not in text

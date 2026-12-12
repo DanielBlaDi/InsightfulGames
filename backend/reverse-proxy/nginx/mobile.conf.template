@@ -1,5 +1,5 @@
 # Entrada MÓVIL (contenedor reverse-proxy-mobile). Se carga después de common.conf.
-# Plantilla: al arrancar, la imagen de Nginx sustituye ${HSTS_MAX_AGE} (envsubst).
+# Plantilla: al arrancar, la imagen de Nginx sustituye las variables de NGINX_ENVSUBST_FILTER (ver Dockerfile).
 #
 #   :8443 HTTPS (MOBILE_HTTPS_PORT)  /*  -> api-gateway-mobile:8090   (la app usa BASE_URL = raíz, sin prefijo)
 #   :8090 HTTP                       solo /health para el healthcheck interno; NO se publica en el host.
@@ -50,7 +50,7 @@ server {
     location ~ ^/auth/(login|register)/?$ {
         limit_req zone=auth_zone burst=20 nodelay;
 
-        set $mobile_gateway http://api-gateway-mobile:8090;
+        set $mobile_gateway http://${MOBILE_GATEWAY_UPSTREAM};
         proxy_pass $mobile_gateway;
 
         proxy_http_version 1.1;
@@ -64,7 +64,7 @@ server {
     }
 
     location / {
-        set $mobile_gateway http://api-gateway-mobile:8090;
+        set $mobile_gateway http://${MOBILE_GATEWAY_UPSTREAM};
         proxy_pass $mobile_gateway;
 
         proxy_http_version 1.1;

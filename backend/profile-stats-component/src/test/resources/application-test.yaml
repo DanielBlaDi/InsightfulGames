@@ -1,7 +1,8 @@
 # Pruebas sin Docker: H2 en modo PostgreSQL con el mismo script de database/profile y sin RabbitMQ.
+# H2 no conoce la abreviatura TIMESTAMPTZ: se define como dominio.
 spring:
   datasource:
-    url: jdbc:h2:mem:profile;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    url: jdbc:h2:mem:profile;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1;INIT=CREATE DOMAIN IF NOT EXISTS TIMESTAMPTZ AS TIMESTAMP WITH TIME ZONE
     username: sa
     password:
   sql:

@@ -45,6 +45,7 @@ func main() {
 
 	consumer := messaging.NewConsumer(cfg.RabbitMQURL, app, logger)
 	go consumer.Run(ctx)
+	go app.RecoverDeadlines(ctx)
 
 	server := &http.Server{
 		Addr:              ":" + cfg.Port,

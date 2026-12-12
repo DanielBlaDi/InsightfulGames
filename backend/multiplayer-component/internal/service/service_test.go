@@ -29,6 +29,7 @@ type fakeLogic struct {
 	createStatus   int
 	moveCalls      int
 	callCount      int
+	unavailable    int // siguientes llamadas que fallan como si Game Logic no respondiera
 }
 
 func (f *fakeLogic) calls() int {
@@ -145,11 +146,18 @@ func (f *fakeLogic) Resign(context.Context, string, string) (gamelogic.Response,
 	return gamelogic.Response{}, errors.New("not used")
 }
 
-func (f *fakeLogic) Abandon(_ context.Context, gameID, _ string) (gamelogic.Response, error) {
+func (f *fakeLogic) Abandon(_ context.Context, gameID, _ string, expectedVersion int64) (gamelogic.Response, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.callCount++
+	if f.unavailable > 0 {
+		f.unavailable--
+		return gamelogic.Response{}, errors.New("connection refused")
+	}
 	state := f.statesByGameID[gameID]
+	if !state.IsFinished() && state.Version != expectedVersion {
+		return gamelogic.Response{}, &gamelogic.APIError{StatusCode: http.StatusConflict, Code: "VERSION_CONFLICT", Message: "stale"}
+	}
 	if state.IsFinished() {
 		return gamelogic.Response{}, &gamelogic.APIError{StatusCode: http.StatusUnprocessableEntity, Code: "GAME_FINISHED", Message: "already finished"}
 	}
@@ -159,6 +167,22 @@ func (f *fakeLogic) Abandon(_ context.Context, gameID, _ string) (gamelogic.Resp
 	state.Version++
 	state = f.save(state, "")
 	return gamelogic.Response{State: state, StatusCode: http.StatusOK}, nil
+}
+
+func (f *fakeLogic) ActiveMultiplayer(context.Context) ([]domain.GameState, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.unavailable > 0 {
+		f.unavailable--
+		return nil, errors.New("connection refused")
+	}
+	var active []domain.GameState
+	for _, state := range f.statesByGameID {
+		if state.Status == "in_progress" {
+			active = append(active, state)
+		}
+	}
+	return active, nil
 }
 
 func (f *fakeLogic) Draw(context.Context, string, string, string) (gamelogic.Response, error) {

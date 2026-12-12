@@ -1,5 +1,5 @@
 # Entrada WEB (contenedor reverse-proxy-web). Se carga después de common.conf.
-# Plantilla: al arrancar, la imagen de Nginx sustituye ${PUBLIC_HTTPS_PORT} y ${HSTS_MAX_AGE} (envsubst).
+# Plantilla: al arrancar, la imagen de Nginx sustituye las variables de NGINX_ENVSUBST_FILTER (ver Dockerfile).
 #
 #   :8443 HTTPS (FRONTEND_HTTPS_PORT)  /           -> frontend-component:80           (Express + Vike)
 #                                      /api/*      -> api-gateway-component:8080      (sin /api)
@@ -72,7 +72,7 @@ server {
     # WebSocket del ajedrez: /api/ws/* -> gateway /ws/* . Origin y Cookie pasan tal cual;
     # el gateway valida Origin contra WS_ALLOWED_ORIGINS y la sesión.
     location /api/ws/ {
-        set $web_gateway http://api-gateway-component:8080;
+        set $web_gateway http://${WEB_GATEWAY_UPSTREAM};
         rewrite ^/api/(.*)$ /$1 break;
         proxy_pass $web_gateway;
 
@@ -95,7 +95,7 @@ server {
     location ~ ^/api/auth/(login|register)/?$ {
         limit_req zone=auth_zone burst=20 nodelay;
 
-        set $web_gateway http://api-gateway-component:8080;
+        set $web_gateway http://${WEB_GATEWAY_UPSTREAM};
         rewrite ^/api/(.*)$ /$1 break;
         proxy_pass $web_gateway;
 
@@ -114,7 +114,7 @@ server {
     # REST: /api/* -> gateway /* . Set-Cookie, Cookie e Idempotency-Key pasan sin tocar.
     # 65 s cubre DELETE /auth/account (4 x HTTP_TIMEOUT), igual que el proxy anterior del frontend.
     location /api/ {
-        set $web_gateway http://api-gateway-component:8080;
+        set $web_gateway http://${WEB_GATEWAY_UPSTREAM};
         rewrite ^/api/(.*)$ /$1 break;
         proxy_pass $web_gateway;
 
@@ -132,7 +132,7 @@ server {
 
     # Todo lo demás: páginas y estáticos del frontend.
     location / {
-        set $web_frontend http://frontend-component:80;
+        set $web_frontend http://${FRONTEND_UPSTREAM};
         proxy_pass $web_frontend;
 
         proxy_http_version 1.1;
