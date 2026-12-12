@@ -20,7 +20,7 @@ from main import app
 UID = "11111111-1111-4111-8111-111111111111"
 OTHER = "99999999-9999-4999-8999-999999999999"
 GID = "22222222-2222-4222-8222-222222222222"
-TOKEN = jwt.encode({"sub": UID, "exp": int(time.time()) + 60}, "x" * 40, algorithm="HS256")
+TOKEN = jwt.encode({"sub": UID, "exp": int(time.time()) + 3600}, "x" * 40, algorithm="HS256")
 
 SCHOLAR = '[Event "Club"]\n[White "Ana"]\n[Black "Beto"]\n[Result "1-0"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0\n'
 SCHOLAR_UCI = ["e2e4", "e7e5", "d1h5", "b8c6", "f1c4", "g8f6", "h5f7"]

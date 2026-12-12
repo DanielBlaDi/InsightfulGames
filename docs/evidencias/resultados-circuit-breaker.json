@@ -1,67 +1,69 @@
 {
   "con-cb": {
-    "fecha": "2026-12-09T03:47:57+00:00",
-    "servicio_detenido": "profile-stats-component",
+    "fecha": "2026-12-12T22:32:47+00:00",
+    "modo": "docker",
+    "falla": "docker pause profile-stats-component",
     "entradas": {
       "web": {
         "gateway": "api-gateway-component",
         "config": {
           "CB_FAILURE_THRESHOLD": "5",
           "CB_OPEN_SECONDS": "10",
-          "HTTP_TIMEOUT": "15"
+          "HTTP_TIMEOUT": "15",
+          "HTTP_CONNECT_TIMEOUT": "3"
         },
         "normal": {
           "resumen": {
             "n": 5,
-            "min_ms": 16.5,
-            "mediana_ms": 17.1,
-            "max_ms": 36.1,
-            "total_s": 0.1
+            "min_ms": 13.4,
+            "mediana_ms": 14.4,
+            "max_ms": 1444.3,
+            "total_s": 1.5
           },
           "muestras": [
             {
               "status": 404,
               "code": "PROFILE_NOT_FOUND",
-              "ms": 36.1
+              "ms": 1444.3
             },
             {
               "status": 404,
               "code": "PROFILE_NOT_FOUND",
-              "ms": 16.7
+              "ms": 14.4
             },
             {
               "status": 404,
               "code": "PROFILE_NOT_FOUND",
-              "ms": 18.1
+              "ms": 13.7
             },
             {
               "status": 404,
               "code": "PROFILE_NOT_FOUND",
-              "ms": 17.1
+              "ms": 15.3
             },
             {
               "status": 404,
               "code": "PROFILE_NOT_FOUND",
-              "ms": 16.5
+              "ms": 13.4
             }
           ]
         },
         "falla": {
-          "duracion_s": 75.3,
+          "duracion_s": 82.4,
           "lentas_(>=1s)": 5,
           "rapidas_(<1s)": 15,
           "resumen_lentas": {
             "n": 5,
-            "min_ms": 15011.2,
-            "mediana_ms": 15012.9,
-            "max_ms": 15101.8,
-            "total_s": 75.2
+            "min_ms": 15011.0,
+            "mediana_ms": 15012.4,
+            "max_ms": 15014.0,
+            "total_s": 75.1
           },
           "resumen_rapidas": {
             "n": 15,
-            "min_ms": 6.9,
-            "mediana_ms": 7.4,
-            "max_ms": 8.0,
+            "min_ms": 6.3,
+            "mediana_ms": 6.7,
+            "max_ms": 7.2,
             "total_s": 0.1
           },
           "todas_503": true,
@@ -69,52 +71,62 @@
             {
               "status": 503,
               "code": "SERVICES_UNAVAILABLE",
-              "ms": 15101.8
+              "ms": 15011.0
             },
             {
               "status": 503,
               "code": "SERVICES_UNAVAILABLE",
-              "ms": 15037.5
+              "ms": 15012.4
             },
             {
               "status": 503,
               "code": "SERVICES_UNAVAILABLE",
-              "ms": 15012.9
+              "ms": 15012.8
             },
             {
               "status": 503,
               "code": "SERVICES_UNAVAILABLE",
-              "ms": 15011.2
+              "ms": 15014.0
             },
             {
               "status": 503,
               "code": "SERVICES_UNAVAILABLE",
-              "ms": 15012.1
+              "ms": 15011.1
             },
             {
               "status": 503,
               "code": "SERVICES_UNAVAILABLE",
-              "ms": 7.3
+              "ms": 6.6
             },
             {
               "status": 503,
               "code": "SERVICES_UNAVAILABLE",
-              "ms": 7.6
+              "ms": 6.6
             },
             {
               "status": 503,
               "code": "SERVICES_UNAVAILABLE",
-              "ms": 8.0
+              "ms": 6.7
             },
             {
               "status": 503,
               "code": "SERVICES_UNAVAILABLE",
-              "ms": 7.3
+              "ms": 6.6
             },
             {
               "status": 503,
               "code": "SERVICES_UNAVAILABLE",
-              "ms": 7.1
+              "ms": 7.0
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 6.6
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 6.4
             },
             {
               "status": 503,
@@ -124,42 +136,32 @@
             {
               "status": 503,
               "code": "SERVICES_UNAVAILABLE",
-              "ms": 7.3
+              "ms": 6.8
             },
             {
               "status": 503,
               "code": "SERVICES_UNAVAILABLE",
-              "ms": 7.1
+              "ms": 6.7
             },
             {
               "status": 503,
               "code": "SERVICES_UNAVAILABLE",
-              "ms": 7.6
+              "ms": 7.0
             },
             {
               "status": 503,
               "code": "SERVICES_UNAVAILABLE",
-              "ms": 7.7
+              "ms": 6.3
             },
             {
               "status": 503,
               "code": "SERVICES_UNAVAILABLE",
-              "ms": 8.0
+              "ms": 6.3
             },
             {
               "status": 503,
               "code": "SERVICES_UNAVAILABLE",
-              "ms": 7.8
-            },
-            {
-              "status": 503,
-              "code": "SERVICES_UNAVAILABLE",
-              "ms": 8.0
-            },
-            {
-              "status": 503,
-              "code": "SERVICES_UNAVAILABLE",
-              "ms": 7.4
+              "ms": 6.9
             },
             {
               "status": 503,
@@ -175,29 +177,29 @@
             {
               "status": 200,
               "code": null,
-              "ms": 13.7
+              "ms": 7176.3
             },
             {
               "status": 200,
               "code": null,
-              "ms": 11.3
+              "ms": 10.9
             },
             {
               "status": 200,
               "code": null,
-              "ms": 11.9
+              "ms": 12.5
             },
             {
               "status": 200,
               "code": null,
-              "ms": 11.7
+              "ms": 11.1
             }
           ]
         },
         "recuperacion": {
           "recupero": true,
-          "segundos": 8.1,
-          "peticiones": 15
+          "segundos": 2.6,
+          "peticiones": 6
         }
       },
       "movil": {
@@ -205,79 +207,65 @@
         "config": {
           "CB_FAILURE_THRESHOLD": "5",
           "CB_OPEN_SECONDS": "10",
-          "HTTP_TIMEOUT": "15"
+          "HTTP_TIMEOUT": "15",
+          "HTTP_CONNECT_TIMEOUT": "3"
         },
         "normal": {
           "resumen": {
             "n": 5,
-            "min_ms": 12.8,
-            "mediana_ms": 15.1,
-            "max_ms": 113.4,
-            "total_s": 0.2
+            "min_ms": 14.2,
+            "mediana_ms": 15.0,
+            "max_ms": 16.5,
+            "total_s": 0.1
           },
           "muestras": [
             {
-              "status": 404,
-              "code": "PROFILE_NOT_FOUND",
-              "ms": 15.1
+              "status": 200,
+              "code": null,
+              "ms": 16.5
             },
             {
-              "status": 404,
-              "code": "PROFILE_NOT_FOUND",
-              "ms": 12.8
+              "status": 200,
+              "code": null,
+              "ms": 14.7
             },
             {
-              "status": 404,
-              "code": "PROFILE_NOT_FOUND",
-              "ms": 113.4
+              "status": 200,
+              "code": null,
+              "ms": 15.0
             },
             {
-              "status": 404,
-              "code": "PROFILE_NOT_FOUND",
-              "ms": 16.8
+              "status": 200,
+              "code": null,
+              "ms": 15.2
             },
             {
-              "status": 404,
-              "code": "PROFILE_NOT_FOUND",
-              "ms": 13.9
+              "status": 200,
+              "code": null,
+              "ms": 14.2
             }
           ]
         },
         "falla": {
-          "duracion_s": 78.8,
+          "duracion_s": 75.2,
           "lentas_(>=1s)": 5,
           "rapidas_(<1s)": 15,
           "resumen_lentas": {
             "n": 5,
-            "min_ms": 15009.1,
-            "mediana_ms": 15009.9,
-            "max_ms": 18568.1,
-            "total_s": 78.6
+            "min_ms": 15008.1,
+            "mediana_ms": 15010.9,
+            "max_ms": 15013.0,
+            "total_s": 75.1
           },
           "resumen_rapidas": {
             "n": 15,
-            "min_ms": 6.0,
-            "mediana_ms": 6.8,
-            "max_ms": 8.8,
+            "min_ms": 5.3,
+            "mediana_ms": 5.8,
+            "max_ms": 6.5,
             "total_s": 0.1
           },
           "todas_503": true,
           "muestras": [
-            {
-              "status": 503,
-              "code": "SERVICES_UNAVAILABLE",
-              "ms": 18568.1
-            },
-            {
-              "status": 503,
-              "code": "SERVICES_UNAVAILABLE",
-              "ms": 15009.9
-            },
-            {
-              "status": 503,
-              "code": "SERVICES_UNAVAILABLE",
-              "ms": 15009.9
-            },
             {
               "status": 503,
               "code": "SERVICES_UNAVAILABLE",
@@ -286,7 +274,22 @@
             {
               "status": 503,
               "code": "SERVICES_UNAVAILABLE",
-              "ms": 15009.1
+              "ms": 15010.9
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15013.0
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15008.1
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 15011.8
             },
             {
               "status": 503,
@@ -296,32 +299,22 @@
             {
               "status": 503,
               "code": "SERVICES_UNAVAILABLE",
-              "ms": 6.7
+              "ms": 5.8
             },
             {
               "status": 503,
               "code": "SERVICES_UNAVAILABLE",
-              "ms": 6.1
+              "ms": 5.4
             },
             {
               "status": 503,
               "code": "SERVICES_UNAVAILABLE",
-              "ms": 6.8
+              "ms": 5.9
             },
             {
               "status": 503,
               "code": "SERVICES_UNAVAILABLE",
-              "ms": 7.4
-            },
-            {
-              "status": 503,
-              "code": "SERVICES_UNAVAILABLE",
-              "ms": 8.8
-            },
-            {
-              "status": 503,
-              "code": "SERVICES_UNAVAILABLE",
-              "ms": 8.1
+              "ms": 5.6
             },
             {
               "status": 503,
@@ -331,37 +324,47 @@
             {
               "status": 503,
               "code": "SERVICES_UNAVAILABLE",
-              "ms": 7.8
+              "ms": 6.2
             },
             {
               "status": 503,
               "code": "SERVICES_UNAVAILABLE",
-              "ms": 8.0
+              "ms": 6.5
             },
             {
               "status": 503,
               "code": "SERVICES_UNAVAILABLE",
-              "ms": 6.3
+              "ms": 5.9
             },
             {
               "status": 503,
               "code": "SERVICES_UNAVAILABLE",
-              "ms": 7.0
+              "ms": 5.8
             },
             {
               "status": 503,
               "code": "SERVICES_UNAVAILABLE",
-              "ms": 6.1
+              "ms": 6.5
             },
             {
               "status": 503,
               "code": "SERVICES_UNAVAILABLE",
-              "ms": 7.1
+              "ms": 5.8
             },
             {
               "status": 503,
               "code": "SERVICES_UNAVAILABLE",
-              "ms": 6.0
+              "ms": 5.3
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 5.7
+            },
+            {
+              "status": 503,
+              "code": "SERVICES_UNAVAILABLE",
+              "ms": 5.6
             }
           ]
         },
@@ -372,28 +375,28 @@
             {
               "status": 200,
               "code": null,
-              "ms": 11.8
+              "ms": 13.3
             },
             {
               "status": 200,
               "code": null,
-              "ms": 15.6
+              "ms": 10.9
+            },
+            {
+              "status": 200,
+              "code": null,
+              "ms": 8.9
             },
             {
               "status": 200,
               "code": null,
               "ms": 10.3
-            },
-            {
-              "status": 200,
-              "code": null,
-              "ms": 10.4
             }
           ]
         },
         "recuperacion": {
           "recupero": true,
-          "segundos": 7.9,
+          "segundos": 7.7,
           "peticiones": 16
         }
       }

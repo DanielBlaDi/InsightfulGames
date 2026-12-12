@@ -133,3 +133,33 @@ def test_is_contract_error_requires_code_and_message():
     assert not is_contract_error({"error": {"code": "X"}})
     assert not is_contract_error({"error": "x"})
     assert not is_contract_error(None)
+
+
+@pytest.mark.parametrize(
+    "total, connect, expected_connect",
+    [
+        (15, 3, 3),     # límite corto para conectar
+        (2, 3, 2),      # nunca mayor que el total
+        (15, 0, 15),    # 0 = sin límite aparte
+        (15, -1, 15),
+    ],
+)
+def test_timeouts_limit_connect_only(total, connect, expected_connect):
+    t = upstream.timeouts(total, connect)
+    assert (t.connect, t.read, t.write, t.pool) == (expected_connect, total, total, total)
+
+
+def test_call_sends_short_connect_timeout(monkeypatch):
+    monkeypatch.setattr(upstream, "CONNECT_TIMEOUT", 3.0)
+    seen: list[dict] = []
+
+    def handler(req):
+        seen.append(req.extensions["timeout"])
+        return httpx.Response(200, json={})
+
+    async def go():
+        async with make_client(handler) as client:
+            await upstream.call(client, BASE, "logic", "GET", "/games", timeout=15)
+
+    run(go())
+    assert seen == [{"connect": 3.0, "read": 15, "write": 15, "pool": 15}]

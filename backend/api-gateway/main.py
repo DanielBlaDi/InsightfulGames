@@ -118,7 +118,7 @@ def _validate_config() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     _validate_config()
-    app.state.client = httpx.AsyncClient(timeout=HTTP_TIMEOUT, follow_redirects=False)
+    app.state.client = httpx.AsyncClient(timeout=upstream.timeouts(HTTP_TIMEOUT), follow_redirects=False)
     app.state.locks = GameLocks()
     app.state.tasks = BackgroundTasks()
     logger.info("Gateway web listo; orígenes WebSocket: %s", sorted(WS_ALLOWED_ORIGINS))

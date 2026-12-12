@@ -1,6 +1,7 @@
 """Llamada HTTP a un servicio, independiente del Request de FastAPI."""
 
 import logging
+import os
 from typing import Any
 
 import httpx
@@ -9,6 +10,18 @@ from . import breaker
 from .errors import CircuitOpen, UpstreamTimeout, UpstreamUnreachable, is_contract_error, payload_of
 
 logger = logging.getLogger("gateway.orchestration")
+
+# Tiempo máximo para abrir la conexión con un servicio, aparte del timeout total de la petición.
+# En un clúster sobre VPN, un nodo apagado no rechaza la conexión: los paquetes se pierden y el
+# intento esperaría el timeout completo. Con un límite corto el fallo se detecta antes (y el
+# Circuit Breaker lo cuenta antes). 0 o negativo = sin límite aparte (se usa el total).
+CONNECT_TIMEOUT = float(os.getenv("HTTP_CONNECT_TIMEOUT", "3"))
+
+
+def timeouts(total: float, connect: float | None = None) -> httpx.Timeout:
+    """Timeout de httpx: `total` para leer/escribir y un límite más corto para conectar."""
+    limit = CONNECT_TIMEOUT if connect is None else connect
+    return httpx.Timeout(total, connect=limit if 0 < limit < total else total)
 
 
 async def call(
@@ -45,7 +58,7 @@ async def call(
     if user_id:
         out_headers["X-User-Id"] = user_id
 
-    kwargs: dict[str, Any] = {"headers": out_headers, "params": params, "timeout": timeout}
+    kwargs: dict[str, Any] = {"headers": out_headers, "params": params, "timeout": timeouts(timeout)}
     if json is not None:
         kwargs["json"] = json
     elif content is not None:
