@@ -70,7 +70,6 @@ TARGETS = [
     ("api-gateway-component", "10.20.2.14", 8080, "private_api"),
     ("api-gateway-component", "10.20.3.11", 8080, "private_back"),
     ("auth-component", "10.20.3.12", 8081, "private_back"),
-    ("game-logic-component", "10.20.3.13", 8082, "private_back"),
     ("rabbitmq-broker", "10.20.3.22", 5672, "private_back"),
     ("mongo-db", "10.20.3.23", 27017, "private_back"),
     ("mysql-db", "10.20.3.25", 3306, "private_back"),

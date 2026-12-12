@@ -24,6 +24,70 @@ def make_client(handler):
     return httpx.AsyncClient(transport=httpx.MockTransport(handler))
 
 
+def test_logic_call_resolves_instance_from_discovery(monkeypatch):
+    seen: list[httpx.Request] = []
+
+    def handler(req):
+        seen.append(req)
+        if req.url.host == "service-discovery-monitor":
+            return httpx.Response(
+                200,
+                json={
+                    "service": "game-logic",
+                    "instances": ["http://10.20.3.31:8082", "http://10.20.3.32:8082"],
+                },
+            )
+        return httpx.Response(200, json={"ok": True})
+
+    monkeypatch.setenv("SERVICE_DISCOVERY_URL", "http://service-discovery-monitor:8092")
+    upstream._discovery_cache = None
+
+    async def go():
+        async with make_client(handler) as client:
+            return await upstream.call(
+                client,
+                "http://game-logic-component:8082",
+                "logic",
+                "GET",
+                "/games/1",
+                timeout=5,
+            )
+
+    response = run(go())
+    assert response.status_code == 200
+    assert seen[0].url == httpx.URL(
+        "http://service-discovery-monitor:8092/v1/services/game-logic/instances"
+    )
+    assert seen[1].url.host in {"10.20.3.31", "10.20.3.32"}
+
+
+def test_logic_call_is_unavailable_when_discovery_is_empty(monkeypatch):
+    def handler(req):
+        return httpx.Response(
+            200,
+            json={"service": "game-logic", "instances": []},
+        )
+
+    monkeypatch.setenv("SERVICE_DISCOVERY_URL", "http://service-discovery-monitor:8092")
+    upstream._discovery_cache = None
+
+    async def go():
+        async with make_client(handler) as client:
+            await upstream.call(
+                client,
+                "http://game-logic-component:8082",
+                "logic",
+                "GET",
+                "/games/1",
+                timeout=5,
+            )
+
+    with pytest.raises(UpstreamUnreachable) as exc:
+        run(go())
+    assert exc.value.status == 503
+    assert exc.value.code == "SERVICES_UNAVAILABLE"
+
+
 def test_call_builds_internal_url_headers_and_user_id():
     seen: list[httpx.Request] = []
 

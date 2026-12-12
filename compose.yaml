@@ -224,7 +224,7 @@ services:
       PORT: "8090"
       AUTH_URL: http://auth-component:8081
       GAME_LOGIC_URL: http://game-logic-component:8082
-      SERVICE_DISCOVERY_URL: http://service-discovery-monitor:8088
+      SERVICE_DISCOVERY_URL: http://service-discovery-monitor:8092
       PROFILE_URL: http://profile-stats-component:8087
       TUTOR_URL: http://tutor-component:8085
       SINGLE_PLAYER_URL: http://single-player-component:8083
@@ -270,7 +270,7 @@ services:
       PORT: "8080"
       AUTH_URL: http://auth-component:8081
       GAME_LOGIC_URL: http://game-logic-component:8082
-      SERVICE_DISCOVERY_URL: http://service-discovery-monitor:8088
+      SERVICE_DISCOVERY_URL: http://service-discovery-monitor:8092
       SINGLE_PLAYER_URL: http://single-player-component:8083
       MULTIPLAYER_URL: http://multiplayer-component:8084
       TUTOR_URL: http://tutor-component:8085
@@ -318,9 +318,9 @@ services:
       context: "./backend/service discovery"
     image: service-discovery-monitor:dev
     expose:
-      - "8088"
+      - "8092"
     environment:
-      PORT: "8088"
+      PORT: "8092"
       GAME_LOGIC_HOST: game-logic-component
       GAME_LOGIC_PORT: "8082"
       DISCOVERY_POLL_INTERVAL: "2"
@@ -328,7 +328,7 @@ services:
     networks:
       - private_back
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8088/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8092/health')"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -384,9 +384,6 @@ services:
       MONGO_URL: mongodb://${MONGO_USER:?}:${MONGO_PASSWORD:?}@mongo:27017/${MONGO_DATABASE:?}?authSource=${MONGO_DATABASE:?}
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?}:${RABBITMQ_DEFAULT_PASS:?}@rabbitmq:5672
       WAITING_TIMEOUT_MINUTES: ${WAITING_TIMEOUT_MINUTES:?}
-    networks:
-      private_back:
-        ipv4_address: 10.20.3.13
     healthcheck:
       # eclipse-temurin JRE image does not include curl or wget; bash opens the TCP socket directly.
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8082 && printf 'GET /health HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 && grep -q '\"ok\"' <&3"]

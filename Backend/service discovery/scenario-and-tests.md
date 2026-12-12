@@ -41,13 +41,13 @@ Requires Docker Compose v2 and a `.env` file configured as described in `docs/de
 3. Query the registry from the container network. Wait up to 5 seconds after startup to allow the first probe:
 
    ```powershell
-   docker compose exec api-gateway-component python -c "import urllib.request; print(urllib.request.urlopen('http://service-discovery-monitor:8088/v1/services/game-logic/instances').read().decode())"
+   docker compose exec api-gateway-component python -c "import urllib.request; print(urllib.request.urlopen('http://service-discovery-monitor:8092/v1/services/game-logic/instances').read().decode())"
    ```
 
    Repeat from the mobile gateway:
 
    ```powershell
-   docker compose exec api-gateway-mobile python -c "import urllib.request; print(urllib.request.urlopen('http://service-discovery-monitor:8088/v1/services/game-logic/instances').read().decode())"
+   docker compose exec api-gateway-mobile python -c "import urllib.request; print(urllib.request.urlopen('http://service-discovery-monitor:8092/v1/services/game-logic/instances').read().decode())"
    ```
 
    The response should include two distinct instance URLs. If a replica is still starting, wait until its Compose health check reports `healthy` and query again.
@@ -63,7 +63,7 @@ Requires Docker Compose v2 and a `.env` file configured as described in `docs/de
 5. Wait up to 5 seconds and query the endpoint from step 3 again. Only one healthy URL should remain. The following command queries the registry and probes `/health` on each URL it publishes:
 
    ```powershell
-   docker compose exec api-gateway-component python -c "import json,urllib.request; d=json.load(urllib.request.urlopen('http://service-discovery-monitor:8088/v1/services/game-logic/instances')); [(print(u, urllib.request.urlopen(u + '/health').read().decode())) for u in d['instances']]"
+   docker compose exec api-gateway-component python -c "import json,urllib.request; d=json.load(urllib.request.urlopen('http://service-discovery-monitor:8092/v1/services/game-logic/instances')); [(print(u, urllib.request.urlopen(u + '/health').read().decode())) for u in d['instances']]"
    ```
 
 6. Restart the instance and confirm that it returns to the registry after passing its health check:
