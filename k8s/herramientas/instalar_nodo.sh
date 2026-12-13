@@ -6,7 +6,7 @@
 #   sudo bash k8s/herramientas/instalar_nodo.sh pc-b --token-file /ruta/node-token [--ip-pc-a 100.x.y.z]
 #
 # Antes: Tailscale conectado (tailscale up --hostname pc-a|pc-b|pc-c) y comprobar_nodo.sh sin fallos.
-# Pasos (k8s/ACCESO.md, secciones 1 y 2; k8s/DESPLIEGUE-3-PCS.md, fase 4):
+# Pasos (k8s/ACCESO.md, secciones 1 y 2; k8s/DESPLIEGUE-3-PCS.md, fase 5):
 #   1. Rellena /etc/rancher/k3s/config.yaml desde k8s/nodos/<pc>.config.yaml con la IP de Tailscale de este equipo
 #      (y la de PC-A en los workers). Si la plantilla ya está completada, comprueba que la IP coincide.
 #   2. Workers: copia el token a /etc/rancher/k3s/token (root, 600). Nunca lo imprime.

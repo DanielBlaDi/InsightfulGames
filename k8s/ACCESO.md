@@ -22,7 +22,7 @@ Son los tres únicos NodePort. Los demás Services son `ClusterIP`.
 | PC-B, PC-C | Workers | `nodos/pc-b.config.yaml`, `nodos/pc-c.config.yaml` |
 
 Orden: Tailscale en los tres equipos, completar las IP en las plantillas, cortafuegos, K3s en PC-A y, al final, en PC-B y PC-C.
-`herramientas/instalar_nodo.sh` hace la configuración, el cortafuegos y la instalación de cada nodo (DESPLIEGUE-3-PCS.md, fase 4).
+`herramientas/instalar_nodo.sh` hace la configuración, el cortafuegos y la instalación de cada nodo (DESPLIEGUE-3-PCS.md, fase 5).
 ⚠ En PC-B y PC-C el token se lee de un archivo con permisos 600 (`K3S_TOKEN_FILE`), copiado desde
 `/var/lib/rancher/k3s/server/node-token` de PC-A. No va en las plantillas ni en Git.
 

@@ -16,6 +16,7 @@ borrar un Pod ([evidencias](../docs/evidencias/fase2-k3d/README.md)). Esas prueb
 | Documento | Para qué |
 |---|---|
 | [DESPLIEGUE-3-PCS.md](DESPLIEGUE-3-PCS.md) | **Orden completo del despliegue en los 3 PCs**: Linux, Tailscale, K3s, imágenes, Secrets, etapas y prueba de humo |
+| [GUIA-DESPLIEGUE-3-PCS.pdf](GUIA-DESPLIEGUE-3-PCS.pdf) | La misma guía para imprimir, más detallada (quién hace cada paso, resultados esperados, problemas frecuentes, hoja de datos). Fuente: `guia-pdf/` |
 | [PENDIENTES.md](PENDIENTES.md) | Marcadores, decisiones por aprobar e incompatibilidades |
 | [K3S.md](K3S.md) | Despliegue por etapas, consultas y pruebas |
 | [ACCESO.md](ACCESO.md) | Nodos, Tailscale, NodePort, cortafuegos, certificados y segmentación |

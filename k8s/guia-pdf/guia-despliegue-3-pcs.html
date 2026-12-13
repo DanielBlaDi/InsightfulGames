@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Guía de despliegue en los 3 PCs · InsightfulGames</title>
+<!--
+  Fuente de k8s/GUIA-DESPLIEGUE-3-PCS.pdf. Para regenerar el PDF (Windows, Git Bash, desde la raíz del repositorio):
+    "/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless --disable-gpu --no-pdf-header-footer \
+      --print-to-pdf="$(cygpath -w "$PWD/k8s/GUIA-DESPLIEGUE-3-PCS.pdf")" "file:///$(cygpath -m "$PWD/k8s/guia-pdf/guia-despliegue-3-pcs.html")"
+  Si cambia un comando aquí, cambiarlo también en k8s/DESPLIEGUE-3-PCS.md.
+-->
+<style>
+@page {
+  size: A4;
+  margin: 15mm 15mm 15mm 15mm;
+  @bottom-left { content: "InsightfulGames · Guía de despliegue en 3 PCs"; font: 7.5pt "Segoe UI", Arial, sans-serif; color: #7a8594; }
+  @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 7.5pt "Segoe UI", Arial, sans-serif; color: #7a8594; }
+}
+@page :first { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }
+:root { --azul: #1d3557; --azul2: #2b5c8a; --fondo: #f3f5f8; --borde: #d6dde6; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-size: 9.2pt; line-height: 1.42; color: #1f2933; margin: 0; }
+h1, h2, h3, h4 { color: var(--azul); line-height: 1.2; break-after: avoid; }
+h2 { font-size: 16.5pt; margin: 0 0 4mm; padding-bottom: 2mm; border-bottom: 2px solid var(--azul); }
+h2 .n { display: inline-block; background: var(--azul); color: #fff; border-radius: 5px; padding: 0.6mm 2.6mm; margin-right: 2.5mm; font-size: 12.5pt; vertical-align: 1.5px; }
+h3 { font-size: 11.6pt; margin: 4.5mm 0 1.8mm; }
+h4 { font-size: 10pt; margin: 4mm 0 1.5mm; color: var(--azul2); }
+section.fase { break-before: page; }
+p { margin: 0 0 2.2mm; }
+a { color: var(--azul2); text-decoration: none; }
+code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.7pt; background: var(--fondo); padding: 0 1.5px; border-radius: 2px; }
+pre { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.1pt; line-height: 1.36; background: #f4f6f9; border: 1px solid var(--borde);
+      border-left: 3px solid var(--azul2); border-radius: 4px; padding: 1.7mm 3mm; margin: 1.3mm 0 2.6mm; white-space: pre-wrap; break-inside: avoid; }
+pre .c { color: #66768a; }
+pre .w { color: #b4500c; font-weight: 700; }
+table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 3.5mm; font-size: 8.8pt; }
+th, td { border: 1px solid var(--borde); padding: 1.3mm 2mm; text-align: left; vertical-align: top; }
+th { background: #e7ecf3; color: var(--azul); }
+tr { break-inside: avoid; }
+.caja { border-radius: 5px; padding: 2mm 3mm; margin: 1.6mm 0 2.6mm; break-inside: avoid; border: 1px solid; }
+.caja > :last-child { margin-bottom: 0; }
+.caja .t { font-weight: 700; display: block; margin-bottom: 0.8mm; }
+.aviso { background: #fff7e6; border-color: #efc36a; }
+.peligro { background: #fdeeee; border-color: #e6a3a3; }
+.info { background: #ebf3fb; border-color: #a8c7e5; }
+.ver { background: #eef8f1; border-color: #9fd2ad; }
+.falla { background: #f5f5f6; border-color: #cfd2d6; }
+.meta { margin: 0 0 2.2mm; font-size: 8.2pt; }
+.rol, .donde { display: inline-block; border-radius: 999px; padding: 0.2mm 2.4mm; font-weight: 600; font-size: 7.9pt; margin-right: 1mm; }
+.rol { color: #fff; }
+.pca { background: #1d4ed8; } .pcb { background: #15803d; } .pcc { background: #7e22ce; } .op { background: #c2410c; }
+.pub { background: #475569; } .ts { background: #0f766e; } .todos { background: #334155; }
+.donde { background: #eef1f5; color: #344054; border: 1px solid var(--borde); }
+ol, ul { padding-left: 5.5mm; margin: 1mm 0 2.5mm; }
+li { margin-bottom: 0.8mm; }
+ol.pasos > li { margin-bottom: 2mm; }
+ul.check { padding-left: 6mm; }
+ul.check li { list-style: none; position: relative; }
+ul.check li::before { content: "\2610"; position: absolute; left: -5mm; font-size: 10pt; line-height: 1.2; color: var(--azul); }
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+.dos > div { break-inside: avoid; }
+.peq { font-size: 8.3pt; color: #4a5565; }
+.indice { columns: 2; column-gap: 8mm; padding-left: 0; list-style: none; font-size: 9.3pt; }
+.indice li { break-inside: avoid; margin-bottom: 1.2mm; }
+.indice b { color: var(--azul); display: inline-block; min-width: 9mm; }
+.hoja td { height: 8.5mm; }
+.hoja td:first-child { width: 42%; font-weight: 600; color: var(--azul); }
+figure { margin: 2mm 0 4mm; break-inside: avoid; }
+figcaption { font-size: 8pt; color: #5b6675; text-align: center; margin-top: 1mm; }
+
+/* Portada */
+.portada { height: 296mm; width: 210mm; overflow: hidden; position: relative; color: #fff;
+           background: linear-gradient(160deg, #13263f 0%, #1d3557 55%, #2b5c8a 100%); padding: 34mm 22mm 0; }
+.portada .eti { font-size: 10pt; letter-spacing: 2.5px; text-transform: uppercase; color: #a9c6e8; }
+.portada h1 { color: #fff; font-size: 34pt; margin: 6mm 0 4mm; line-height: 1.08; }
+.portada .sub { font-size: 14pt; color: #d7e4f3; max-width: 150mm; }
+.portada .nodos { display: flex; gap: 6mm; margin: 22mm 0 18mm; }
+.portada .nodo { flex: 1; border: 1.5px solid rgba(255,255,255,.55); border-radius: 8px; padding: 4mm; background: rgba(255,255,255,.06); }
+.portada .nodo b { font-size: 15pt; display: block; margin-bottom: 1mm; }
+.portada .nodo span { font-size: 9pt; color: #cfdcec; }
+.portada table { color: #fff; font-size: 10pt; width: auto; margin: 0; }
+.portada td { border: none; padding: 1.2mm 6mm 1.2mm 0; }
+.portada td:first-child { color: #a9c6e8; }
+.portada .pie { position: absolute; bottom: 18mm; left: 22mm; right: 22mm; font-size: 9pt; color: #bcd0e6;
+                border-top: 1px solid rgba(255,255,255,.3); padding-top: 4mm; }
+</style>
+</head>
+<body>
+
+<!-- ============================== PORTADA ============================== -->
+<div class="portada">
+  <div class="eti">InsightfulGames · Kubernetes</div>
+  <h1>Guía de despliegue<br>en los 3 PCs del grupo</h1>
+  <div class="sub">Paso a paso para unir tres computadores por Tailscale, montar un clúster K3s y dejar la aplicación
+    funcionando, de cero a la prueba final.</div>
+  <div class="nodos">
+    <div class="nodo"><b>PC-A</b><span>Plano de control, entrada (WAF) y respaldos. El equipo más potente.</span></div>
+    <div class="nodo"><b>PC-B</b><span>Worker: ejecuta Pods de la aplicación y copias de las bases.</span></div>
+    <div class="nodo"><b>PC-C</b><span>Worker: ejecuta Pods de la aplicación y copias de las bases.</span></div>
+  </div>
+  <table>
+    <tr><td>Rama</td><td><b>daniel/k8s-3-pcs</b> (sale de <code style="background:none;color:#fff">feature/k8s-k3s</code>)</td></tr>
+    <tr><td>Versión de K3s</td><td>v1.35.5+k3s1</td></tr>
+    <tr><td>Fecha</td><td>12 de diciembre de 2026</td></tr>
+    <tr><td>Preparó</td><td>Daniel Acosta</td></tr>
+    <tr><td>Para</td><td>Los integrantes del grupo que ponen su PC como nodo, y quien opere el clúster</td></tr>
+  </table>
+  <div class="pie">La versión en texto de esta guía está en el repositorio: <b>k8s/DESPLIEGUE-3-PCS.md</b>. Para copiar comandos sin
+    errores, abre en el navegador <b>k8s/guia-pdf/guia-despliegue-3-pcs.html</b> (copiar desde un PDF puede romper comillas y guiones).</div>
+</div>
+
+<!-- ============================== ANTES DE EMPEZAR ============================== -->
+<section>
+<h2>Antes de empezar</h2>
+
+<div class="caja aviso"><span class="t">⚠ Estado real de lo que vas a ejecutar</span>
+  <ul>
+    <li>Los scripts se probaron <b>solo en modo simulación</b>, en Windows (Git Bash) con los comandos de Linux imitados. Es la primera vez
+      que corren en un Linux de verdad.</li>
+    <li>La aplicación completa <b>nunca ha corrido en Kubernetes</b>. En un K3d local solo se probaron el gateway web y Botcito. Es probable
+      que el primer despliegue saque algún error en los manifiestos: si pasa, anota el comando, el mensaje completo y en qué fase estabas,
+      y avisa al grupo antes de improvisar cambios.</li>
+    <li>Todos los manifiestos pasan el validador del repositorio (715 de 715 comprobaciones y 59 de 59 controles negativos).</li>
+  </ul>
+</div>
+
+<h3>Cómo leer esta guía</h3>
+<table>
+  <thead><tr><th style="width:30%">Elemento</th><th>Significa</th></tr></thead>
+  <tr><td><span class="rol pca">PC-A</span><span class="rol op">Operador</span>…</td><td><b>Quién</b> hace el paso. Los papeles se explican en la sección 1.</td></tr>
+  <tr><td><span class="donde">Linux del nodo</span></td><td><b>Dónde</b> se ejecuta: en el Linux donde corre K3s (VM, WSL2 o Linux nativo), en Windows o en una página web.</td></tr>
+  <tr><td><code>⚠</code> en un comando</td><td>Cambia algo: un equipo, el clúster o un servicio externo. Léelo antes de pulsar Enter.</td></tr>
+  <tr><td><code>--simular</code></td><td>Todos los scripts lo admiten: muestran lo que harían <b>sin cambiar nada</b>. Ejecútalo siempre primero.</td></tr>
+  <tr><td><code>&lt;algo&gt;</code></td><td>Sustitúyelo por tu valor, sin los signos <code>&lt;</code> y <code>&gt;</code>. Por ejemplo, <code>&lt;tailnet&gt;</code> → <code>tail1a2b3c</code>.</td></tr>
+  <tr><td><span class="caja ver" style="display:inline-block;margin:0;padding:0.3mm 2mm">Deberías ver</span></td><td>El resultado esperado. Si no coincide, para y mira el recuadro «Si falla» o la sección <a href="#problemas">Problemas frecuentes</a>.</td></tr>
+  <tr><td>☐</td><td>Casillas para marcar lo que ya hiciste.</td></tr>
+</table>
+
+<div class="caja peligro"><span class="t">🔒 Nunca por Git, por chat ni en capturas de pantalla</span>
+  El token de K3s (<code>node-token</code>), el kubeconfig de administrador (<code>k3s.yaml</code>), el <code>.env</code> y el
+  <code>.env.k3s</code>, los tokens de Docker Hub y cualquier clave privada (<code>*.key</code>, sobre todo <code>ca.key</code>).
+  Se pasan por un canal privado: Taildrop (fase 5), una memoria USB o una copia dentro del propio equipo. Si alguno se filtra, avisa:
+  hay que regenerarlo.
+</div>
+
+<h3>Contenido</h3>
+<ul class="indice">
+  <li><b>1</b><a href="#s1">Qué vamos a montar y quién hace qué</a></li>
+  <li><b>F0</b><a href="#f0">Cuentas y decisiones previas</a></li>
+  <li><b>F1</b><a href="#f1">Linux en cada PC</a></li>
+  <li><b>F2</b><a href="#f2">Tailscale en ese Linux</a></li>
+  <li><b>F3</b><a href="#f3">¿Sirve el equipo?</a></li>
+  <li><b>F4</b><a href="#f4">Completar la configuración del repositorio</a></li>
+  <li><b>F5</b><a href="#f5">K3s en los tres nodos</a></li>
+  <li><b>F6</b><a href="#f6">Publicar las imágenes</a></li>
+  <li><b>F7</b><a href="#f7">Namespace, Secrets y certificados</a></li>
+  <li><b>F8</b><a href="#f8">Despliegue por etapas</a></li>
+  <li><b>F9</b><a href="#f9">Prueba de humo</a></li>
+  <li><b>F10</b><a href="#f10">Pruebas de tolerancia a fallos</a></li>
+  <li><b>P</b><a href="#problemas">Problemas frecuentes</a></li>
+  <li><b>O</b><a href="#operacion">Encender, apagar y desinstalar</a></li>
+  <li><b>A</b><a href="#anexoA">Hoja de datos del clúster</a></li>
+  <li><b>B</b><a href="#anexoB">Lista de comprobación por persona</a></li>
+  <li><b>C</b><a href="#anexoC">kubectl desde Windows (opcional)</a></li>
+  <li><b>D</b><a href="#anexoD">Qué hace cada script</a></li>
+</ul>
+</section>
+
+<!-- ============================== 1. QUÉ VAMOS A MONTAR ============================== -->
+<section class="fase" id="s1">
+<h2><span class="n">1</span>Qué vamos a montar y quién hace qué</h2>
+
+<p>Tres PCs del grupo, cada uno con un Linux (máquina virtual, WSL2 o nativo), se unen en una red privada de <b>Tailscale</b> (una VPN
+que atraviesa los routers de cada casa sin abrir puertos). Encima se instala <b>K3s</b>, una distribución ligera de Kubernetes, y en
+ella se despliegan los 22 servicios de InsightfulGames. Solo se puede entrar a la aplicación desde equipos conectados a ese Tailscale.</p>
+
+<figure>
+<svg viewBox="0 0 720 336" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="fl" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#2b5c8a"/></marker>
+    <marker id="fr" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#b42318"/></marker>
+  </defs>
+  <rect x="20" y="8" width="250" height="56" rx="8" fill="#eef1f5" stroke="#98a2b3"/>
+  <text x="145" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#1d3557">Clientes del grupo</text>
+  <text x="145" y="50" text-anchor="middle" font-size="11" fill="#344054">navegador o app móvil, con Tailscale</text>
+  <rect x="470" y="8" width="230" height="56" rx="8" fill="#fdeeee" stroke="#e6a3a3"/>
+  <text x="585" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#b42318">Internet</text>
+  <text x="585" y="50" text-anchor="middle" font-size="11" fill="#7a271a">sin acceso: no resuelve ni responde</text>
+  <line x1="585" y1="66" x2="585" y2="106" stroke="#b42318" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#fr)"/>
+  <text x="594" y="94" font-size="18" fill="#b42318" font-weight="700">✕</text>
+  <line x1="120" y1="66" x2="120" y2="148" stroke="#2b5c8a" stroke-width="2.2" marker-end="url(#fl)"/>
+  <text x="130" y="84" font-size="10.5" fill="#1d3557">https://pc-a.&lt;tailnet&gt;.ts.net:30443 (web)</text>
+  <text x="130" y="99" font-size="10.5" fill="#1d3557">https://pc-a.&lt;tailnet&gt;.ts.net:30444 (móvil)</text>
+  <rect x="12" y="112" width="696" height="214" rx="14" fill="#f5f9fd" stroke="#2b5c8a" stroke-width="1.6" stroke-dasharray="7 5"/>
+  <text x="250" y="133" font-size="11.5" font-weight="700" fill="#2b5c8a">Tailnet del grupo (VPN Tailscale, IPs 100.x.y.z)</text>
+  <rect x="30" y="150" width="215" height="134" rx="9" fill="#fff" stroke="#1d4ed8" stroke-width="2"/>
+  <rect x="30" y="150" width="215" height="28" rx="9" fill="#1d4ed8"/><rect x="30" y="168" width="215" height="10" fill="#1d4ed8"/>
+  <text x="137" y="169" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">PC-A</text>
+  <text x="42" y="198" font-size="10.5" fill="#1f2933">• Plano de control de K3s (API 6443)</text>
+  <text x="42" y="216" font-size="10.5" fill="#1f2933">• Worker: Pods de la aplicación</text>
+  <text x="42" y="234" font-size="10.5" fill="#1f2933">• Entrada: WAF web y móvil</text>
+  <text x="42" y="252" font-size="10.5" fill="#1f2933">• Destino de los respaldos</text>
+  <text x="42" y="270" font-size="10.5" fill="#1f2933">• Si se apaga, nadie puede entrar</text>
+  <rect x="290" y="150" width="190" height="134" rx="9" fill="#fff" stroke="#15803d" stroke-width="2"/>
+  <rect x="290" y="150" width="190" height="28" rx="9" fill="#15803d"/><rect x="290" y="168" width="190" height="10" fill="#15803d"/>
+  <text x="385" y="169" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">PC-B</text>
+  <text x="302" y="198" font-size="10.5" fill="#1f2933">• Worker (agente K3s)</text>
+  <text x="302" y="216" font-size="10.5" fill="#1f2933">• Réplicas de gateway,</text>
+  <text x="302" y="232" font-size="10.5" fill="#1f2933">   Game Logic y Botcito</text>
+  <text x="302" y="250" font-size="10.5" fill="#1f2933">• Una copia de cada base</text>
+  <rect x="505" y="150" width="190" height="134" rx="9" fill="#fff" stroke="#7e22ce" stroke-width="2"/>
+  <rect x="505" y="150" width="190" height="28" rx="9" fill="#7e22ce"/><rect x="505" y="168" width="190" height="10" fill="#7e22ce"/>
+  <text x="600" y="169" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">PC-C</text>
+  <text x="517" y="198" font-size="10.5" fill="#1f2933">• Worker (agente K3s)</text>
+  <text x="517" y="216" font-size="10.5" fill="#1f2933">• Réplicas de gateway,</text>
+  <text x="517" y="232" font-size="10.5" fill="#1f2933">   Game Logic y Botcito</text>
+  <text x="517" y="250" font-size="10.5" fill="#1f2933">• Una copia de cada base</text>
+  <line x1="245" y1="216" x2="290" y2="216" stroke="#475467" stroke-width="2"/>
+  <line x1="480" y1="216" x2="505" y2="216" stroke="#475467" stroke-width="2"/>
+  <text x="360" y="308" text-anchor="middle" font-size="10" fill="#475467">Entre nodos, solo por Tailscale: API 6443 (hacia PC-A), kubelet 10250, red entre Pods VXLAN 8472/udp</text>
+</svg>
+<figcaption>El navegador entra por el nombre MagicDNS de PC-A. Recorrido de una petición: WAF → reverse proxy (TLS interno) → frontend o gateway → servicios.</figcaption>
+</figure>
+
+<h3>Papeles</h3>
+<table>
+  <thead><tr><th style="width:20%">Papel</th><th style="width:28%">Quién</th><th>Qué hace</th></tr></thead>
+  <tr><td><span class="rol pca">PC-A</span></td><td>El compañero con el equipo <b>más potente</b> y que más tiempo pueda tenerlo encendido</td><td>Plano de control, entrada (WAF) y respaldos. Si se apaga, la aplicación deja de ser accesible.</td></tr>
+  <tr><td><span class="rol pcb">PC-B</span> <span class="rol pcc">PC-C</span></td><td>Los otros dos</td><td>Workers. Si algún equipo es débil, que sea uno de estos, nunca PC-A.</td></tr>
+  <tr><td><span class="rol op">Operador</span></td><td>Normalmente el dueño de PC-A</td><td>Usa <code>kubectl</code>, crea los Secrets y despliega las etapas. Tiene el <code>.env</code> del proyecto.</td></tr>
+  <tr><td><span class="rol pub">Publica</span></td><td>Cualquiera con Docker, el <code>.env</code> y permiso de push en GitHub</td><td>Construye las 15 imágenes y las publica en Docker Hub.</td></tr>
+  <tr><td><span class="rol ts">Dueño de Tailscale</span></td><td>Quien crea la cuenta de Tailscale (puede ser el dueño de PC-A)</td><td>Activa las opciones de la consola y aprueba los tres nodos.</td></tr>
+</table>
+
+<h3>Mapa de fases</h3>
+<table>
+  <thead><tr><th style="width:7%">Fase</th><th style="width:33%">Qué</th><th style="width:30%">Quién</th><th>Tiempo (orientativo)</th></tr></thead>
+  <tr><td>0</td><td>Cuentas y decisiones</td><td><span class="rol ts">Dueño de Tailscale</span><span class="rol pub">Publica</span></td><td>30 min</td></tr>
+  <tr><td>1</td><td>Linux en cada PC</td><td><span class="rol todos">Cada dueño</span></td><td>1–2 h por PC (en paralelo)</td></tr>
+  <tr><td>2</td><td>Tailscale en ese Linux</td><td><span class="rol todos">Cada dueño</span></td><td>10 min</td></tr>
+  <tr><td>3</td><td>¿Sirve el equipo?</td><td><span class="rol todos">Cada dueño</span></td><td>5 min</td></tr>
+  <tr><td>4</td><td>Completar marcadores del repositorio</td><td><span class="rol op">Operador</span></td><td>10 min</td></tr>
+  <tr><td>5</td><td>K3s en los nodos</td><td><span class="rol pca">PC-A</span>, luego <span class="rol pcb">PC-B</span><span class="rol pcc">PC-C</span></td><td>30–45 min</td></tr>
+  <tr><td>6</td><td>Publicar imágenes</td><td><span class="rol pub">Publica</span></td><td>30–60 min (la construcción tarda)</td></tr>
+  <tr><td>7</td><td>Namespace, Secrets y certificados</td><td><span class="rol op">Operador</span></td><td>20–30 min</td></tr>
+  <tr><td>8</td><td>Despliegue por etapas</td><td><span class="rol op">Operador</span></td><td>1–2 h</td></tr>
+  <tr><td>9</td><td>Prueba de humo</td><td><span class="rol todos">Todos</span></td><td>30 min</td></tr>
+  <tr><td>10</td><td>Pruebas de tolerancia a fallos</td><td><span class="rol todos">Todos</span></td><td>Según PRUEBAS-3-NODOS.md</td></tr>
+</table>
+<p class="peq">Las fases 1 a 3 se hacen a la vez en los tres PCs. La fase 6 puede ir en paralelo con la 5.</p>
+</section>
+
+<section>
+<h3>¿Qué equipo necesito?</h3>
+<p>Lo que importa es la CPU y la memoria <b>asignadas al Linux</b>, no las del PC entero: Windows necesita lo suyo. La fase 3 lo comprueba
+con un script; esta tabla sirve para planear.</p>
+<table>
+  <thead><tr><th style="width:26%">Resultado de la fase 3</th><th style="width:24%">Asignado al Linux</th><th style="width:20%">PC con al menos</th><th>Qué implica</th></tr></thead>
+  <tr><td><b>SIRVE</b></td><td>4 CPU y 8 GiB</td><td>16 GB de RAM</td><td>Configuración completa (<code>k8s/etapas/</code>)</td></tr>
+  <tr><td><b>SIRVE CON EL PERFIL REDUCIDO</b></td><td>4 CPU y 6 GiB</td><td>12 GB de RAM</td><td>Todo el clúster usa <code>k8s/perfiles/reducido/</code></td></tr>
+  <tr><td><b>SOLO COMO PC-B O PC-C</b></td><td>2 CPU y 4 GiB</td><td>8 GB de RAM</td><td>Perfil reducido; se aguanta perder este nodo, no a otro</td></tr>
+  <tr><td><b>NO SIRVE</b></td><td>Menos de eso</td><td>—</td><td>No caben ni las bases de datos</td></tr>
+</table>
+<ul>
+  <li><b>Disco:</b> 40 GB para el Linux, con al menos 20 GiB libres en <code>/var</code>.</li>
+  <li><b>Procesador x86_64</b> (Intel o AMD). Un Mac con chip Apple u otro ARM no sirve: las imágenes son amd64.</li>
+  <li><b>Si un solo PC no da «SIRVE», todo el clúster usa el perfil reducido.</b> Mantiene las 3 réplicas del gateway web, Game Logic
+    y Botcito; baja MySQL y PostgreSQL a 1 principal + 1 réplica y pide menos memoria.</li>
+</ul>
+<h4>Capacidad calculada (herramienta <code>capacidad.py</code>)</h4>
+<table>
+  <thead><tr><th style="width:44%">Equipos (CPU / memoria asignada)</th><th style="width:16%">Configuración</th><th>Con 3 nodos</th><th>Con uno caído</th></tr></thead>
+  <tr><td>3 × (4 CPU, 8 GiB)</td><td>Completa</td><td>Cabe</td><td>Cabe</td></tr>
+  <tr><td>3 × (4 CPU, 6 GiB)</td><td>Completa</td><td>Cabe</td><td>Tutor y Analysis Worker quedan sin sitio</td></tr>
+  <tr><td>3 × (4 CPU, 6 GiB)</td><td>Reducida</td><td>Cabe</td><td>Cabe</td></tr>
+  <tr><td>3 × (4 CPU, 5 GiB)</td><td>Reducida</td><td>Cabe</td><td>No cabe</td></tr>
+  <tr><td>(8 CPU, 12 GiB) + (4, 6) + (2, 4)</td><td>Reducida</td><td>Cabe</td><td>Solo falla si cae el grande</td></tr>
+</table>
+<p class="peq">Configuración completa: 38 Pods, 7 CPU y 12,5 GiB pedidos. Perfil reducido: 35 Pods, 6,4 CPU y 10,5 GiB.</p>
+</section>
+
+<!-- ============================== FASE 0 ============================== -->
+<section class="fase" id="f0">
+<h2><span class="n">F0</span>Cuentas y decisiones previas</h2>
+<div class="meta"><span class="rol ts">Dueño de Tailscale</span><span class="rol pub">Publica</span><span class="donde">Navegador</span></div>
+
+<h3>0.1 Tailscale</h3>
+<ol class="pasos">
+  <li>Crear una cuenta en <b>login.tailscale.com</b> (con Google, GitHub o Microsoft). Una sola para el grupo: <b>los tres nodos quedarán a
+    nombre de este usuario</b>. Taildrop, con el que se pasa el token en la fase 5, solo envía archivos entre equipos del mismo usuario.
+    El plan gratuito personal alcanza para un grupo pequeño (revisa los límites vigentes en tailscale.com/pricing).</li>
+  <li>En la consola de administración, página <b>DNS</b>:
+    <ul>
+      <li><b>MagicDNS: Enable.</b> Da a cada equipo un nombre como <code>pc-a.tail1a2b3c.ts.net</code>.</li>
+      <li><b>HTTPS Certificates: Enable.</b> Permite pedir un certificado válido (Let's Encrypt) para ese nombre: el navegador no mostrará
+        avisos y la app móvil conectará sin instalar nada.</li>
+      <li>Anota el <b>nombre del tailnet</b> que aparece en esa página (<code>tail1a2b3c.ts.net</code>) en la <a href="#anexoA">hoja de datos</a>.</li>
+    </ul></li>
+  <li><b>Users → Invite users:</b> invita a los compañeros con sus propias cuentas. Así podrán usar la aplicación desde sus portátiles y
+    teléfonos. Los <b>nodos</b> no se unen con esas cuentas: los aprueba el dueño (fase 2).</li>
+  <li>ACL: la política predeterminada deja que todos los equipos del tailnet se vean, y basta para empezar. Si quieren restringir quién
+    llega a los puertos 30080, 30443 y 30444 de PC-A, ver <code>k8s/ACCESO.md</code>, sección 2.</li>
+</ol>
+<div class="caja info"><span class="t">Por qué un nombre y no una IP</span>
+  El certificado público se emite para <code>pc-a.&lt;tailnet&gt;.ts.net</code>. Entrando por la IP, el navegador avisa, la app móvil no
+  conecta, el WAF suma puntos de sospecha a cada petición y el tablero en vivo se cierra (código 4403). Se entra <b>siempre por el nombre</b>.
+  El nombre del tailnet queda visible en los registros públicos de certificados, pero eso no da acceso a nada.
+</div>
+
+<h3>0.2 Docker Hub</h3>
+<ol class="pasos">
+  <li>Una cuenta o una organización en <b>hub.docker.com</b>. Su nombre es el <b>espacio</b> donde se publican las imágenes
+    (<code>docker.io/&lt;espacio&gt;/insightfulgames-…</code>). Anótalo.</li>
+  <li>En la configuración de la cuenta, <b>Personal access tokens</b>, crear dos tokens:
+    <ul>
+      <li>uno de <b>lectura y escritura</b>, para publicar (fase 6). Lo usa solo quien publica;</li>
+      <li>uno de <b>solo lectura</b>, para que el clúster descargue (fase 7).</li>
+    </ul>
+    Los tokens se ven una sola vez: guárdalos en un gestor de contraseñas, nunca en el repositorio.</li>
+  <li>Decidir si los repositorios serán <b>públicos o privados</b> (decisión A5 de <code>k8s/PENDIENTES.md</code>). El plan gratuito
+    limita los repositorios privados, y hacen falta 15; si no hay plan de pago, públicos. Al publicar, Docker Hub crea cada repositorio
+    con la visibilidad predeterminada de la cuenta.</li>
+</ol>
+
+<h3>0.3 Elegir PC-A</h3>
+<p>El equipo con más memoria, que pueda estar encendido más tiempo y con la conexión más estable. Si no lo tienen claro, hagan las fases
+1 a 3 en los tres equipos y decidan con los resultados de la fase 3.</p>
+
+<ul class="check">
+  <li>Cuenta de Tailscale con MagicDNS y HTTPS Certificates activados; nombre del tailnet anotado.</li>
+  <li>Compañeros invitados al tailnet.</li>
+  <li>Docker Hub: espacio decidido, dos tokens creados y guardados, visibilidad decidida.</li>
+  <li>PC-A elegido (o se decide tras la fase 3).</li>
+</ul>
+</section>
+
+<!-- ============================== FASE 1 ============================== -->
+<section class="fase" id="f1">
+<h2><span class="n">F1</span>Linux en cada PC</h2>
+<div class="meta"><span class="rol todos">Cada dueño</span><span class="donde">Windows y luego el Linux nuevo</span></div>
+
+<p>K3s solo corre en Linux. Cada PC elige una opción; pueden ser distintas.</p>
+<table>
+  <thead><tr><th style="width:30%">Opción</th><th style="width:30%">Cuándo</th><th>Ventajas e inconvenientes</th></tr></thead>
+  <tr><td><b>A. Máquina virtual Ubuntu Server 24.04</b> (recomendada)</td><td>Windows Pro/Education (Hyper-V) o Windows Home (VirtualBox)</td><td>Aislada, memoria fija, se comporta como un servidor. Hay que instalar Ubuntu.</td></tr>
+  <tr><td><b>B. WSL2</b></td><td>Si no se puede tener una VM</td><td>Rápido de montar. Comparte la máquina virtual con Docker Desktop: si Docker se cuelga, el nodo cae.</td></tr>
+  <tr><td><b>C. Linux nativo</b></td><td>Si el PC ya tiene Linux</td><td>Lo más simple y estable.</td></tr>
+</table>
+
+<div class="caja aviso"><span class="t">⚠ Mientras el PC sea nodo, Windows no puede suspenderse</span>
+  Configuración → Sistema → Energía y batería → Pantalla y suspensión → «Suspender el dispositivo»: <b>Nunca</b> (al menos con el
+  cargador conectado). Si Windows se suspende, el nodo desaparece del clúster.
+</div>
+
+<h3>Opción A1. VM con Hyper-V (Windows Pro, Enterprise o Education)</h3>
+<ol class="pasos">
+  <li>Activar Hyper-V. En PowerShell <b>como administrador</b>, y reiniciar:
+<pre>Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V -All     <span class="w"># ⚠ reinicia Windows</span></pre></li>
+  <li>Descargar la ISO de <b>Ubuntu Server 24.04 LTS</b> desde ubuntu.com/download/server.</li>
+  <li>Administrador de Hyper-V → Nuevo → Máquina virtual:
+    <ul>
+      <li>Nombre <code>ig-pc-a</code> (o <code>ig-pc-b</code>, <code>ig-pc-c</code>); <b>Generación 2</b>.</li>
+      <li>Memoria de inicio <b>8192 MB</b> (6144 MB para el perfil reducido, 4096 MB si solo será PC-B o PC-C) y <b>desmarcar «Usar memoria dinámica»</b>: Kubernetes calcula con la memoria fija.</li>
+      <li>Red: <b>Default Switch</b>. Disco: 40 GB. Instalar desde la ISO descargada.</li>
+    </ul></li>
+  <li>Antes de arrancarla, en Configuración de la VM:
+    <ul>
+      <li>Seguridad → Plantilla: <b>Microsoft UEFI Certificate Authority</b> (si no, Ubuntu no arranca).</li>
+      <li>Procesador: <b>4</b> procesadores virtuales (2 si solo será PC-B o PC-C).</li>
+    </ul></li>
+  <li>Arrancar e instalar Ubuntu (ver «Instalar Ubuntu Server» abajo).</li>
+</ol>
+
+<h3>Opción A2. VM con VirtualBox (Windows Home)</h3>
+<ol class="pasos">
+  <li>Instalar VirtualBox 7 desde virtualbox.org.</li>
+  <li>Máquina → Nueva: nombre <code>ig-pc-a</code>, imagen ISO de Ubuntu Server, marcar <b>«Skip Unattended Installation»</b>.
+    Memoria <b>8192 MB</b> y <b>4 CPU</b> (o los valores reducidos de arriba). Disco de 40 GB.</li>
+  <li>Red: <b>NAT</b>, la que viene por defecto. Sirve: Tailscale atraviesa NAT.</li>
+  <li>Arrancar e instalar Ubuntu.</li>
+</ol>
+<p class="peq">Si Windows tiene WSL o Hyper-V activados, VirtualBox funciona pero más lento (icono de tortuga en la barra de estado). Si va
+muy lento, usa la opción B.</p>
+
+<h4>Instalar Ubuntu Server (A1 y A2)</h4>
+<ul>
+  <li>Idioma y teclado (Spanish / Latin American si corresponde). Tipo: <b>Ubuntu Server</b>.</li>
+  <li>Red: la que detecta (DHCP). Proxy: vacío. Disco: usar el disco entero.</li>
+  <li>Tu nombre, nombre del servidor (<code>pc-a</code>), usuario y contraseña. Recuerda la contraseña: la pide <code>sudo</code>.</li>
+  <li>Marcar <b>Install OpenSSH server</b> (útil para conectarte desde Windows). No hace falta ningún «snap» adicional.</li>
+  <li>Al terminar, <b>Reboot Now</b>. Si pide quitar el medio de instalación, pulsa Enter.</li>
+</ul>
+</section>
+
+<section>
+<h3>Opción B. WSL2</h3>
+<ol class="pasos">
+  <li>En PowerShell <b>como administrador</b>; reiniciar si lo pide y, al abrir Ubuntu, crear usuario y contraseña:
+<pre>wsl --install -d Ubuntu-24.04                                        <span class="w"># ⚠</span></pre></li>
+  <li>Dentro de Ubuntu, activar systemd (K3s se instala como servicio):
+<pre>printf '[boot]\nsystemd=true\n' | sudo tee /etc/wsl.conf             <span class="w"># ⚠</span></pre></li>
+  <li>En Windows, crear con el Bloc de notas el archivo <code>%UserProfile%\.wslconfig</code> (por ejemplo <code>C:\Users\ana\.wslconfig</code>):
+<pre>[wsl2]
+memory=8GB          <span class="c"># 6GB con el perfil reducido; 4GB si solo será PC-B o PC-C</span>
+processors=4        <span class="c"># 2 si solo será PC-B o PC-C</span>
+vmIdleTimeout=-1    <span class="c"># que Windows no apague WSL por inactividad</span></pre></li>
+  <li>Aplicar: en PowerShell <code>wsl --shutdown</code>, y volver a abrir Ubuntu.</li>
+  <li>Comprobar:
+<pre>ps -p 1 -o comm=        <span class="c"># debe decir: systemd</span>
+nproc; free -g          <span class="c"># CPU y memoria que ve el Linux</span></pre></li>
+</ol>
+<div class="caja aviso"><span class="t">⚠ Con WSL2</span>
+  <ul>
+    <li>Deja una ventana de Ubuntu abierta (minimizada) mientras el PC sea nodo, y ábrela cada vez que enciendas Windows: K3s arranca con WSL.</li>
+    <li>Docker Desktop usa la misma máquina virtual. Si se cuelga, el nodo cae con él; mejor cerrarlo mientras el PC sea nodo.</li>
+    <li>El cortafuegos de Windows también interviene; si dos nodos no se ven, revisa también ese lado.</li>
+  </ul>
+</div>
+
+<h3>Opción C. Linux nativo</h3>
+<p>Ubuntu 22.04/24.04 o Debian 12 sirven. En un portátil, desactiva la suspensión al cerrar la tapa mientras sea nodo.</p>
+
+<h3>1.1 Paquetes y repositorio (todas las opciones)</h3>
+<div class="meta"><span class="rol todos">Cada dueño</span><span class="donde">Linux del nodo</span></div>
+<pre>sudo apt update &amp;&amp; sudo apt install -y curl ufw git python3 python3-yaml python3-cryptography   <span class="w"># ⚠</span>
+git clone https://github.com/DanielBlaDi/InsightfulGames.git
+cd InsightfulGames
+git switch daniel/k8s-3-pcs</pre>
+<p>Si el repositorio es privado, Git pedirá tu usuario de GitHub y, como contraseña, un <b>token personal</b> de GitHub (no tu contraseña).
+Todos los comandos de las fases siguientes se ejecutan <b>desde la carpeta <code>InsightfulGames</code></b>.</p>
+<div class="caja ver"><span class="t">Deberías ver</span>
+  <code>git branch --show-current</code> → <code>daniel/k8s-3-pcs</code>, y la carpeta <code>k8s/herramientas/</code> con los scripts.
+</div>
+
+<ul class="check">
+  <li>Linux instalado con la CPU y la memoria de la tabla.</li>
+  <li>Windows configurado para no suspenderse.</li>
+  <li>Paquetes instalados y repositorio clonado en la rama <code>daniel/k8s-3-pcs</code>.</li>
+</ul>
+</section>
+
+<!-- ============================== FASE 2 ============================== -->
+<section class="fase" id="f2">
+<h2><span class="n">F2</span>Tailscale en ese Linux</h2>
+<div class="meta"><span class="rol todos">Cada dueño</span><span class="rol ts">Dueño de Tailscale</span><span class="donde">Linux del nodo</span></div>
+
+<div class="caja info"><span class="t">El nodo es el Linux, no Windows</span>
+  Tailscale se instala <b>dentro</b> de la VM o de WSL. Si Windows también tiene Tailscale, son dos equipos distintos del tailnet; el que
+  cuenta es el Linux.
+</div>
+
+<ol class="pasos">
+  <li>Instalar y conectar, usando <b>tu</b> nombre de nodo:
+<pre>curl -fsSL https://tailscale.com/install.sh | sh                     <span class="w"># ⚠</span>
+sudo tailscale up --hostname pc-a                                    <span class="w"># ⚠ pc-b o pc-c en los otros</span></pre></li>
+  <li>El comando imprime un enlace <code>https://login.tailscale.com/a/…</code> y espera. <b>Ese enlace lo abre el dueño de Tailscale</b>
+    (si no eres tú, mándaselo por privado) y aprueba el equipo con la cuenta del grupo. Al aprobarlo, el comando termina.</li>
+  <li>Anotar la IP de Tailscale del nodo en la <a href="#anexoA">hoja de datos</a>:
+<pre>tailscale ip -4                       <span class="c"># 100.x.y.z</span></pre></li>
+  <li><b>Solo en PC-A</b>, anotar el nombre MagicDNS completo:
+<pre>tailscale status --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["Self"]["DNSName"])'
+<span class="c"># pc-a.tail1a2b3c.ts.net.   (se anota sin el punto final)</span></pre></li>
+  <li>El dueño de Tailscale, en la consola: <b>Machines → cada uno de los tres nodos → ⋯ → Disable key expiry</b>. Si no, a los 180
+    días el nodo sale del tailnet y del clúster.</li>
+  <li>Cuando los tres estén unidos, comprobar que se ven entre sí:
+<pre>tailscale status                      <span class="c"># aparecen pc-a, pc-b y pc-c</span>
+tailscale ping pc-b                   <span class="c"># desde pc-a; "pong from pc-b ..."</span></pre></li>
+</ol>
+
+<div class="caja falla"><span class="t">Si falla</span>
+  <ul>
+    <li><b>El nombre salió como <code>pc-a-1</code></b>: ya existía un equipo con ese nombre. En la consola, borra el viejo o usa
+      <b>⋯ → Edit machine name</b> y deja exactamente <code>pc-a</code>. El nombre importa: va en el certificado y en la configuración.</li>
+    <li><b>Un nodo quedó a nombre de otro usuario</b>: <code>sudo tailscale logout</code> y repite el paso 1 aprobando con la cuenta del grupo.</li>
+    <li><b><code>tailscale up</code> no termina</b>: nadie ha abierto el enlace, o se abrió con otra cuenta.</li>
+  </ul>
+</div>
+
+<ul class="check">
+  <li>Los tres nodos aparecen en la consola como <code>pc-a</code>, <code>pc-b</code> y <code>pc-c</code>, del mismo usuario.</li>
+  <li>Caducidad de clave desactivada en los tres.</li>
+  <li>Las tres IP y el nombre de PC-A anotados.</li>
+</ul>
+</section>
+
+<!-- ============================== FASE 3 ============================== -->
+<section class="fase" id="f3">
+<h2><span class="n">F3</span>¿Sirve el equipo?</h2>
+<div class="meta"><span class="rol todos">Cada dueño</span><span class="donde">Linux del nodo</span></div>
+
+<p>Un script que <b>solo lee</b>: revisa sistema, memoria, módulos del kernel, Tailscale, hora, disco y puertos, y da un veredicto.</p>
+<pre>bash k8s/herramientas/comprobar_nodo.sh</pre>
+<p>Cada línea empieza por <code>OK</code>, <code>AVISO</code> (conviene corregirlo) o <code>FALLA</code> (impide seguir). Al final:</p>
+<table>
+  <thead><tr><th style="width:42%">Veredicto</th><th>Qué hacer</th></tr></thead>
+  <tr><td><code>VEREDICTO: SIRVE</code></td><td>Configuración completa. Sigue.</td></tr>
+  <tr><td><code>VEREDICTO: SIRVE CON EL PERFIL REDUCIDO</code></td><td>Sigue; el clúster usará el perfil reducido.</td></tr>
+  <tr><td><code>VEREDICTO: SOLO COMO PC-B O PC-C (perfil reducido)</code></td><td>Este equipo no puede ser PC-A.</td></tr>
+  <tr><td><code>VEREDICTO: NO SIRVE TODAVÍA (…)</code></td><td>Corregir cada <code>FALLA</code> con la tabla de abajo y repetir.</td></tr>
+</table>
+
+<h3>Cómo corregir cada FALLA o AVISO</h3>
+<table>
+  <thead><tr><th style="width:42%">Mensaje (resumido)</th><th>Solución</th></tr></thead>
+  <tr><td>systemd no es el PID 1</td><td>WSL: paso 2 de la opción B (<code>/etc/wsl.conf</code>) y <code>wsl --shutdown</code> en Windows.</td></tr>
+  <tr><td>arquitectura … las imágenes se construyen para amd64</td><td>Este equipo no sirve como nodo (ARM).</td></tr>
+  <tr><td>menos de 2 CPU o de ~4 GiB</td><td>Asigna más memoria o CPU a la VM o en <code>.wslconfig</code>, o usa otro PC.</td></tr>
+  <tr><td>falta el módulo vxlan / br_netfilter / overlay</td><td>Prueba <code>sudo modprobe vxlan br_netfilter overlay</code> y repite. En WSL, actualiza el kernel con <code>wsl --update</code> (Windows). Si sigue faltando, usa una VM.</td></tr>
+  <tr><td>tailscale no está instalado / no tiene IP</td><td>Fase 2, dentro de este Linux.</td></tr>
+  <tr><td>no existe la interfaz tailscale0</td><td>Tailscale corre en modo userspace. Reinstálalo con el script oficial y <code>sudo systemctl restart tailscaled</code>.</td></tr>
+  <tr><td>no se pudo leer el nombre MagicDNS</td><td>Activa MagicDNS en la consola (fase 0).</td></tr>
+  <tr><td>la hora no figura como sincronizada</td><td><code>sudo timedatectl set-ntp true</code>. En WSL, la hora viene de Windows: revisa la de Windows.</td></tr>
+  <tr><td>solo N GiB libres en /var</td><td>Amplía el disco de la VM o libera espacio.</td></tr>
+  <tr><td>puerto en uso</td><td>K3s ya instalado u otro programa (otro Kubernetes, Docker publicando ese puerto). Ciérralo.</td></tr>
+</table>
+
+<div class="caja aviso"><span class="t">⚠ Decisión del grupo: ¿completa o reducida?</span>
+  Compartan los tres veredictos. <b>Si alguno no es «SIRVE», todo el clúster usa el perfil reducido</b>, en todas las etapas, sin
+  mezclar. Anoten la decisión en la <a href="#anexoA">hoja de datos</a>: cambia las rutas de las fases 7 y 8.
+</div>
+
+<ul class="check">
+  <li>Los tres equipos sin ninguna <code>FALLA</code>.</li>
+  <li>Decidido: configuración completa o perfil reducido. PC-A confirmado.</li>
+</ul>
+</section>
+
+<!-- ============================== FASE 4 ============================== -->
+<section class="fase" id="f4">
+<h2><span class="n">F4</span>Completar la configuración del repositorio</h2>
+<div class="meta"><span class="rol op">Operador</span><span class="donde">Linux de PC-A (o cualquier equipo con el repositorio y Python con PyYAML)</span></div>
+
+<p>Los manifiestos tienen marcadores <code>&lt;PENDIENTE_…&gt;</code> que hay que sustituir por los datos reales. Un script lo hace de
+una vez, valida cada dato (IP dentro de 100.64.0.0/10 y distintas, nombre terminado en <code>.ts.net</code>…) y después ejecuta el
+validador. Lo hace <b>una sola persona</b>, que luego lo sube a la rama.</p>
+
+<ol class="pasos">
+  <li>Ver lo que cambiaría, sin escribir nada:
+<pre>python3 k8s/herramientas/completar_marcadores.py --simular \
+  --ip-pc-a 100.x.x.x --ip-pc-b 100.y.y.y --ip-pc-c 100.z.z.z \
+  --nombre-pc-a pc-a.&lt;tailnet&gt;.ts.net</pre></li>
+  <li>Si el diff es correcto, aplicarlo (el mismo comando sin <code>--simular</code>):
+<pre>python3 k8s/herramientas/completar_marcadores.py \
+  --ip-pc-a 100.x.x.x --ip-pc-b 100.y.y.y --ip-pc-c 100.z.z.z \
+  --nombre-pc-a pc-a.&lt;tailnet&gt;.ts.net                              <span class="w"># ⚠ escribe en k8s/</span></pre></li>
+  <li>Subirlo para que los demás lo tengan:
+<pre>git add k8s
+git commit -m "k8s: IP de Tailscale y nombre de PC-A"
+git push                                                             <span class="w"># ⚠</span></pre></li>
+  <li>Los demás, en su Linux: <code>git pull</code>.</li>
+</ol>
+
+<div class="caja ver"><span class="t">Deberías ver</span>
+  Al final, <code>NO DESPLEGABLE</code> por los marcadores de Docker Hub y del commit de las imágenes. <b>Es lo esperado</b>: se completan
+  en la fase 6. También aparecen los marcadores de <b>respaldos</b> (horarios y retención): no impiden desplegar.
+</div>
+<div class="caja falla"><span class="t">Si falla</span>
+  <ul>
+    <li><b>«IP fuera de 100.64.0.0/10»</b>: pusiste la IP de la red de casa (192.168…, 10.0…). Usa la de <code>tailscale ip -4</code>.</li>
+    <li><b><code>ModuleNotFoundError: yaml</code></b>: falta <code>python3-yaml</code> (fase 1.1).</li>
+    <li><b><code>git push</code> rechazado</b>: alguien subió antes. <code>git pull --rebase</code> y repite el push.</li>
+  </ul>
+</div>
+</section>
+
+<!-- ============================== FASE 5 ============================== -->
+<section class="fase" id="f5">
+<h2><span class="n">F5</span>K3s en los tres nodos</h2>
+
+<p><code>instalar_nodo.sh</code> hace en cada equipo: escribe <code>/etc/rancher/k3s/config.yaml</code> a partir de la plantilla de
+<code>k8s/nodos/</code> y comprueba que la IP coincide con la de Tailscale; configura el cortafuegos <code>ufw</code> (solo deja entrar
+por Tailscale); en PC-A ajusta Tailscale para que el WAF vea la IP real de cada cliente; e instala K3s v1.35.5+k3s1. Pide confirmación
+(<code>[s/N]</code>) antes de cambiar nada.</p>
+
+<h3>5.1 PC-A primero</h3>
+<div class="meta"><span class="rol pca">PC-A</span><span class="donde">Linux de PC-A</span></div>
+<pre>git pull                                                             <span class="c"># con los datos de la fase 4</span>
+sudo bash k8s/herramientas/instalar_nodo.sh pc-a --simular
+sudo bash k8s/herramientas/instalar_nodo.sh pc-a                     <span class="w"># ⚠ config, ufw, Tailscale y K3s</span>
+sudo k3s kubectl get nodes -o wide</pre>
+<div class="caja ver"><span class="t">Deberías ver</span>
+  <code>pc-a   Ready   control-plane …</code> con <b>INTERNAL-IP 100.x.y.z</b> (la de Tailscale). El script termina indicando dónde están el
+  token y el kubeconfig, sin mostrarlos.
+</div>
+<div class="caja aviso"><span class="t">⚠ Cortafuegos y SSH</span>
+  Si estás conectado por SSH desde fuera de Tailscale, el script se niega a activar <code>ufw</code>, porque te cortaría la conexión.
+  Conéctate por la IP de Tailscale o desde la consola de la VM. <code>--sin-ufw</code> omite el cortafuegos si el equipo ya tiene otro.
+</div>
+
+<h3>5.2 kubectl sin sudo en PC-A</h3>
+<div class="meta"><span class="rol op">Operador</span><span class="donde">Linux de PC-A</span></div>
+<p>Una vez. El <code>kubectl</code> de K3s solo lee <code>~/.kube/config</code> si la variable <code>KUBECONFIG</code> lo indica. El contexto se llama <code>default</code>.</p>
+<pre>mkdir -p ~/.kube
+sudo install -m 600 -o "$USER" /etc/rancher/k3s/k3s.yaml ~/.kube/config
+echo 'export KUBECONFIG=$HOME/.kube/config' &gt;&gt; ~/.bashrc
+export KUBECONFIG=$HOME/.kube/config
+kubectl get nodes                     <span class="c"># pc-a Ready, ahora sin sudo</span></pre>
+<p class="peq">Ese archivo da control total del clúster: no lo copies a otros equipos salvo como indica el <a href="#anexoC">anexo C</a>.</p>
+
+<h3>5.3 Pasar el token a PC-B y PC-C</h3>
+<div class="meta"><span class="rol pca">PC-A</span><span class="rol pcb">PC-B</span><span class="rol pcc">PC-C</span><span class="donde">Linux de cada nodo</span></div>
+<p>Con <b>Taildrop</b>, el envío de archivos de Tailscale (por eso los tres nodos deben ser del mismo usuario). Nunca por el repositorio ni por un chat.</p>
+<pre><span class="c"># en PC-A: el archivo es de root, así que lo envía sudo, sin copias intermedias</span>
+sudo tailscale file cp /var/lib/rancher/k3s/server/node-token pc-b:
+sudo tailscale file cp /var/lib/rancher/k3s/server/node-token pc-c:
+
+<span class="c"># en PC-B y en PC-C: lo recibe en tu carpeta personal, como archivo de root</span>
+sudo tailscale file get ~/
+sudo chmod 600 ~/node-token</pre>
+<div class="caja falla"><span class="t">Si falla</span>
+  Si <code>tailscale file cp</code> dice que el destino no está disponible: los nodos no son del mismo usuario (fase 2), o el envío de
+  archivos está desactivado en la consola (Settings → <b>Send Files</b>). Alternativa: una memoria USB, borrando el archivo después.
+</div>
+</section>
+
+<section>
+<h3>5.4 PC-B y PC-C</h3>
+<div class="meta"><span class="rol pcb">PC-B</span><span class="rol pcc">PC-C</span><span class="donde">Linux de cada worker</span></div>
+<pre>git pull
+sudo bash k8s/herramientas/instalar_nodo.sh pc-b --token-file ~/node-token --simular
+sudo bash k8s/herramientas/instalar_nodo.sh pc-b --token-file ~/node-token      <span class="w"># ⚠</span>
+sudo rm -f ~/node-token                                              <span class="c"># ya está copiado en /etc/rancher/k3s/token</span></pre>
+<p>En PC-C, lo mismo con <code>pc-c</code>. Antes de instalar, el script comprueba que llega al API de PC-A; si no llega, se detiene.</p>
+<div class="caja ver"><span class="t">Deberías ver</span>
+  <code>k3s-agent activo. Comprueba en PC-A: sudo k3s kubectl get nodes</code>
+</div>
+
+<h3>5.5 Comprobar el clúster</h3>
+<div class="meta"><span class="rol op">Operador</span><span class="donde">Linux de PC-A</span></div>
+<pre>kubectl get nodes -o wide
+kubectl get nodes -o json &gt; /tmp/nodos.json
+python3 k8s/herramientas/capacidad.py --nodos-json /tmp/nodos.json
+<span class="c"># con el perfil reducido:</span>
+python3 k8s/herramientas/capacidad.py --nodos-json /tmp/nodos.json --carpeta perfiles/reducido/etapas/5-borde</pre>
+<div class="caja ver"><span class="t">Deberías ver</span>
+  Tres nodos <code>Ready</code>, cada uno con su IP 100.x. <code>capacidad.py</code> termina en <b>«cabe en todos los escenarios»</b>. Si
+  dice que algo no cabe con un nodo caído, coméntalo con el grupo: con la configuración completa, pasar al perfil reducido.
+</div>
+<div class="caja falla"><span class="t">Si falla</span>
+  <ul>
+    <li><b>El worker no aparece o queda <code>NotReady</code></b>: en ese worker, <code>journalctl -u k3s-agent -n 50</code>. Lo más
+      común: token mal copiado, o PC-A no accesible por 6443 (<code>sudo ufw status</code> en PC-A debe permitir 6443 en tailscale0).</li>
+    <li><b>INTERNAL-IP no es 100.x</b>: la plantilla no tenía la IP de Tailscale; revisa la fase 4 y reinstala ese nodo.</li>
+  </ul>
+</div>
+
+<ul class="check">
+  <li>Los tres nodos <code>Ready</code> con IP de Tailscale.</li>
+  <li><code>kubectl</code> funciona sin <code>sudo</code> en PC-A.</li>
+  <li>Token borrado de las carpetas personales de PC-B y PC-C.</li>
+  <li><code>capacidad.py</code> dice que cabe.</li>
+</ul>
+</section>
+
+<!-- ============================== FASE 6 ============================== -->
+<section class="fase" id="f6">
+<h2><span class="n">F6</span>Publicar las imágenes</h2>
+<div class="meta"><span class="rol pub">Publica</span><span class="donde">Un equipo con Docker (Windows con Docker Desktop y Git Bash, o Linux)</span></div>
+
+<p>K3s no ve las imágenes del Docker local: las descarga de Docker Hub. <code>publicar_imagenes.sh</code> construye las 15 imágenes
+propias, las etiqueta con el commit actual (12 caracteres) y las publica. <b>Por defecto solo simula</b>; publicar exige
+<code>--publicar</code>.</p>
+
+<ol class="pasos">
+  <li>Preparar el equipo: la rama al día y <b>sin cambios sin commit</b> (la etiqueta debe decir la verdad), y el <code>.env</code> del
+    proyecto en la raíz del repositorio.
+<pre>git switch daniel/k8s-3-pcs &amp;&amp; git pull
+git status                            <span class="c"># "nothing to commit, working tree clean"</span></pre></li>
+  <li>Simular:
+<pre>bash k8s/herramientas/publicar_imagenes.sh --espacio &lt;espacio&gt;</pre></li>
+  <li>Publicar. Pide el token de <b>lectura y escritura</b> de Docker Hub sin mostrarlo, y al final cierra la sesión:
+<pre>bash k8s/herramientas/publicar_imagenes.sh --espacio &lt;espacio&gt; --usuario &lt;cuenta&gt; --publicar   <span class="w"># ⚠ publica</span></pre></li>
+  <li>Al terminar imprime <code>Publicadas las 15 imágenes con la etiqueta &lt;etiqueta&gt;</code>. Anótala en la <a href="#anexoA">hoja de datos</a>.</li>
+  <li>Completar los dos últimos marcadores y subirlos:
+<pre>python3 k8s/herramientas/completar_marcadores.py --dockerhub &lt;espacio&gt; --commit &lt;etiqueta&gt;
+git add k8s
+git commit -m "k8s: imágenes &lt;etiqueta&gt;"
+git push                                                             <span class="w"># ⚠</span></pre>
+    En Git Bash de Windows, usa <code>python</code> en lugar de <code>python3</code>.</li>
+</ol>
+<div class="caja ver"><span class="t">Deberías ver</span>
+  En hub.docker.com, 15 repositorios <code>insightfulgames-…</code> con la etiqueta. El último comando termina en <b><code>DESPLEGABLE</code></b>.
+</div>
+<div class="caja info"><span class="t">Notas</span>
+  <ul>
+    <li>La primera construcción puede tardar más de 20 minutos y usa mucha memoria; cierra otros programas.</li>
+    <li>Las imágenes no incluyen <code>k8s/</code>: los commits de marcadores no cambian lo construido.</li>
+    <li>Si cambia el código de la aplicación, se vuelve a publicar con el commit nuevo y se repite el paso 5 (<code>k8s/IMAGENES.md</code>, sección 6).</li>
+  </ul>
+</div>
+<div class="caja falla"><span class="t">Si falla</span>
+  <ul>
+    <li><b>«hay cambios sin commit»</b>: haz commit o descarta los cambios, y repite.</li>
+    <li><b>Docker Desktop se queda colgado</b> construyendo: reinícialo y vuelve a lanzar el script (las capas ya construidas se reutilizan).</li>
+    <li><b><code>denied: requested access to the resource is denied</code></b>: el espacio no es tuyo o el token no tiene permiso de escritura.</li>
+  </ul>
+</div>
+</section>
+
+<!-- ============================== FASE 7 ============================== -->
+<section class="fase" id="f7">
+<h2><span class="n">F7</span>Namespace, Secrets y certificados</h2>
+<div class="meta"><span class="rol op">Operador</span><span class="donde">Linux de PC-A</span></div>
+
+<div class="caja info"><span class="t">Ruta de las etapas</span>
+  En esta fase y en la siguiente, <code>R</code> es <code>k8s/etapas</code> con la configuración completa, o
+  <code>k8s/perfiles/reducido/etapas</code> con el perfil reducido. Defínela una vez por terminal:
+<pre>git pull                              <span class="c"># con las imágenes de la fase 6</span>
+R=k8s/etapas                          <span class="c"># o: R=k8s/perfiles/reducido/etapas</span>
+NS=insightfulgames
+python3 k8s/validar_k8s.py --desplegable          <span class="c"># debe terminar en DESPLEGABLE</span></pre>
+</div>
+
+<h3>7.1 El .env en PC-A</h3>
+<p>El <code>.env</code> del proyecto (el mismo de Docker Compose) debe estar en la raíz del repositorio de PC-A, por un canal privado:</p>
+<ul>
+  <li><b>WSL:</b> <code>cp /mnt/c/&lt;ruta-del-repo-en-Windows&gt;/.env ~/InsightfulGames/.env</code></li>
+  <li><b>VM:</b> Taildrop desde un equipo del mismo usuario, o <code>scp</code> por la IP de Tailscale desde Windows.</li>
+</ul>
+<pre>chmod 600 .env</pre>
+
+<h3>7.2 Etapa 0: namespace y red por defecto</h3>
+<pre>kubectl apply -k $R/0-base                                           <span class="w"># ⚠</span></pre>
+<div class="caja ver"><span class="t">Deberías ver</span>
+  <code>namespace/insightfulgames created</code>, un ConfigMap y las NetworkPolicy de «todo denegado salvo DNS».
+</div>
+
+<h3>7.3 Credenciales de replicación (.env.k3s)</h3>
+<p>Cuatro variables que no están en el <code>.env</code>, porque Compose no replica las bases. Los nombres de usuario los eliges tú
+(solo letras, números y guion bajo); las contraseñas se generan sin mostrarse:</p>
+<pre>( umask 077
+  printf 'MYSQL_REPLICATION_USER=%s\nPOSTGRES_REPLICATION_USER=%s\n' 'replicador' 'replicador'
+  for v in MYSQL POSTGRES; do printf '%s_REPLICATION_PASSWORD=%s\n' $v "$(openssl rand -hex 24)"; done ) &gt; .env.k3s</pre>
+
+<h3>7.4 Secrets de la aplicación</h3>
+<pre>python3 k8s/herramientas/crear_secrets.py --env .env --env .env.k3s                       <span class="c"># comprueba, no cambia nada</span>
+python3 k8s/herramientas/crear_secrets.py --env .env --env .env.k3s --aplicar --contexto default   <span class="w"># ⚠</span></pre>
+<p>El primero dice qué Secrets crearía y qué falta, sin mostrar valores. El segundo los crea; si un Secret ya existe, falla y no lo toca.</p>
+
+<h3>7.5 Secret de Docker Hub</h3>
+<p>Obligatorio si los repositorios son privados. Con repositorios públicos también conviene: Docker Hub limita mucho las descargas
+anónimas. Usa el token de <b>solo lectura</b>:</p>
+<pre>read -rsp 'Token de solo lectura: ' TOKEN; echo
+kubectl -n $NS create secret docker-registry dockerhub \
+  --docker-username='&lt;cuenta&gt;' --docker-password="$TOKEN"          <span class="w"># ⚠</span>
+unset TOKEN</pre>
+</section>
+
+<section>
+<h3>7.6 TLS interno (WAF → reverse proxy)</h3>
+<p>Si en PC-A no existe la carpeta <code>certs/internal/</code>, se crea con el script del proyecto (una CA interna y los certificados de
+los dos proxies; no se instala en ningún navegador):</p>
+<pre>python3 backend/reverse-proxy/secure-channel/generar_certs_internos.py
+kubectl -n $NS create secret tls reverse-proxy-web-tls \
+  --cert=certs/internal/reverse-proxy-web/tls.crt --key=certs/internal/reverse-proxy-web/tls.key        <span class="w"># ⚠</span>
+kubectl -n $NS create secret tls reverse-proxy-mobile-tls \
+  --cert=certs/internal/reverse-proxy-mobile/tls.crt --key=certs/internal/reverse-proxy-mobile/tls.key  <span class="w"># ⚠</span>
+kubectl -n $NS create configmap ca-interna --from-file=ca.crt=certs/internal/ca/ca.crt               <span class="w"># ⚠</span></pre>
+<div class="caja peligro"><span class="t">🔒 ca.key nunca va al clúster</span>
+  Solo se sube <code>ca.crt</code> (el certificado público de la CA). La clave <code>certs/internal/ca/ca.key</code> se queda en PC-A.
+</div>
+
+<h3>7.7 Certificado público (Tailscale)</h3>
+<p>Pide a Tailscale el certificado de <code>pc-a.&lt;tailnet&gt;.ts.net</code>, lo guarda en el Secret <code>waf-tls</code> y borra los
+archivos temporales. Dura 90 días; el temporizador mensual lo renueva y recarga los WAF solo si cambió.</p>
+<pre>sudo bash k8s/herramientas/certificado_tailscale.sh --simular
+sudo bash k8s/herramientas/certificado_tailscale.sh                         <span class="w"># ⚠ Secret waf-tls</span>
+sudo bash k8s/herramientas/certificado_tailscale.sh --instalar-renovacion   <span class="w"># ⚠ temporizador mensual</span></pre>
+<div class="caja falla"><span class="t">Si falla</span>
+  <ul>
+    <li><b>El nombre no coincide con el del ConfigMap</b>: el nombre real de PC-A no es el que se puso en la fase 4. Corrige con
+      <code>completar_marcadores.py</code> o el nombre en la consola de Tailscale.</li>
+    <li><b><code>tailscale cert</code> rechaza la petición</b>: HTTPS Certificates no está activado (fase 0).</li>
+  </ul>
+</div>
+
+<h3>7.8 Comprobar y guardar copia</h3>
+<pre>kubectl -n $NS get secrets,configmaps         <span class="c"># solo nombres, nunca valores</span></pre>
+<p>Guarda una copia del <code>.env</code> y del <code>.env.k3s</code> <b>fuera de los nodos</b> (por ejemplo, en el gestor de contraseñas
+del grupo). Si se pierden, no se pueden recuperar las contraseñas de las bases.</p>
+
+<ul class="check">
+  <li><code>validar_k8s.py --desplegable</code> dice DESPLEGABLE.</li>
+  <li>Namespace creado; Secrets de la aplicación, <code>dockerhub</code>, TLS internos, <code>ca-interna</code> y <code>waf-tls</code> presentes.</li>
+  <li>Renovación del certificado instalada.</li>
+  <li>Copia de <code>.env</code> y <code>.env.k3s</code> fuera de los nodos.</li>
+</ul>
+</section>
+
+<!-- ============================== FASE 8 ============================== -->
+<section class="fase" id="f8">
+<h2><span class="n">F8</span>Despliegue por etapas</h2>
+<div class="meta"><span class="rol op">Operador</span><span class="donde">Linux de PC-A</span></div>
+
+<p>Las etapas se aplican <b>de una en una</b> y son acumulativas: cada una añade componentes sin quitar los anteriores. No pases a la
+siguiente hasta cumplir sus criterios. Usa siempre la misma <code>R</code> de la fase 7.</p>
+
+<h3>El ciclo, igual en cada etapa</h3>
+<pre>E=1-datos                             <span class="c"># luego 2-dominio, 3-hubs-workers, 4-gateways-frontend, 5-borde</span>
+kubectl apply -k $R/$E --dry-run=server                              <span class="c"># valida en el servidor, no cambia nada</span>
+kubectl apply -k $R/$E                                               <span class="w"># ⚠</span>
+for r in $(kubectl -n $NS get deploy,sts -o name); do
+  kubectl -n $NS rollout status $r --timeout=10m
+done
+kubectl -n $NS get pods -o wide
+kubectl -n $NS get events --field-selector type=Warning --sort-by=.lastTimestamp | tail -20</pre>
+
+<table>
+  <thead><tr><th style="width:16%">Etapa</th><th style="width:30%">Añade</th><th style="width:13%">Pods: completa / reducida</th><th>Para pasar a la siguiente, además de lo general</th></tr></thead>
+  <tr><td><code>1-datos</code></td><td>RabbitMQ y las cuatro bases con sus réplicas</td><td>13 / 11</td><td>Una copia de cada base por nodo (columna NODE distinta). Detalle de replicación de cada base: <code>k8s/DATOS.md</code>.</td></tr>
+  <tr><td><code>2-dominio</code></td><td>Auth, Profile, Botcito ×2, Game Logic, Tutor</td><td>25 / 22</td><td>Todos Ready. Pruebas de conectividad (opcional, desde Windows: <a href="#anexoC">anexo C</a>).</td></tr>
+  <tr><td><code>3-hubs-workers</code></td><td>Single Player, Multiplayer, Timeout Worker, Analysis Worker</td><td>29 / 26</td><td>Todas las colas de RabbitMQ con consumidor (comando abajo).</td></tr>
+  <tr><td><code>4-gateways-frontend</code></td><td>Los dos gateways y el frontend</td><td>34 / 31</td><td>El gateway responde por <code>port-forward</code> (comando abajo).</td></tr>
+  <tr><td><code>5-borde</code></td><td>Reverse proxies y WAF: <b>abre el acceso por Tailscale</b></td><td>38 / 35</td><td>Prueba de humo (fase 9).</td></tr>
+</table>
+<div class="caja ver"><span class="t">Criterio general para pasar de etapa</span>
+  Todos los Pods <code>Running</code> y <code>READY</code> completos (p. ej. <code>1/1</code>), <code>RESTARTS</code> sin aumentar durante
+  10 minutos y sin eventos <code>Unhealthy</code> nuevos.
+</div>
+
+<h4>Comprobaciones concretas</h4>
+<pre><span class="c"># etapa 1: reparto de las bases (una copia por nodo)</span>
+kubectl -n $NS get pods -o wide -l 'app.kubernetes.io/name in (mongo,mongo-analysis,mysql,postgres-profile)'
+
+<span class="c"># etapa 3: colas con consumidor (columna consumers mayor que 0)</span>
+kubectl -n $NS exec rabbitmq-0 -- rabbitmqctl list_queues name consumers
+
+<span class="c"># etapa 4: el gateway web responde (Ctrl+C cierra el port-forward)</span>
+kubectl -n $NS port-forward svc/api-gateway-component 18080:8080 &amp;
+curl -s http://127.0.0.1:18080/health; echo
+kill %1</pre>
+
+<div class="caja falla"><span class="t">Si un Pod no arranca</span>
+<pre>kubectl -n $NS describe pod &lt;pod&gt;        <span class="c"># sección Events, al final</span>
+kubectl -n $NS logs &lt;pod&gt; --all-containers --tail=50</pre>
+  <code>Pending</code>: no cabe (capacidad). <code>ErrImagePull</code>/<code>ImagePullBackOff</code>: etiqueta o espacio mal, o límite de
+  Docker Hub. <code>CreateContainerConfigError</code>: falta un Secret o ConfigMap. Más casos en <a href="#problemas">Problemas frecuentes</a>.
+</div>
+
+<div class="caja peligro"><span class="t">⚠ Volver atrás sin perder datos</span>
+  <ul>
+    <li>Un componente: <code>kubectl delete -k k8s/&lt;componente&gt;</code>. Los volúmenes de las bases no se borran.</li>
+    <li><b>Nunca <code>kubectl delete -k</code> sobre una etapa completa</b>: incluye el namespace, y al borrarlo desaparecen los Secrets y
+      <b>todos los volúmenes con sus datos</b>.</li>
+    <li>Para aislar fallos, Game Logic y el gateway web pueden arrancar con 1 réplica (<code>kubectl scale</code>) y volver a 3 cuando la
+      etapa 5 funcione; el siguiente <code>apply</code> repone las 3.</li>
+  </ul>
+</div>
+</section>
+
+<!-- ============================== FASE 9 ============================== -->
+<section class="fase" id="f9">
+<h2><span class="n">F9</span>Prueba de humo</h2>
+<div class="meta"><span class="rol todos">Todos</span><span class="donde">Cualquier equipo o teléfono conectado al tailnet</span></div>
+
+<p>Cada navegador o teléfono que use la aplicación debe tener Tailscale conectado al tailnet del grupo (fase 0, invitaciones): el nombre
+solo resuelve, y la IP solo responde, dentro de él.</p>
+
+<ul class="check">
+  <li>Abrir <code>https://pc-a.&lt;tailnet&gt;.ts.net:30443</code>: carga la página <b>sin aviso de certificado</b> (candado normal).</li>
+  <li><code>http://pc-a.&lt;tailnet&gt;.ts.net:30080</code> redirige a HTTPS.</li>
+  <li>Registrarse, iniciar sesión y jugar una partida contra el bot hasta el final.</li>
+  <li>Pedir el análisis de la partida y esperar el resultado del Tutor.</li>
+  <li>Desde dos equipos distintos, una partida entre dos jugadores.</li>
+  <li>App móvil con Tailscale en el teléfono. En Windows, desde la carpeta <code>mobile</code>:
+<pre>.\gradlew installDebug -PinsightfulDebugBaseUrl=https://pc-a.&lt;tailnet&gt;.ts.net:30444/</pre></li>
+  <li>En los logs del WAF, dos equipos aparecen con <b>dos IP distintas</b> (si todos salen con la misma, el límite de intentos de login
+    sería compartido):
+<pre>kubectl -n insightfulgames logs deploy/waf-web --tail=50</pre></li>
+  <li>Con Tailscale desconectado (por ejemplo, el teléfono con datos móviles), la dirección <b>no carga</b>.</li>
+</ul>
+
+<div class="caja falla"><span class="t">Si falla</span>
+  <ul>
+    <li><b>Aviso de certificado</b>: entraste por la IP, o <code>waf-tls</code> no es el de Tailscale. Entra por el nombre; repite 7.7.</li>
+    <li><b>El tablero en vivo se cierra (código 4403)</b>: el origen configurado no coincide con la barra del navegador. Debe ser
+      exactamente <code>https://pc-a.&lt;tailnet&gt;.ts.net:30443</code> en <code>k8s/comun/acceso-configmap.yaml</code>.</li>
+    <li><b>No carga nada</b>: ¿Tailscale conectado en ese equipo? <code>kubectl -n insightfulgames get pods -o wide</code>: ¿los WAF están
+      Running en pc-a?</li>
+  </ul>
+</div>
+
+<h2 id="f10" style="margin-top:8mm"><span class="n">F10</span>Pruebas de tolerancia a fallos</h2>
+<div class="meta"><span class="rol todos">Todos</span><span class="donde">Windows con kubectl (anexo C) y los nodos</span></div>
+<p>Con la aplicación funcionando, el procedimiento completo está en <code>k8s/PRUEBAS-3-NODOS.md</code>. Resumen:</p>
+<table>
+  <thead><tr><th style="width:8%">#</th><th>Prueba</th></tr></thead>
+  <tr><td>1</td><td>Gateway: 3 réplicas en nodos distintos.</td></tr>
+  <tr><td>2</td><td>Game Logic: 3 réplicas con el mismo MongoDB lógico.</td></tr>
+  <tr><td>3</td><td>Reparto del tráfico por los Services.</td></tr>
+  <tr><td>4</td><td>Recuperación de un Pod durante solicitudes activas.</td></tr>
+  <tr><td>5</td><td>Pérdida de un nodo (siempre PC-B o PC-C: sin PC-A no hay plano de control).</td></tr>
+  <tr><td>6</td><td>Recuperación de Single Player y Multiplayer con una réplica.</td></tr>
+  <tr><td>7</td><td>Reconexión del jugador y conservación de las jugadas confirmadas.</td></tr>
+  <tr><td>8</td><td>Game Logic sin respuesta de MongoDB.</td></tr>
+</table>
+<div class="caja info"><span class="t">Simular la caída de un nodo</span>
+  <code>sudo systemctl stop k3s-agent</code> <b>no</b> apaga los contenedores: simula un nodo aislado, no caído. Para una caída real, apaga
+  la VM o ejecuta <code>sudo /usr/local/bin/k3s-killall.sh</code> en ese nodo.
+</div>
+</section>
+
+<!-- ============================== PROBLEMAS ============================== -->
+<section class="fase" id="problemas">
+<h2><span class="n">P</span>Problemas frecuentes</h2>
+<table>
+  <thead><tr><th style="width:24%">Síntoma</th><th style="width:30%">Causa probable</th><th>Qué hacer</th></tr></thead>
+  <tr><td>Un nodo <code>NotReady</code></td><td>Tailscale desconectado, clave caducada, PC suspendido o WSL cerrado</td><td><code>tailscale status</code> en ese nodo; desactivar la caducidad de clave (fase 2); en WSL, abrir Ubuntu y revisar <code>vmIdleTimeout=-1</code>.</td></tr>
+  <tr><td>Pods <code>Pending</code></td><td>No caben en los nodos</td><td><code>kubectl describe pod</code> dice por qué; <code>capacidad.py --nodos-json</code>; perfil reducido.</td></tr>
+  <tr><td><code>ErrImagePull</code> / <code>ImagePullBackOff</code></td><td>Espacio o etiqueta mal escritos; repositorio privado sin Secret; límite de descargas de Docker Hub (<code>toomanyrequests</code>)</td><td><code>validar_k8s.py --desplegable</code>; Secret <code>dockerhub</code> (7.5). Con el límite, esperar: Kubernetes reintenta solo.</td></tr>
+  <tr><td><code>CreateContainerConfigError</code></td><td>Falta un Secret o ConfigMap</td><td><code>crear_secrets.py</code> sin <code>--aplicar</code> dice cuál; 7.6 para los TLS.</td></tr>
+  <tr><td><code>CrashLoopBackOff</code></td><td>El programa arranca y muere</td><td><code>kubectl logs &lt;pod&gt; --previous</code>. Anota el error y avisa al grupo.</td></tr>
+  <tr><td>Aviso de certificado en el navegador</td><td>Se entró por la IP, o <code>waf-tls</code> no es el de Tailscale</td><td>Entrar por el nombre; repetir <code>certificado_tailscale.sh</code>.</td></tr>
+  <tr><td>El tablero se cierra (4403)</td><td>El origen no coincide con la barra del navegador</td><td><code>k8s/comun/acceso-configmap.yaml</code> debe tener exactamente <code>https://pc-a.&lt;tailnet&gt;.ts.net:30443</code>.</td></tr>
+  <tr><td>Pods de nodos distintos no se hablan</td><td>Red entre Pods (flannel) por Tailscale bloqueada</td><td><code>comprobar_nodo.sh</code> (vxlan, tailscale0); <code>sudo ufw status</code> debe permitir 8472/udp en tailscale0.</td></tr>
+  <tr><td>El worker no se une</td><td>Token mal copiado o PC-A inaccesible por 6443</td><td><code>journalctl -u k3s-agent -n 50</code>; <code>sudo ufw status</code> en PC-A.</td></tr>
+  <tr><td>Me quedé sin SSH tras activar ufw</td><td>Entraba por la red de casa, no por Tailscale</td><td>Entra desde la consola de la VM o la ventana de WSL y conéctate por la IP de Tailscale.</td></tr>
+  <tr><td><code>kubectl</code>: «permission denied» o «connection refused»</td><td>Falta <code>KUBECONFIG</code> o K3s parado</td><td><code>echo $KUBECONFIG</code>; <code>sudo systemctl status k3s</code> (PC-A).</td></tr>
+  <tr><td>Error x509 al usar kubectl desde Windows</td><td>Dirección que no está en el certificado del API</td><td>Usa la IP de Tailscale de PC-A (está en <code>tls-san</code>); nunca <code>insecure-skip-tls-verify</code>.</td></tr>
+</table>
+<div class="caja info"><span class="t">Cuando pidas ayuda al grupo</span>
+  Indica la fase y el paso, el comando exacto, la salida completa del error y la de <code>kubectl get nodes -o wide</code>. Revisa antes
+  que no aparezcan tokens ni contraseñas en lo que vas a pegar.
+</div>
+
+<h2 id="operacion" style="margin-top:8mm"><span class="n">O</span>Encender, apagar y desinstalar</h2>
+<h3>Uso diario</h3>
+<ul>
+  <li><b>Encender:</b> primero PC-A; espera a que <code>kubectl get nodes</code> lo muestre <code>Ready</code>; luego PC-B y PC-C. En WSL,
+    abre la ventana de Ubuntu. K3s arranca solo con el Linux.</li>
+  <li><b>Apagar:</b> PC-B y PC-C, y al final PC-A.</li>
+  <li>Tras encender, revisa <code>kubectl -n insightfulgames get pods -o wide</code>. Un Pod de base de datos en un nodo que estuvo
+    caído queda en <code>Terminating</code> o <code>Unknown</code> hasta que ese nodo vuelve (<code>k8s/mongo/README.md</code>).</li>
+</ul>
+<h3>Desinstalar al terminar el proyecto</h3>
+<pre>sudo /usr/local/bin/k3s-uninstall.sh          <span class="w"># ⚠ PC-A: borra K3s y todos los datos del clúster</span>
+sudo /usr/local/bin/k3s-agent-uninstall.sh    <span class="w"># ⚠ PC-B y PC-C</span>
+sudo ufw disable                              <span class="w"># ⚠ si ya no quieres el cortafuegos</span></pre>
+<p>Después: quitar los nodos en la consola de Tailscale (Machines → ⋯ → Remove) y revocar los tokens de Docker Hub. En WSL,
+<code>wsl --unregister Ubuntu-24.04</code> borra el Linux entero (⚠ irreversible).</p>
+</section>
+
+<!-- ============================== ANEXO A ============================== -->
+<section class="fase" id="anexoA">
+<h2><span class="n">A</span>Hoja de datos del clúster</h2>
+<p>Imprime esta página o cópiala a un documento del grupo. <b>No anotes aquí tokens ni contraseñas.</b></p>
+<table class="hoja">
+  <tr><td>Nombre del tailnet</td><td>tail………………….ts.net</td></tr>
+  <tr><td>Dueño de la cuenta de Tailscale</td><td></td></tr>
+  <tr><td>PC-A: dueño</td><td></td></tr>
+  <tr><td>PC-A: nombre MagicDNS</td><td>pc-a.………………….ts.net</td></tr>
+  <tr><td>PC-A: IP de Tailscale</td><td>100.</td></tr>
+  <tr><td>PC-A: tipo de Linux / CPU / memoria</td><td></td></tr>
+  <tr><td>PC-B: dueño</td><td></td></tr>
+  <tr><td>PC-B: IP de Tailscale</td><td>100.</td></tr>
+  <tr><td>PC-B: tipo de Linux / CPU / memoria</td><td></td></tr>
+  <tr><td>PC-C: dueño</td><td></td></tr>
+  <tr><td>PC-C: IP de Tailscale</td><td>100.</td></tr>
+  <tr><td>PC-C: tipo de Linux / CPU / memoria</td><td></td></tr>
+  <tr><td>Configuración (completa / reducida) y ruta R</td><td></td></tr>
+  <tr><td>Operador</td><td></td></tr>
+  <tr><td>Docker Hub: espacio</td><td></td></tr>
+  <tr><td>Docker Hub: repositorios públicos o privados</td><td></td></tr>
+  <tr><td>Etiqueta de las imágenes (12 caracteres)</td><td></td></tr>
+  <tr><td>Dónde está la copia de .env y .env.k3s</td><td></td></tr>
+  <tr><td>Fecha del primer certificado (vence a los 90 días)</td><td></td></tr>
+  <tr><td>Fecha en que la etapa 5 quedó funcionando</td><td></td></tr>
+</table>
+</section>
+
+<!-- ============================== ANEXO B ============================== -->
+<section class="fase" id="anexoB">
+<h2><span class="n">B</span>Lista de comprobación por persona</h2>
+<div class="dos">
+<div>
+<h4><span class="rol pca">PC-A</span> y <span class="rol op">Operador</span></h4>
+<ul class="check">
+  <li>F1 Linux con 4 CPU y 8 GiB (o 6 GiB reducido); Windows sin suspensión.</li>
+  <li>F1 Paquetes, repositorio y rama <code>daniel/k8s-3-pcs</code>.</li>
+  <li>F2 Tailscale como <code>pc-a</code>; IP y nombre MagicDNS anotados.</li>
+  <li>F3 Veredicto sin FALLA.</li>
+  <li>F4 Marcadores de IP y nombre completados y subidos.</li>
+  <li>F5 <code>instalar_nodo.sh pc-a</code>; <code>pc-a Ready</code>.</li>
+  <li>F5 kubectl sin sudo (<code>KUBECONFIG</code>).</li>
+  <li>F5 Token enviado a PC-B y PC-C por Taildrop.</li>
+  <li>F5 Tres nodos Ready; <code>capacidad.py</code> dice que cabe.</li>
+  <li>F7 <code>.env</code> en PC-A; etapa 0; <code>.env.k3s</code>; Secrets.</li>
+  <li>F7 Secret <code>dockerhub</code>, TLS internos, <code>ca-interna</code>.</li>
+  <li>F7 <code>waf-tls</code> y renovación mensual.</li>
+  <li>F8 Etapas 1 a 5 con sus criterios.</li>
+  <li>F9 Prueba de humo completa.</li>
+</ul>
+</div>
+<div>
+<h4><span class="rol pcb">PC-B</span> / <span class="rol pcc">PC-C</span></h4>
+<ul class="check">
+  <li>F1 Linux con la CPU y memoria de la tabla; Windows sin suspensión.</li>
+  <li>F1 Paquetes, repositorio y rama <code>daniel/k8s-3-pcs</code>.</li>
+  <li>F2 Tailscale como <code>pc-b</code> / <code>pc-c</code>, aprobado por el dueño; IP anotada.</li>
+  <li>F3 Veredicto sin FALLA, compartido con el grupo.</li>
+  <li>F5 <code>git pull</code> con los datos de la fase 4.</li>
+  <li>F5 Token recibido con <code>tailscale file get</code>.</li>
+  <li>F5 <code>instalar_nodo.sh pc-b|pc-c --token-file</code>.</li>
+  <li>F5 Token borrado de la carpeta personal.</li>
+  <li>F9 Prueba de humo desde tu equipo o teléfono.</li>
+</ul>
+<h4><span class="rol pub">Publica</span></h4>
+<ul class="check">
+  <li>F0 Token de lectura y escritura de Docker Hub.</li>
+  <li>F6 Rama al día, árbol limpio, <code>.env</code> presente.</li>
+  <li>F6 Simulación y publicación de las 15 imágenes.</li>
+  <li>F6 Marcadores de Docker Hub y commit; DESPLEGABLE; subido.</li>
+</ul>
+<h4><span class="rol ts">Dueño de Tailscale</span></h4>
+<ul class="check">
+  <li>F0 MagicDNS y HTTPS Certificates activados.</li>
+  <li>F0 Compañeros invitados.</li>
+  <li>F2 Los tres nodos aprobados con la cuenta del grupo.</li>
+  <li>F2 Caducidad de clave desactivada en los tres.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<!-- ============================== ANEXO C ============================== -->
+<section class="fase" id="anexoC">
+<h2><span class="n">C</span>kubectl desde Windows (opcional)</h2>
+<div class="meta"><span class="rol op">Operador</span><span class="donde">Windows con Tailscale conectado al tailnet</span></div>
+<p>Hace falta para las pruebas de conectividad y para <code>k8s/PRUEBAS-3-NODOS.md</code>, que usan las funciones de PowerShell de
+<code>k8s/herramientas/k3s.ps1</code>. El detalle está en <code>k8s/K3S.md</code>, sección 4.</p>
+<ol class="pasos">
+  <li>Instalar kubectl: <code>winget install -e --id Kubernetes.kubectl</code> (o usar el que trae Docker Desktop).</li>
+  <li>Credenciales, por un canal privado. Dos opciones:
+    <ul>
+      <li><b>Recomendada: cuenta limitada al namespace</b> (<code>k8s/propuestas/acceso-equipo/rbac.yaml</code>), con un token temporal.
+        Pasos en <code>K3S.md</code>, 4.2 A.</li>
+      <li><b>Copia de <code>/etc/rancher/k3s/k3s.yaml</code></b>: es administrador de todo el clúster. Cambiar
+        <code>server: https://127.0.0.1:6443</code> por <code>https://&lt;IP de Tailscale de PC-A&gt;:6443</code>, que ya está en el
+        certificado del API.</li>
+    </ul></li>
+  <li>Proteger el archivo y usarlo solo en esa ventana:
+<pre>icacls "$HOME\.kube\insightful-k3s.yaml" /inheritance:r /grant:r "$($env:USERNAME):(R,W)"
+$env:KUBECONFIG = "$HOME\.kube\insightful-k3s.yaml"
+kubectl get nodes -o wide</pre></li>
+  <li>Cargar las funciones de consulta (solo dejan pasar órdenes de lectura):
+<pre>Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+. .\k8s\herramientas\k3s.ps1
+Set-IgKubeconfig -Ruta "$HOME\.kube\insightful-k3s.yaml"
+Set-IgContexto -Contexto default          <span class="c"># el nombre del contexto que tenga tu archivo</span>
+Test-IgConexion</pre></li>
+  <li>Pruebas de conectividad (<code>K3S.md</code>, sección 7):
+<pre>kubectl apply -k k8s/pruebas/conectividad        <span class="w"># ⚠ crea 3 Pods de prueba sin privilegios</span>
+Test-IgConectividad
+kubectl -n insightfulgames delete pod -l insightfulgames.io/prueba=conectividad   <span class="w"># ⚠ al terminar</span></pre></li>
+</ol>
+<div class="caja peligro"><span class="t">🔒 Nunca <code>insecure-skip-tls-verify</code></span>
+  Si aparece un error x509, la dirección no está en el certificado: usa la IP de Tailscale de PC-A o un túnel SSH (<code>K3S.md</code>, 4.2).
+</div>
+</section>
+
+<!-- ============================== ANEXO D ============================== -->
+<section class="fase" id="anexoD">
+<h2><span class="n">D</span>Qué hace cada script</h2>
+<p>Todos están en <code>k8s/herramientas/</code> y admiten <code>--simular</code>, salvo <code>comprobar_nodo.sh</code>, que solo lee.</p>
+<table>
+  <thead><tr><th style="width:24%">Script</th><th style="width:15%">Quién / dónde</th><th style="width:33%">Qué cambia</th><th>Opciones</th></tr></thead>
+  <tr><td><code>comprobar_nodo.sh</code></td><td>Cada dueño, en su Linux</td><td>Nada: solo lee y da un veredicto</td><td>—</td></tr>
+  <tr><td><code>completar_marcadores.py</code></td><td>Operador</td><td>Sustituye los marcadores en <code>k8s/</code> (solo líneas que no son comentarios) y ejecuta el validador</td><td><code>--ip-pc-a/-b/-c</code>, <code>--nombre-pc-a</code>, <code>--dockerhub</code>, <code>--commit</code>, <code>--simular</code></td></tr>
+  <tr><td><code>instalar_nodo.sh</code></td><td>Cada nodo, con sudo</td><td><code>/etc/rancher/k3s/config.yaml</code>, token (600), reglas <code>ufw</code>, ajuste de Tailscale en PC-A e instalación de K3s</td><td><code>pc-a|pc-b|pc-c</code>, <code>--token-file</code>, <code>--ip-pc-a</code>, <code>--sin-ufw</code>, <code>--si</code>, <code>--simular</code></td></tr>
+  <tr><td><code>publicar_imagenes.sh</code></td><td>Publica, con Docker</td><td>Construye, etiqueta y publica 15 imágenes en Docker Hub; cierra la sesión al terminar</td><td><code>--espacio</code>, <code>--usuario</code>, <code>--publicar</code> (sin él, simula)</td></tr>
+  <tr><td><code>crear_secrets.py</code></td><td>Operador</td><td>Crea los Secrets desde <code>.env</code> y <code>.env.k3s</code>; nunca sustituye uno existente</td><td><code>--env</code>, <code>--aplicar</code>, <code>--contexto</code></td></tr>
+  <tr><td><code>certificado_tailscale.sh</code></td><td>PC-A, con sudo</td><td>Secret <code>waf-tls</code> y reinicio de los WAF si el certificado cambió; temporizador mensual</td><td><code>--instalar-renovacion</code>, <code>--nombre</code>, <code>--simular</code></td></tr>
+  <tr><td><code>capacidad.py</code></td><td>Operador</td><td>Nada: calcula si los Pods caben, también con un nodo caído</td><td><code>--nodos-json</code>, <code>--nodo CPU,MEM</code>, <code>--carpeta</code></td></tr>
+  <tr><td><code>../validar_k8s.py</code></td><td>Cualquiera</td><td>Nada: comprueba los manifiestos sin clúster</td><td><code>--desplegable</code>, <code>--controles-negativos</code></td></tr>
+</table>
+
+<h3>Documentos de referencia (carpeta k8s/)</h3>
+<table>
+  <thead><tr><th style="width:28%">Documento</th><th>Para qué</th></tr></thead>
+  <tr><td><code>DESPLIEGUE-3-PCS.md</code></td><td>Esta guía en texto, para copiar comandos.</td></tr>
+  <tr><td><code>ACCESO.md</code></td><td>Tailscale, cortafuegos, certificados y origen público.</td></tr>
+  <tr><td><code>K3S.md</code></td><td>Etapas, conexión desde Windows, consultas, recuperación y capacidad.</td></tr>
+  <tr><td><code>PENDIENTES.md</code></td><td>Marcadores, decisiones (A1–A6) e incompatibilidades (I1–I6).</td></tr>
+  <tr><td><code>IMAGENES.md</code>, <code>VARIABLES.md</code></td><td>Imágenes y Docker Hub; variables y Secrets.</td></tr>
+  <tr><td><code>DATOS.md</code>, <code>RESPALDOS.md</code></td><td>Bases de datos, réplicas, almacenamiento y respaldos.</td></tr>
+  <tr><td><code>PRUEBAS-3-NODOS.md</code></td><td>Pruebas de tolerancia a fallos en el clúster.</td></tr>
+</table>
+</section>
+
+</body>
+</html>
