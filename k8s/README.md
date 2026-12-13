@@ -39,6 +39,9 @@ k8s/
 ├── pruebas/ws_origen.py    comprueba el origen WebSocket del gateway web
 ├── pruebas/recuperacion_p1.sh  prueba P1: borra un Pod del gateway web o de Botcito y mide desde el Service
 ├── desarrollo/k3d/         solo para un K3d local: comun, gateway web y Botcito con valores locales (K3S.md, sección 12)
+├── desarrollo/k3d-varios-nodos/  laboratorio local de 3 nodos: Game Logic ×3 y MongoDB de un miembro (K3S.md, 12.4)
+├── pruebas/game_logic_replicas.py  Game Logic con varias réplicas sobre el mismo MongoDB (sin ejecutar todavía)
+├── pruebas/caida_nodo_k3d.sh   caída de un nodo agente en K3d con clientes activos (sin ejecutar todavía)
 ├── propuestas/             cuenta limitada para el equipo (RBAC)
 ├── herramientas/           crear_secrets.py, capacidad.py, render.py y k3s.ps1 (consultas)
 ├── secrets.example.yaml    claves de los Secrets, solo con marcadores

@@ -7,7 +7,8 @@ de tres nodos.
 > **Dos configuraciones.** Las secciones 1 a 7 (registros `00` a `25`) son de la configuración anterior a la
 > reorganización de `k8s/` en 22 servicios: etapas `1-gateway-game-logic` a `3-hubs-websocket` y ConfigMap
 > `insightfulgames-origen-publico`, sin denegación de red por defecto. Se conservan tal como se registraron. La
-> sección 8 (registros `26` a `35`) repite las comprobaciones con la configuración integrada. Ninguna de las dos
+> sección 8 (registros `26` a `35`) repite las comprobaciones con la configuración integrada. La sección 9 (`36` a
+> `41`) es un laboratorio de varios nodos que no llegó a ejecutar pruebas. Ninguna de las configuraciones
 > ejecuta las bases, Game Logic, los hubs, los workers ni el borde.
 
 - **Commit probado:** `dce5153`, más la corrección de `k8s/comun/kustomization.yaml` hecha durante la prueba (sección 3).
@@ -243,3 +244,35 @@ los gateways móviles, el frontend y el borde solo están validados por el API s
 réplicas cada uno), sin diferencias con los manifiestos (`34`). Queda además el ConfigMap
 `insightfulgames-origen-publico` de la configuración anterior, que ya no usa ningún Pod; no se borró. Los Pods del
 namespace `default` no se tocaron.
+
+## 9. Laboratorio de varios nodos: preparado, no completado
+
+Intento del 2026-12-12 (21:06 a 22:27, UTC-5) de ejecutar en el portátil dos pruebas que no caben en un nodo: Game
+Logic con 3 réplicas sobre un mismo MongoDB, y la caída de un nodo. **Ninguna de las dos llegó a ejecutarse.**
+
+| Paso | Resultado | Evidencia |
+|---|---|---|
+| Botcito y Botcito de análisis a 0 réplicas para liberar memoria | Hecho | `36` |
+| Imagen `game-logic-component:dev` | Construida en 23 min (Gradle 18 min) | `37` |
+| Dos nodos agente añadidos al K3d e imágenes importadas en los tres | Hecho; 3 nodos Ready | `38` |
+| `k8s/desarrollo/k3d-varios-nodos` aplicado (Game Logic ×3 y MongoDB de desarrollo) | Objetos creados; los Pods no llegaron a Ready | `39` |
+| Laboratorio detenido | Windows se quedó sin memoria (24 MB libres de 6 GB, CPU al 100 %); el API server dejó de responder | `40` |
+
+**Causa.** El portátil tiene 6 GB de memoria física con unos 18 GB comprometidos por otras aplicaciones. La máquina
+virtual de Docker (límite de 3,8 GB) con tres JVM de Game Logic arrancando a la vez no cabía. No se cerró ninguna
+aplicación; se detuvieron los contenedores de K3d y la máquina virtual de Docker (`40`).
+
+**Qué queda preparado** para un equipo con más memoria o para el clúster real:
+- `k8s/desarrollo/k3d-varios-nodos`: Game Logic y el gateway web con sus manifiestos reales, y un MongoDB de un solo
+  miembro fijado al nodo servidor;
+- `k8s/pruebas/game_logic_replicas.py`: creación simultánea en las 3 réplicas, jugadas en réplicas distintas y la misma
+  jugada enviada a la vez a las 3 (debe aplicarla una sola);
+- `k8s/pruebas/caida_nodo_k3d.sh`: apaga un nodo agente de K3d con clientes activos contra los Services.
+
+Ninguno de los dos scripts se ha ejecutado contra Game Logic: están comprobados solo en sintaxis.
+
+**Estado en que queda el clúster:** detenido, con los objetos del laboratorio creados y Botcito a 0. Los comandos para
+recuperarlo están al final de `40`.
+
+**Docker Compose no cambia** (`41`): fuera de `k8s/` y `docs/` no hay diferencias con `df60ac8`, `docker compose config`
+es válido con los 22 servicios y ningún contexto de construcción incluye `k8s/` ni `docs/`.

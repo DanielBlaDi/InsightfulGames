@@ -113,8 +113,9 @@ un único Pod y entra por el kubelet, sin pasar por la política, así que no si
          s = json.load(urllib.request.urlopen('http://game-logic-component:8082/internal/logic/games/<gameId>'))
          print(i, s.get('version'), s.get('status'), len(s.get('moves') or []))"
      ```
-     Si la ruta interna exige cabeceras de autenticación entre servicios, se usa `GET /games/<gameId>` del gateway con
-     la sesión del usuario de prueba.
+     La ruta interna no exige cabeceras de autenticación entre servicios.
+  3. Concurrencia entre réplicas con `k8s/pruebas/game_logic_replicas.py` (K3S.md, sección 12.4), con las IP de los
+     tres Pods: la misma creación y la misma jugada enviadas a la vez a las 3 réplicas deben aplicarse una sola vez.
 - **Esperado:**
   - las 9 lecturas devuelven la misma `version`, el mismo `status` y el mismo número de jugadas;
   - la variable referencia el mismo Secret en las 3 réplicas, porque salen de la misma plantilla.

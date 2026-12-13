@@ -619,3 +619,32 @@ kubectl --context k3d-insightful-test apply -k k8s/desarrollo/k3d               
 
 Para retirar lo creado sin tocar el namespace: `kubectl --context $ctx delete -k k8s\desarrollo\k3d` ⚠ **borra también el namespace**
 porque incluye `comun/`; para conservarlo, borrar solo los componentes (`kubectl delete -k k8s\api-gateway-web`, `k8s\botcito`) ⚠.
+
+### 12.4 Laboratorio de varios nodos (preparado; no se pudo ejecutar en un portátil de 6 GB)
+
+Para probar Game Logic con 3 réplicas sobre un mismo MongoDB y la caída de un nodo antes de tener el clúster. Necesita un
+equipo con unos **8 GB libres para Docker**: en uno de 6 GB con otras aplicaciones abiertas, el equipo se quedó sin memoria
+(`docs/evidencias/fase2-k3d/`, sección 9).
+
+```bash
+docker build -t game-logic-component:dev backend/GameLogic                       # unos 20 min la primera vez
+k3d node create agente --cluster <nombre-del-clúster> --role agent --replicas 2  # ⚠ dos nodos más
+k3d image import api-gateway-component:dev game-logic-component:dev -c <nombre-del-clúster>
+kubectl --context $ctx -n insightfulgames scale deploy/botcito-component deploy/botcito-analysis-component --replicas=0   # ⚠ libera memoria
+kubectl --context $ctx -n insightfulgames create secret generic game-logic-secrets \
+  --from-literal=MONGO_URL='mongodb://mongo-0.mongo-headless:27017/insightfulgames_desarrollo?serverSelectionTimeoutMS=5000' \
+  --from-literal=RABBITMQ_URL='amqp://guest:guest@rabbitmq:5672'                 # ⚠ valores de desarrollo, sin credenciales
+kubectl --context $ctx apply -k k8s/desarrollo/k3d-varios-nodos                  # ⚠ Game Logic ×3 y MongoDB de un miembro
+kubectl --context $ctx apply -k k8s/pruebas/conectividad                         # ⚠ Pods cliente
+```
+
+- **Game Logic con MongoDB compartido:** con las IP de los tres Pods (`kubectl get pods -o wide`),
+  `kubectl -n insightfulgames exec -i deploy/api-gateway-component -- python - <ip1> <ip2> <ip3> < k8s/pruebas/game_logic_replicas.py`.
+  Aprueba si termina en `RESULTADO: APROBADA`.
+- **Caída de un nodo:** `kubectl rollout restart deploy/api-gateway-component` ⚠ para repartir el gateway entre los
+  nodos y, con el `gameId` de la prueba anterior,
+  `bash k8s/pruebas/caida_nodo_k3d.sh $ctx k3d-agente-0 <gameId> 420 120` ⚠. Mide los fallos de los clientes hasta que
+  el nodo sale de los endpoints y la recreación de las réplicas a los 300 s.
+- **Para retirarlo:** los comandos al final de `docs/evidencias/fase2-k3d/resultados/40-varios-nodos-abortado.txt`.
+
+Ninguno de los dos scripts se ha ejecutado todavía contra Game Logic.

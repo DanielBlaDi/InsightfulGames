@@ -1,0 +1,31 @@
+# 2026-12-12T21:30:51-05:00 Dos nodos agente añadidos a k3d-insightful-test (laboratorio; se retiran al terminar)
+$ k3d node create agente --cluster insightful-test --role agent --replicas 2
+[36mINFO[0m[0000] Adding 2 node(s) to the runtime local cluster 'insightful-test'... 
+[36mINFO[0m[0000] Using the k3d-tools node to gather environment information 
+[36mINFO[0m[0000] Starting new tools node...                   
+[36mINFO[0m[0002] Starting node 'k3d-insightful-test-tools'    
+[36mINFO[0m[0010] Starting new tools node...                   
+[36mINFO[0m[0011] Starting node 'k3d-insightful-test-tools'    
+[36mINFO[0m[0018] Starting node 'k3d-agente-0'                 
+[36mINFO[0m[0018] Starting node 'k3d-agente-1'                 
+[36mINFO[0m[0126] Successfully created 2 node(s)!              
+
+$ kubectl get nodes -o wide
+NAME                           STATUS   ROLES           AGE   VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE           KERNEL-VERSION                     CONTAINER-RUNTIME
+k3d-agente-0                   Ready    <none>          54s   v1.35.5+k3s1   172.18.0.5    <none>        K3s v1.35.5+k3s1   6.6.87.2-microsoft-standard-WSL2   containerd://2.2.3-k3s1
+k3d-agente-1                   Ready    <none>          3s    v1.35.5+k3s1   172.18.0.4    <none>        K3s v1.35.5+k3s1   6.6.87.2-microsoft-standard-WSL2   containerd://2.2.3-k3s1
+k3d-insightful-test-server-0   Ready    control-plane   27h   v1.35.5+k3s1   172.18.0.3    <none>        K3s v1.35.5+k3s1   6.6.87.2-microsoft-standard-WSL2   containerd://2.2.3-k3s1
+
+$ k3d image import api-gateway-component:dev game-logic-component:dev -c insightful-test
+[36mINFO[0m[0742] Removing the tarball(s) from image volume... 
+[36mINFO[0m[0745] Removing k3d-tools node...                   
+[36mINFO[0m[0756] Successfully imported image(s)               
+[36mINFO[0m[0756] Successfully imported 2 image(s) into 1 cluster(s) 
+
+$ imágenes en cada nodo (crictl)
+k3d-insightful-test-server-0: 2 de 2
+k3d-agente-1: 2 de 2
+k3d-agente-0: 2 de 2
+k3d-agente-1 252.7MiB / 3.826GiB
+k3d-agente-0 237.7MiB / 3.826GiB
+k3d-insightful-test-server-0 872.1MiB / 3.826GiB

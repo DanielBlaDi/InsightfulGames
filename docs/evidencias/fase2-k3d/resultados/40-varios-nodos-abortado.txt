@@ -1,0 +1,55 @@
+# 2026-12-12T22:10:39-05:00 Laboratorio de varios nodos detenido por falta de memoria en el equipo anfitrión
+Windows: 24 MB libres de 6.094 MB y CPU al 100 % con Game Logic (3 réplicas) y MongoDB arrancando en 3 nodos de K3d.
+El API server dejó de responder (TLS handshake timeout) y docker exec quedó bloqueado.
+
+$ docker stop k3d-agente-0 k3d-agente-1
+Error response from daemon: cannot stop container: k3d-agente-0: tried to kill container, but did not receive an exit event
+Error response from daemon: cannot stop container: k3d-agente-1: tried to kill container, but did not receive an exit event
+exit=1
+
+# 2026-12-12T22:13:44-05:00 $ docker kill k3d-agente-0 k3d-agente-1
+k3d-agente-0
+k3d-agente-1
+exit=0
+k3d-agente-1 Exited (137) 49 seconds ago
+k3d-agente-0 Exited (137) 49 seconds ago
+k3d-insightful-test-server-0 Up 28 hours
+relaxed_pike Exited (0) 5 days ago
+
+# 2026-12-12T22:16:37-05:00 $ kubectl get pods -o wide
+Unable to connect to the server: net/http: TLS handshake timeout
+$ kubectl scale deploy/game-logic-component --replicas=0 ; kubectl scale statefulset/mongo --replicas=0
+Unable to connect to the server: net/http: TLS handshake timeout
+Unable to connect to the server: net/http: TLS handshake timeout
+
+# 2026-12-12T22:17:53-05:00 El API server sigue sin responder. $ docker stop k3d-insightful-test-server-0   (reversible: k3d cluster start insightful-test)
+Error response from daemon: cannot stop container: k3d-insightful-test-server-0: tried to kill container, but did not receive an exit event
+k3d-insightful-test-server-0
+exit=0
+k3d-agente-1 Exited (137) 5 minutes ago
+k3d-agente-0 Exited (137) 5 minutes ago
+k3d-insightful-test-server-0 Exited (137) 21 seconds ago
+relaxed_pike Exited (0) 5 days ago
+
+# 2026-12-12T22:25-05:00 Diagnóstico en el equipo anfitrión (Windows, 6.094 MB de memoria física)
+- Con todos los contenedores detenidos seguía sin memoria libre (12-121 MB) y con la CPU al 99-100 %.
+- Memoria comprometida: unos 18.200 MB de 21.395 MB. Los mayores consumidores eran el navegador (unos 3.500 MB en
+  varios procesos), un MySQL local de Windows (1.101 MB), la máquina virtual de Docker (vmmemWSL), Slack y el editor.
+- Se ejecutó "wsl --shutdown" (la única distribución era docker-desktop, sin contenedores en marcha). Docker Desktop
+  volvió a arrancar su máquina virtual de inmediato.
+- No se cerró ninguna aplicación del usuario.
+
+Estado en que queda el laboratorio:
+- Contenedores k3d-insightful-test-server-0, k3d-agente-0 y k3d-agente-1 detenidos. El clúster conserva su estado.
+- En el clúster quedaron creados, sin llegar a Ready: game-logic-component (3 réplicas), el StatefulSet mongo de
+  desarrollo (1 réplica, datos en emptyDir), sus Services, PDB y NetworkPolicy, y el Secret game-logic-secrets con
+  valores de desarrollo. Botcito y Botcito de análisis siguen escalados a 0.
+- Resultado: NO se ejecutó ninguna prueba de Game Logic con varias réplicas ni de caída de nodo.
+
+Recuperación (con memoria libre en el equipo):
+  docker start k3d-insightful-test-server-0
+  kubectl --context k3d-insightful-test -n insightfulgames scale deploy/game-logic-component statefulset/mongo --replicas=0
+  kubectl --context k3d-insightful-test -n insightfulgames delete -k k8s/game-logic
+  kubectl --context k3d-insightful-test -n insightfulgames delete statefulset/mongo service/mongo-headless networkpolicy/desarrollo-mongo-ingress secret/game-logic-secrets
+  k3d node delete k3d-agente-0 k3d-agente-1
+  kubectl --context k3d-insightful-test apply -k k8s/desarrollo/k3d      # vuelve el gateway web y Botcito (9 Pods)
