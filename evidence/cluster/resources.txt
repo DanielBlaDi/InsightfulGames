@@ -1,0 +1,3 @@
+NAME   CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)
+pc-a   1944m        12%      10539Mi         67%
+pc-b   330m         8%       4435Mi          37%

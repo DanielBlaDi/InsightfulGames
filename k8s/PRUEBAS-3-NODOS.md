@@ -1,9 +1,6 @@
 # Procedimiento de pruebas en el clúster K3s de tres nodos
 
-> **Estado: preparado, sin ejecutar.** Ninguna de estas pruebas se ha hecho en el clúster de tres nodos. Lo que sí
-> está probado, en un K3d local de un nodo, es P1 sobre el gateway y sobre Botcito de juego
-> ([evidencias](../docs/evidencias/fase2-k3d/README.md)). Los resultados "esperados" de este documento salen de los
-> manifiestos y del código, no de mediciones.
+> **Alcance.** Estos ensayos se planificaron para el perfil ampliado. Las mediciones integradas disponibles corresponden a la [ejecución en dos nodos](../docs/p4-readiness.md), que sí incluye la eliminación de un Pod del gateway. El [laboratorio K3d](../docs/evidencias/fase2-k3d/README.md) conserva los ensayos previos de gateway y Botcito.
 
 Complementa las secciones 7 a 9 de [K3S.md](K3S.md): aquí está el orden de ejecución, los comandos y el criterio de
 aprobación de cada prueba. Se escribió para la configuración completa de `k8s/` (22 servicios, etapas `0-base` a

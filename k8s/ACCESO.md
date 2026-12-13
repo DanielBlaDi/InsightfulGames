@@ -1,131 +1,55 @@
 # Acceso, Tailscale y TLS
 
-**Nada de esto se ha ejecutado.** Los comandos con ⚠ cambian un equipo o el clúster. El orden completo, con los scripts que
-automatizan estos pasos, está en [DESPLIEGUE-3-PCS.md](DESPLIEGUE-3-PCS.md).
+Aplique la [guía operativa](../docs/deployment.md#2-cortafuegos-y-configuración-de-los-nodos) para habilitar la red antes de instalar K3s. En el entorno experimental PC-A usa firewalld y PC-B usa UFW. El borde web se alcanza por `https://<MagicDNS-de-PC-A>:30443`. El borde móvil usa `30444` y `30080` redirige a HTTPS web. Use el nombre completo que cubre el certificado. El nombre K3s `pc-a` identifica al nodo y se configura de forma independiente de MagicDNS.
 
-```
-navegador ─► https://pc-a.<tailnet>.ts.net:30443 ─► waf-web ─TLS interno─► reverse-proxy-web ─► frontend / gateway web
-app móvil ─► https://pc-a.<tailnet>.ts.net:30444 ─► waf-mobile ─TLS interno─► reverse-proxy-mobile ─► gateway móvil
-             http://pc-a.<tailnet>.ts.net:30080  ─► waf-web: solo redirige a HTTPS
-```
+## Límite de acceso
 
-`pc-a.<tailnet>.ts.net` es el nombre MagicDNS de PC-A: resuelve a su IP de Tailscale y es el nombre del certificado público
-(sección 3). Se entra siempre por el nombre, no por la IP.
+| Capa | Mecanismo |
+|---|---|
+| Borde de la tailnet | ACL sobre los NodePorts de PC-A. Operadores y pares K3s requieren acceso por separado a la API y a los puertos de nodo. |
+| kube-proxy | `nodeport-addresses=100.64.0.0/10` limita la publicación de NodePort a direcciones de Tailscale. |
+| NodePort | `externalTrafficPolicy: Local` evita enviar el tráfico inicial a un nodo remoto y conserva la IP de origen en este tramo. Los dos WAF se programan en PC-A mediante la etiqueta `insightfulgames.io/entrada=true`. |
+| Políticas de Pods | El WAF admite el rango de Tailscale. Cada proxy admite a su WAF correspondiente. El gateway y las bases conservan Services internos y flujos explícitos de entrada y salida. |
+| Proxy inverso | La configuración de IP real utiliza las cabeceras del WAF y el rango de Pods de confianza. El instalador intenta desactivar SNAT de subred en PC-A. Verifique la IP observada con dos clientes autorizados antes de considerar validado el límite de peticiones por origen. |
 
-Son los tres únicos NodePort. Los demás Services son `ClusterIP`.
+PC-A concentra la API y el acceso de usuarios. La [evaluación](../docs/p4-readiness.md) indica el alcance de los experimentos de conectividad y recuperación. [Configuraciones de los nodos](nodos/) · [NodePorts](waf/services.yaml) · [Política de WAF](waf/networkpolicy.yaml) · [Proxy Nginx](reverse-proxy/configmap.yaml)
 
-## 1. Nodos
+## Certificados y orígenes
 
-| Equipo | Papel | Plantilla de `/etc/rancher/k3s/config.yaml` |
-|---|---|---|
-| PC-A | Control plane, worker, entrada y respaldos | `nodos/pc-a.config.yaml` |
-| PC-B, PC-C | Workers | `nodos/pc-b.config.yaml`, `nodos/pc-c.config.yaml` |
+| Objeto | Material y verificación |
+|---|---|
+| Secret `waf-tls` | Certificado y clave del hostname MagicDNS de PC-A, emitidos con `tailscale cert`. Se usa en ambas entradas. Active MagicDNS y HTTPS Certificates en la consola. El nombre aparece en registros públicos de transparencia de certificados. |
+| ConfigMap `ca-interna` | Certificado público de la CA interna. La clave firmante permanece en el almacén privado del equipo operador. |
+| Secrets `reverse-proxy-web-tls` y `reverse-proxy-mobile-tls` | Certificados internos con SAN `reverse-proxy-web` y `reverse-proxy-mobile`. Cada WAF verifica la cadena y el nombre de su proxy. |
+| ConfigMap `insightfulgames-acceso` | `WS_ALLOWED_ORIGINS` y `CORS_ORIGINS` deben coincidir con el origen HTTPS efectivo e incluir su puerto. El gateway web y los hubs leen el origen de este ConfigMap. |
 
-Orden: Tailscale en los tres equipos, completar las IP en las plantillas, cortafuegos, K3s en PC-A y, al final, en PC-B y PC-C.
-`herramientas/instalar_nodo.sh` hace la configuración, el cortafuegos y la instalación de cada nodo (DESPLIEGUE-3-PCS.md, fase 5).
-⚠ En PC-B y PC-C el token se lee de un archivo con permisos 600 (`K3S_TOKEN_FILE`), copiado desde
-`/var/lib/rancher/k3s/server/node-token` de PC-A. No va en las plantillas ni en Git.
+La [etapa 5](../docs/deployment.md#etapa-5-infraestructura-de-entrada-segura) contiene los comandos de emisión y creación manual de `waf-tls` que funcionaron en la instalación. El script de la integración verifica el nombre del certificado con ambos orígenes del ConfigMap desplegado y contempla la primera creación del Secret. En el entorno histórico se corrigió un desajuste de nombre y ocurrió un segundo fallo cuya causa no se pudo confirmar. [Certificados de Tailscale](https://tailscale.com/docs/how-to/set-up-https-certificates) · [Automatización](herramientas/certificado_tailscale.sh)
 
-**Limitación de un solo control plane:** si cae PC-A no hay API. PC-B y PC-C siguen ejecutando lo que tengan, pero nada se reprograma, los
-WAF no responden y no se puede entrar.
+## Renovación
 
-## 2. Cerrar los NodePort a todo lo que no sea Tailscale
-
-Un NodePort escucha en todas las interfaces del nodo. Se cierra en cuatro capas:
-
-| Capa | Dónde | Qué hace |
-|---|---|---|
-| `nodeport-addresses=100.64.0.0/10` | `nodos/*.config.yaml` | Los NodePort solo existen en la IP de Tailscale. **Es la principal** |
-| NetworkPolicy del WAF | `waf/networkpolicy.yaml` | Solo admite orígenes de `100.64.0.0/10` |
-| ACL de Tailscale | Consola de Tailscale | Qué usuarios llegan a los puertos 30080, 30443 y 30444 de PC-A |
-| Cortafuegos del nodo | Abajo | Cierra la API, el kubelet y la red de Pods |
-
-**Una regla de `ufw` para los puertos 30000-32767 no basta:** el tráfico de un NodePort se redirige antes de llegar a las reglas de entrada.
-
-⚠ Cortafuegos en cada nodo, con acceso a la consola del equipo por si se corta SSH:
+Programe la renovación cuando pueda reiniciar los Deployments afectados y comprobar ambas entradas HTTPS después. Use una sesión de PC-A con contexto administrativo confirmado y variables `NS`, `IG_A_DNS` e `IG_ORIGIN` de la guía. Para el certificado público, reutilice el bloque privado de emisión de la etapa 5 y sustituya su último comando por el siguiente, dentro del mismo bloque en el que existe `tls_dir`. Así el YAML con la clave se transmite solo por el pipe.
 
 ```bash
-sudo ufw default deny incoming
-sudo ufw allow in on tailscale0 to any port 22 proto tcp         # SSH por Tailscale
-sudo ufw allow in on tailscale0 to any port 8472 proto udp       # red entre Pods (VXLAN de flannel)
-sudo ufw allow in on tailscale0 to any port 10250 proto tcp      # kubelet
-sudo ufw allow in on tailscale0 to any port 6443 proto tcp       # API: solo en PC-A
-sudo ufw allow from 10.42.0.0/16                                 # Pods
-sudo ufw allow from 10.43.0.0/16                                 # Services
-sudo ufw enable
+sudo k3s kubectl -n "$NS" create secret tls waf-tls \
+  --cert="$tls_dir/tls.crt" --key="$tls_dir/tls.key" \
+  --dry-run=client -o yaml |
+  sudo k3s kubectl -n "$NS" apply -f -
 ```
 
-En WSL también interviene el cortafuegos de Windows.
-
-### La IP real del cliente
-El límite de intentos de login depende de ella. Hacen falta tres cosas:
-1. `externalTrafficPolicy: Local` en los WAF. Ya está.
-2. ⚠ En PC-A, `sudo tailscale set --snat-subnet-routes=false`. Por defecto Tailscale enmascara el tráfico que reenvía, y el de un NodePort
-   cuenta como reenviado: el WAF vería siempre la misma IP.
-3. `real-ip.conf` en los proxies (`reverse-proxy/configmap.yaml`). Ya está, y comprobado en contenedores.
-
-**Prueba en el clúster:** entrar desde dos equipos y ver dos IP distintas en `kubectl logs deploy/waf-web`.
-
-## 3. Certificados
-
-| Objeto | Origen | Estado |
-|---|---|---|
-| Secret `reverse-proxy-web-tls` | `certs/internal/reverse-proxy-web/` | Sirve sin cambios (vence el 2028-01-13) |
-| Secret `reverse-proxy-mobile-tls` | `certs/internal/reverse-proxy-mobile/` | Igual |
-| ConfigMap `ca-interna` | `certs/internal/ca/ca.crt` | Sirve. **`ca.key` no va nunca al clúster** |
-| Secret `waf-tls` | `tailscale cert` en PC-A, con `herramientas/certificado_tailscale.sh` | Let's Encrypt para el nombre MagicDNS de PC-A (decisión A1 b en [PENDIENTES.md](PENDIENTES.md)). `certs/edge/` ya no se usa en el clúster |
-
-⚠ Antes de la etapa 5. El namespace ya existe desde la etapa 0:
+Después de renovar el Secret, reinicie los dos WAF y compruebe los dos hosts de servicio por su puerto desde el cliente. La entrada reiniciada puede interrumpirse temporalmente porque usa un solo Pod.
 
 ```bash
-ns='-n insightfulgames'
-kubectl $ns create secret tls reverse-proxy-web-tls    --cert=certs/internal/reverse-proxy-web/tls.crt    --key=certs/internal/reverse-proxy-web/tls.key
-kubectl $ns create secret tls reverse-proxy-mobile-tls --cert=certs/internal/reverse-proxy-mobile/tls.crt --key=certs/internal/reverse-proxy-mobile/tls.key
-kubectl $ns create configmap ca-interna --from-file=ca.crt=certs/internal/ca/ca.crt
-sudo bash k8s/herramientas/certificado_tailscale.sh          # en PC-A: crea waf-tls y reinicia los WAF si ya existen
-sudo bash k8s/herramientas/certificado_tailscale.sh --instalar-renovacion   # temporizador mensual
+for d in waf-web waf-mobile; do
+  kubectl -n "$NS" rollout restart "deployment/$d"
+  kubectl -n "$NS" rollout status "deployment/$d" --timeout=3m
+done
+curl -fsS --max-time 15 "$IG_ORIGIN/api/health"
+openssl s_client -connect "$IG_A_DNS:30444" -servername "$IG_A_DNS" \
+  -verify_hostname "$IG_A_DNS" -verify_return_error -brief </dev/null
 ```
 
-Al renovar un certificado hay que reiniciar su Deployment: Nginx lo lee al arrancar.
+El instalador del temporizador mensual es opcional y requiere validar antes la ruta del script, el origen desplegado y el acceso administrativo del servicio. La renovación de certificados internos requiere preparar de forma coordinada la CA y los certificados de proxy, actualizar los objetos afectados, recargar los procesos y verificar confianza y SAN. Una CA nueva requiere un plan de transición de confianza.
 
-**Certificado público.** El NodePort no aporta HTTPS: lo termina el WAF, como en Compose. En el clúster el certificado lo emite
-Tailscale (Let's Encrypt) para el nombre MagicDNS de PC-A, así que:
-- el navegador y Android lo aceptan sin instalar ninguna CA, también la versión *release* de la app (resuelve I1 e I2);
-- entrando por el nombre no se activa la regla 920350 del CRS, que suma puntos a toda petición dirigida a una IP (I3).
+## Administración
 
-Requisitos, una vez, en la consola de Tailscale: **MagicDNS** y **HTTPS Certificates** activados (página DNS). El certificado dura
-90 días; `tailscale cert` lo renueva cuando le queda poco y el temporizador mensual lo vuelve a cargar en el Secret, reiniciando los WAF
-solo si cambió. Los certificados de Let's Encrypt se publican en los registros de Certificate Transparency: el nombre del tailnet queda
-visible, pero no da acceso (los NodePort solo responden por Tailscale).
-
-**Clientes.** Cada navegador o teléfono que use la aplicación debe estar en el tailnet (app de Tailscale), porque el nombre solo
-resuelve y la IP solo responde dentro de él.
-
-**App móvil.** La dirección se fija al compilar: `-PinsightfulDebugBaseUrl=https://pc-a.<tailnet>.ts.net:30444/`.
-
-## 4. El origen público
-
-`comun/acceso-configmap.yaml` define `WS_ALLOWED_ORIGINS` una sola vez para el gateway web y los dos hubs. Debe ser **exactamente** lo que
-aparece en la barra del navegador, con el puerto: `https://pc-a.<tailnet>.ts.net:30443`. Lo escribe `completar_marcadores.py
---nombre-pc-a`, y el validador rechaza una IP en su lugar. Quien entre por la IP verá el aviso del certificado y el tablero se cerrará
-con 4403.
-
-## 5. Segmentación
-
-| Red de Compose | Etiqueta `insightfulgames.io/zone` | Quién |
-|---|---|---|
-| `public_network` | `public` | WAF y proxies |
-| `private_api` | `private-api` | Frontend y gateways |
-| `private_back` | `private-back` | El resto |
-
-Las subredes `10.20.x.x` no se copian: en Kubernetes separan las NetworkPolicy, no los rangos de IP. Las etiquetas son informativas. Las
-reglas son más estrictas que en Compose: todo denegado, y cada par origen-destino abierto por nombre, en la entrada y en la salida. Ningún
-Pod sale a Internet. La matriz completa está en `CONEXIONES`, en `validar_k8s.py`.
-
-**Son obligatorias:** varios servicios internos confían en la cabecera `X-User-Id` sin autenticar a quien llama.
-
-## 6. Acceso administrativo
-
-- `kubectl` por Tailscale, contra `https://<IP de PC-A>:6443`.
-- Para el equipo, la cuenta limitada de `propuestas/acceso-equipo/rbac.yaml`, no el `k3s.yaml` de administrador.
-- Bases y RabbitMQ sin puerto publicado: `kubectl exec` o `kubectl port-forward`.
+La API usa TCP `6443` y el certificado de K3s debe cubrir la dirección Tailscale de PC-A. En ese equipo use el [kubeconfig privado por sesión](../docs/deployment.md#acceso-de-administración-y-almacenamiento). Para acceso remoto limite el tráfico y los permisos del usuario. El RBAC de [`propuestas/acceso-equipo/`](propuestas/acceso-equipo/) es una propuesta de acceso limitado. Use `kubectl exec` o un port-forward local autorizado para diagnóstico puntual de bases o RabbitMQ.

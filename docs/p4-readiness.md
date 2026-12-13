@@ -1,71 +1,48 @@
-# P4 readiness
+# Evaluación arquitectónica del Prototipo 4
 
-This is a readiness checklist against the P4 assignment brief supplied for this project. It distinguishes what is already present in the uploaded branch from what still needs a design, implementation, or measured evidence. It is not the final P4 artifact.
+La especificación oficial «[SwArch_2026ii] - Project - Prototype 4», secciones 2.2 y 3.1, exige validar el patrón Load Balancer mediante mediciones, evaluar un segundo escenario de rendimiento del equipo, cubrir Replication, Service Discovery, Cluster y otro escenario de fiabilidad, definir un escenario de interoperabilidad y comprobar nuevamente la seguridad del Prototipo 3. La siguiente evaluación corresponde a la rama de integración y a los registros de la instalación de dos nodos. Las vistas y decisiones se desarrollan en [la arquitectura](architecture.md). La sección 3.1 del enunciado establece las vistas de componentes y conectores, despliegue, capas y descomposición, junto con los escenarios, tácticas, patrones y resultados correspondientes. La entrega integra el fuente Markdown y el PDF `p4_X.pdf`. Esta evaluación conserva los datos verificables que pueden incorporarse a ese artefacto.
 
-## Submission requirements
+| Escenario | Estado y alcance de la evidencia |
+|---|---|
+| **Cluster** | Evaluado con dos nodos K3s `Ready`, colocación distribuida, DNS interno, comunicación entre nodos y dos rechazos del cliente no autorizado. Queda pendiente una prueba controlada de pérdida de nodo y la evaluación de tres equipos. |
+| **Replication** | Evaluado para la eliminación normal de un Pod del gateway web con tres copias. Hay evidencia de sustitución automática, número mínimo de endpoints y resultados de una sonda interna. La sincronización de bases se comprobó por separado. Quedan pendientes la conmutación de bases, la pérdida controlada de un nodo y la continuidad de partidas y conexiones. |
+| **Service Discovery** | Implementado mediante DNS, Services y EndpointSlices. Se observó la resolución de nombres internos y la actualización de endpoints después de eliminar un Pod del gateway. |
+| **Load Balancer** | Se completaron los 12 ensayos HTTP de una y tres réplicas a través del WAF y el proxy. La evidencia confirma la restauración y registra el reparto por Pod. Queda pendiente la interpretación comparativa del rendimiento. [Resumen de ejecución](../evidence/load-balancer/ejecucion-http.json) |
+| **Segundo escenario de rendimiento** | Las pruebas históricas de carga de Compose son antecedentes. Falta una evaluación integrada del escenario que se incluya en el Prototipo 4. |
+| **Escenario adicional de fiabilidad** | Los manifiestos de respaldo son opcionales y hay antecedentes de laboratorio con contenedores independientes. Falta la validación de restauración en el clúster de referencia si el equipo adopta este escenario. |
+| **Interoperabilidad** | Están implementadas interfaces REST/JSON, WebSocket, eventos RabbitMQ y un gateway Android. Falta documentar el criterio de compatibilidad y la verificación integrada del escenario de la entrega. |
+| **Regresión de seguridad** | Hay evidencia parcial de segmentación y funcionamiento del acceso TLS. Queda por ejecutar la regresión completa de las rutas, del WAF y de las cuotas bajo Kubernetes. [Controles de seguridad](security.md) |
 
-The P4 artifact must include:
+## Clúster y descubrimiento
 
-- Team/system name, logo, and system description.
-- Component-and-Connector, Deployment, Layered, and Decomposition views, with descriptions.
-- Security scenarios, tactics, and patterns.
-- Performance scenarios, tactics, patterns, test analysis, and results.
-- Reliability scenarios, tactics, and patterns.
-- One interoperability scenario, tactics, and patterns.
-- Markdown source and exported PDF, named according to the assignment instructions (`p4_X.md` and `p4_X.pdf`).
+- `nodes.txt` registra `pc-a` y `pc-b` en `Ready` con K3s `v1.35.5+k3s1`. `pods.txt` enumera **33 Pods**, con dos gateways web en PC-A y uno en PC-B. Ambas entradas WAF estaban en PC-A. La copia versionada del inventario sustituye las direcciones de Tailscale por identificadores de nodo. [Nodos](../evidence/cluster/nodes.txt) · [Distribución de cargas](../evidence/cluster/pods.txt)
+- `dns.txt` registra resolución del gateway en `insightfulgames.svc.cluster.local` vía CoreDNS `10.43.0.10`. `cross-node.txt` registra dos respuestas `{"status":"ok"}` a IP de Pods alojados en PC-A. El origen PC-B se conoce por el historial operativo. El archivo conserva los destinos y respuestas. [DNS](../evidence/cluster/dns.txt) · [Comunicación entre nodos](../evidence/cluster/cross-node.txt)
+- `network-isolation.txt` registra rechazo de ambas peticiones al Service desde el Pod sin permiso. El conjunto de pruebas acredita los flujos concretos ensayados. `resources.txt` registra una muestra instantánea de `1944m/10539Mi` en PC-A y `330m/4435Mi` en PC-B. [Aislamiento](../evidence/cluster/network-isolation.txt) · [Recursos observados](../evidence/cluster/resources.txt)
 
-The brief gives December 14, 2026 as the submission deadline and December 15, 2026 for the presentation.
+## Recuperación del gateway web
 
-## Functional completeness
+Se partió de tres copias preparadas. El ensayo completo eliminó de forma ordenada la copia de PC-B. Kubernetes creó su sustituta y el observador registró un mínimo de **dos endpoints preparados**. La orden se registró a las `15:37:04.253` y la primera observación con tres endpoints preparados a las `15:37:18.481`, una recuperación observada de **14,23 s**. El cliente accedió a `/health` del Service interno desde un Pod autorizado, por lo que el ensayo cubre el camino interno de salud. [Estado inicial](../evidence/replication/before.txt) · [Ensayo completo](../evidence/replication/recovery-run2.txt)
 
-The team must define the required functional scope for P4. Create a feature checklist from the agreed requirements, map each requirement to the responsible component and user flow, and record implementation and test evidence. The supplied brief leaves the exact functional scope to the team, so this document does not invent that list.
+El valor **10,28 s** del primer ensayo, interrumpido, procede del historial operativo. El archivo conservado para el otro intento solo registra que el script declinó borrar el Pod indicado y no permite recalcular ese intervalo. [Registro parcial](../evidence/replication/recovery.txt)
 
-## Required scenarios and current branch status
+En el ensayo completo, **345 de 360 solicitudes** devolvieron éxito y **15** fallaron, una tasa observada de **95,83 %**. Solo un fallo con marca identificable, `15:37:13.157`, cayó dentro del intervalo observado. Los demás fallos con marca legible aparecieron después. El cliente presenta marcas temporales no monótonas y una línea con formato irregular. La correlación temporal es insuficiente para atribuir los fallos a la eliminación del Pod, al enlace u otra causa. El resultado solo caracteriza esa sonda y ese intervalo. [Registro del cliente](../evidence/replication/cliente.log)
 
-| P4 requirement | Required pattern / scope | Status in `lina-work` | What is still needed |
-|---|---|---|---|
-| Performance scenario 1 | Load Balancer Pattern and performance testing | Not implemented as a load-balancing deployment in the inspected Compose file | Define the scenario, select the load-balancer design, implement it, and measure distribution/latency/throughput/failure behavior |
-| Performance scenario 2 | Another team-defined performance/scalability pattern | Not selected in the inspected branch | Team decision, quality-attribute scenario, implementation, and performance evidence |
-| Reliability scenario 1 | Replication Pattern: Hot, Warm, or Cold Spare | No replication topology found in the inspected Compose file | Select a spare strategy, define failover behavior and recovery objectives, implement, and test it |
-| Reliability scenario 2 | Service Discovery Pattern | Docker Compose service-name DNS is used; no separate service registry or HA discovery service is present | Decide whether Compose DNS meets the course's pattern requirement; otherwise implement and test a dedicated solution |
-| Reliability scenario 3 | Cluster Pattern | No multi-node cluster deployment found in the inspected Compose file | Define cluster membership, coordination, failure handling, deployment, and tests |
-| Reliability scenario 4 | One team-defined reliability pattern | Not selected in the inspected branch | Team decision, scenario, implementation, and failure/recovery evidence |
-| Interoperability | One interoperability scenario | Existing REST/JSON, WebSocket, and RabbitMQ integrations exist; no formal P4 scenario is documented | Choose a concrete cross-component or client integration boundary and document compatibility requirements, tactics, pattern, and verification |
+## Incidente de replicación MySQL
 
-## Existing material that can be reused
+Durante la etapa 1, `mysql-1` estaba `Ready`, pero `SHOW REPLICA STATUS` no devolvía filas. El sondeo inicial comprobaba que el servidor aceptaba conexiones. El arranque intentaba usar una contraseña de replicación de **64 caracteres** y MySQL rechazó `CHANGE REPLICATION SOURCE TO` con error `3056`. `SOURCE_PASSWORD` admite hasta 32 caracteres. PostgreSQL ya notificaba `streaming`. [Límite de MySQL 8.4](https://dev.mysql.com/doc/refman/8.4/en/change-replication-source-to.html)
 
-- `docs/architecture.md` contains the current C&C, Deployment, Layered, and Decomposition descriptions for the supplied branch.
-- `docs/security.md` consolidates the current security architecture and the recorded P3 security evidence.
-- `docs/testing-performance.md` summarizes the tracked k6 suite and its recorded results.
-- `backend/documentation.md` and the component-specific documentation contain more detailed service contracts. Those contracts should be checked against the implementation before they are copied into the P4 artifact.
-- `docs/gateways-orquestadores-implementado.pdf`, `docs/pruebas-app-android-gateway-movil.pdf`, `docs/app-android-partida-local-y-borrado.pdf`, `docs/escenarios-seguridad-reverse-proxy.pdf`, and `docs/evidencias/` preserve implementation and test evidence.
+La reparación histórica generó una contraseña de 32 caracteres, sincronizó la cuenta de replicación del primario, el Secret `mysql-credentials` y `.env.k3s`, revocó la contraseña anterior y recreó únicamente `mysql-1` conservando su PVC. El StatefulSet quedó con partición de actualización `1` para preservar el Pod primario durante la intervención. Tras la reparación se verificaron hilos de E/S y SQL activos, TLS, GTID consistente, retardo de cero observado, `read_only`, persistencia de `super_read_only` y rechazo de una escritura. Los dos conjuntos MongoDB presentaron primario y secundario saludables, sincronización inicial completa y retardo de cero desde la perspectiva del primario. Esas comprobaciones provienen del historial operativo. Los directorios de evidencia del clúster y del gateway no contienen los volcados de bases. Ninguna de estas comprobaciones ejercita la promoción de una base en este clúster.
 
-## Security carry-forward
+La integración incluye el límite en el validador de credenciales, la validación de longitud en el bootstrap, el montaje del sondeo por rol y controles negativos. El bootstrap conserva el historial GTID al reanudar una réplica existente. El sondeo del secundario exige que ambos hilos estén activos y se cumpla el modo de solo lectura. La partición `1` se aplicó al perfil temporal usado por el clúster. La guía conserva ese parámetro para mantenimiento dirigido y describe la instalación nueva con las credenciales corregidas desde la etapa 0. [Validador de credenciales](../k8s/herramientas/crear_secrets.py) · [Bootstrap](../k8s/mysql/replica.sh) · [Sondeo](../k8s/mysql/readiness.sh) · [Montaje y StatefulSet](../k8s/mysql/statefulset.yaml) · [Controles estáticos](../k8s/validar_k8s.py) · [Etapa de datos](deployment.md#etapa-1-infraestructura-de-datos)
 
-The assignment says the P3 security scenarios must be ensured again during the reliability redesign. Carry forward:
+## Ejecución del balanceo HTTP
 
-- Reverse Proxy.
-- Network Segmentation.
-- Rate Limiting.
-- Secure Channel (TLS) with WAF.
+El 13 de diciembre de 2026 se ejecutaron los doce ensayos HTTP de 90 s con la secuencia de una, tres, tres y una réplica por tratamiento. Se usaron 10 y 30 solicitudes/s con reutilización de conexiones y 10 solicitudes/s con conexiones nuevas. Los doce procesos k6 terminaron con código cero y el registro final confirma tres réplicas disponibles y tres endpoints preparados. La variante WebSocket sigue disponible para otro ensayo. [Protocolo](../performance/load-balancer/README.md) · [Registro de ejecución](../evidence/load-balancer/ejecucion-http.json)
 
-For every P4 pattern, verify that it does not create a direct path around the WAF, expose backend ports, weaken internal certificate verification, bypass authentication, or remove rate limiting.
+El ejecutor clasificó siete ventanas de red como estables y cinco como inestables. Solo dos de los seis pares conservaron un enlace estable en ambos brazos. Se registró tráfico atribuible a las tres réplicas en cinco de los seis ensayos con tres Pods. Estos conteos describen la ejecución y la cobertura de sus mediciones. El equipo conserva el análisis de latencia, caudal, errores, consumo y reparto para el informe académico.
 
-## Evidence rules for the final artifact
+## Limitaciones experimentales
 
-For every scenario, keep these states separate:
-
-1. **Proposed:** included in an architecture proposal but not present in code/configuration.
-2. **Implemented:** visible in source code or deployment configuration.
-3. **Tested:** a test or experiment has been run, with its setup and results recorded.
-4. **Verified in the integrated runtime:** the feature has been tested in the running system, not only with mocks or static checks.
-
-## P4 work order
-
-1. Agree on the two performance patterns and four reliability patterns as a team.
-2. Define each quality-attribute scenario before implementation, including stimulus, environment, response, and measurable response target.
-3. Choose which existing service is the first candidate for replication, load balancing, discovery, and clustering. Identify stateful components and data-consistency constraints before adding replicas.
-4. Define the interoperability boundary and its compatibility requirements. Existing candidates include gateway-to-service REST/JSON, game WebSockets, or RabbitMQ event contracts.
-5. Implement one pattern at a time and add repeatable tests that demonstrate the intended quality attribute.
-6. Re-run the P3 security checks after every change to ingress, routing, identity, networks, or certificates.
-7. Update the views and produce the final P4 Markdown/PDF pair only when the architecture and evidence agree.
+- El historial operativo registra pérdida del **10 % en 60 paquetes**, RTT medio de aproximadamente **535 ms** y máximo de aproximadamente **6.056 ms**. También registra episodios `NotReady`, fallos intermitentes de readiness de MySQL y recuperación automática de PC-B. La pérdida y el retardo pueden afectar las mediciones. Para una correlación de rendimiento deben usarse muestras temporales del enlace y los logs de cada ensayo. [Protocolo de balanceo](../performance/load-balancer/README.md)
+- Cada conjunto MongoDB temporal necesita sus dos votantes para operaciones con mayoría. Las bases SQL usan replicación asíncrona y el almacenamiento se vincula a discos locales. PC-A concentra el plano de control y la entrada. Tres Pods del gateway se distribuyeron en dos dominios físicos. La arquitectura de dos nodos conserva estos límites de disponibilidad. [Persistencia y colocación](architecture.md#persistencia-y-recuperación-de-datos)
+- Los tiempos de recuperación se miden en los instantes observados de la API y del cliente. La muestra carece de evidencia para afirmar continuidad de sesiones, disponibilidad completa de la aplicación o tolerancia a la pérdida de un equipo.

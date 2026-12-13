@@ -1,5 +1,8 @@
 # Pruebas de rendimiento (k6)
 
+Para Kubernetes, use el [protocolo Load Balancer del Prototipo 4](load-balancer/README.md). Los escenarios que siguen corresponden al entorno histórico con [Docker Compose](../docs/archive/compose-prototipo-3.md).
+
+
 Pruebas de carga de la web y de la app móvil contra el stack levantado con `docker compose up -d`. Entran por las
 mismas puertas que los usuarios: los WAF por HTTPS (`https://localhost:8443` web, `https://localhost:8444` app).
 El informe con los resultados y su análisis está en `docs/pruebas-rendimiento-k6.pdf`.

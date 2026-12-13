@@ -1,0 +1,4 @@
+NAME                                     READY   STATUS    RESTARTS   AGE   IP           NODE   NOMINATED NODE   READINESS GATES
+api-gateway-component-64cc74c988-jv56n   1/1     Running   0          61m   10.42.1.14   pc-b   <none>           <none>
+api-gateway-component-64cc74c988-r9x4n   1/1     Running   0          61m   10.42.0.28   pc-a   <none>           <none>
+api-gateway-component-64cc74c988-tps9j   1/1     Running   0          61m   10.42.0.29   pc-a   <none>           <none>

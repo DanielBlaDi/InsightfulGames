@@ -1,7 +1,6 @@
-# Despliegue y pruebas en K3s (3 nodos)
+# Referencia PowerShell y pruebas previas de K3s
 
-Procedimiento por etapas para desplegar y probar los manifiestos de `k8s/` en el clúster de PC-A, PC-B y PC-C. Los comandos están en
-PowerShell; con `kubectl` en Linux son los mismos, salvo las funciones `*-Ig*` de `k3s.ps1`.
+Referencia de preparación en PowerShell y antecedentes de K3d para el perfil normal de tres nodos. El procedimiento vigente, con comandos Bash y el perfil temporal que se desplegó en PC-A y PC-B, está en la [guía de K3s](../docs/deployment.md). Consulte la [evaluación](../docs/p4-readiness.md) para los resultados del entorno integrado.
 
 > **Estado.** Nada se ha aplicado al clúster de tres nodos. Los tiempos y comportamientos de las secciones 8 y 9 son **lo esperado**,
 > no resultados medidos. Antes de empezar: [PENDIENTES.md](PENDIENTES.md).
@@ -115,8 +114,11 @@ Nunca por el repositorio ni por un chat compartido. Hay dos opciones:
 te entrega dos cosas: el certificado de la CA del clúster (público, `server-ca.crt`) y un token temporal:
 ```bash
 # en el servidor, lo ejecuta infraestructura
-kubectl apply -f rbac.yaml
-kubectl -n insightfulgames create token equipo-pruebas --duration=8h
+kubectl apply -f k8s/propuestas/acceso-equipo/rbac.yaml
+umask 077
+IG_TOKEN_DIR=$(mktemp -d)
+kubectl -n insightfulgames create token equipo-pruebas --duration=8h > "$IG_TOKEN_DIR/equipo.token"
+# Transferir el archivo por el canal privado aprobado y retirar la copia temporal.
 ```
 Con eso, en PowerShell se arma un kubeconfig propio. El token se pide sin eco, así que no queda en el historial:
 ```powershell
@@ -312,7 +314,7 @@ Endpoints, y `validar_k8s.py` lo impide.
 
 ---
 
-## 8. Pruebas de recuperación (diseño; **no ejecutadas**)
+## 8. Diseño de pruebas de recuperación para tres nodos
 
 El procedimiento paso a paso, con comandos y criterios de aprobación, está en [PRUEBAS-3-NODOS.md](PRUEBAS-3-NODOS.md).
 
@@ -524,18 +526,11 @@ K3s v1.35.5. Detalle en [`docs/evidencias/fase2-k3d/`](../docs/evidencias/fase2-
 | Origen WebSocket desde `insightfulgames-acceso` | 4401 con el origen configurado y 4403 con uno ajeno |
 | P1 sobre el gateway web y sobre Botcito de juego, una ronda cada uno | Reemplazo Ready en 27 s y 31 s; 240 de 240 y 49 de 49 peticiones correctas a través del Service |
 
-Las bases, Game Logic, los hubs, los workers y el borde **no se han ejecutado en ningún clúster**: necesitan las etapas 1 a 5.
+El alcance de la ejecución anterior en K3d fue gateway y Botcito. En el ambiente de referencia posterior se completaron las seis etapas y se realizaron comprobaciones de las bases, el clúster y la sustitución del gateway. [Resultados integrados de dos nodos](../docs/p4-readiness.md)
 
-### Falta ejecutar en el clúster
+### Validaciones pendientes en la topología ampliada
 
-1. `--dry-run=server` de las seis etapas en el clúster real (en K3d pasó; la versión de K3s puede ser otra).
-2. El despliegue, con los criterios de la sección 5.3.
-3. `Test-IgConectividad`: confirmar que K3s aplica las NetworkPolicy.
-4. Que los NodePort no respondan fuera de Tailscale, y que llegue la IP real del cliente.
-5. Un respaldo y una restauración reales.
-6. Las pruebas P1 a P7 y la medición de recursos con carga (fase 3).
-
-Hasta completar el punto 6 no se puede afirmar que exista tolerancia a fallos.
+Continúan pendientes la pérdida controlada de un equipo, la conmutación y restauración de bases, la regresión de los controles de seguridad y las mediciones de rendimiento en la topología ampliada. El [protocolo de tres nodos](PRUEBAS-3-NODOS.md) conserva las hipótesis y procedimientos planificados.
 
 ---
 
@@ -586,7 +581,7 @@ Despliega solo lo que llega a Ready sin bases de datos ni RabbitMQ: `comun/`, el
 docker build -t api-gateway-component:dev -f backend\api-gateway\Dockerfile backend
 docker build -t botcito-component:dev backend\botcito-component
 docker tag botcito-component:dev botcito-analysis-component:dev
-k3d image import api-gateway-component:dev botcito-component:dev botcito-analysis-component:dev -c <nombre-del-clúster>
+k3d image import api-gateway-component:dev botcito-component:dev botcito-analysis-component:dev -c "$IG_K3D_CLUSTER"
 
 # JWT de prueba: aleatorio, nunca se muestra (Git Bash; en PowerShell, Read-IgSecreto de la sección 5.2)
 kubectl --context $ctx -n insightfulgames create secret generic insightful-jwt --from-literal=JWT_SECRET="$(openssl rand -base64 48)"   # ⚠
@@ -642,8 +637,9 @@ equipo con unos **8 GB libres para Docker**: en uno de 6 GB con otras aplicacion
 
 ```bash
 docker build -t game-logic-component:dev backend/GameLogic                       # unos 20 min la primera vez
-k3d node create agente --cluster <nombre-del-clúster> --role agent --replicas 2  # ⚠ dos nodos más
-k3d image import api-gateway-component:dev game-logic-component:dev -c <nombre-del-clúster>
+read -r -p "Nombre del clúster local K3d: " IG_K3D_CLUSTER
+k3d node create agente --cluster "$IG_K3D_CLUSTER" --role agent --replicas 2  # ⚠ dos nodos más
+k3d image import api-gateway-component:dev game-logic-component:dev -c "$IG_K3D_CLUSTER"
 kubectl --context $ctx -n insightfulgames scale deploy/botcito-component deploy/botcito-analysis-component --replicas=0   # ⚠ libera memoria
 kubectl --context $ctx -n insightfulgames create secret generic game-logic-secrets \
   --from-literal=MONGO_URL='mongodb://mongo-0.mongo-headless:27017/insightfulgames_desarrollo?serverSelectionTimeoutMS=5000' \

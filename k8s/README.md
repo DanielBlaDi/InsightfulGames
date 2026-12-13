@@ -1,24 +1,17 @@
-# Kubernetes (K3s): manifiestos de InsightfulGames
+# Manifiestos Kubernetes de InsightfulGames
 
-Manifiestos de los **22 servicios** para un clúster K3s de tres nodos (PC-A, PC-B y PC-C) unidos por Tailscale.
+La arquitectura principal se despliega en K3s. La integración del Prototipo 4 ejecutó **33 Pods** en dos nodos Tailscale, incluidos tres gateways web. Los manifiestos base definen la topología de **38 Pods** y tres nodos. El perfil reducido versionado contiene **35 Pods**, requiere tres nodos por la antiafinidad de MongoDB y sirve de base al perfil temporal. [Evaluación en dos nodos](../docs/p4-readiness.md)
 
-**Estado: preparados y sin desplegar.** Solo se han validado de forma estática, y las bases y el borde además en contenedores sueltos. Nada se
-ha aplicado al clúster de tres nodos. Quedan marcadores por completar y decisiones por aprobar: **[PENDIENTES.md](PENDIENTES.md)**.
-
-**Para desplegar en los 3 PCs: [DESPLIEGUE-3-PCS.md](DESPLIEGUE-3-PCS.md)**, de cero a la aplicación funcionando, con los scripts que
-automatizan cada paso.
-
-En un K3d local de un nodo se probaron antes de esta reorganización el gateway web y Botcito, sus NetworkPolicy y la recuperación al
-borrar un Pod ([evidencias](../docs/evidencias/fase2-k3d/README.md)). Esas pruebas no cubren la configuración completa.
+**Para desplegar siga la [guía reproducible de K3s](../docs/deployment.md).** Allí se preparan el clúster, las credenciales, los certificados y el perfil de dos nodos, y se aplican las seis etapas. [Ampliación a tres nodos](DESPLIEGUE-3-PCS.md)
 
 ## 1. Documentos
 
 | Documento | Para qué |
 |---|---|
-| [DESPLIEGUE-3-PCS.md](DESPLIEGUE-3-PCS.md) | **Orden completo del despliegue en los 3 PCs**: Linux, Tailscale, K3s, imágenes, Secrets, etapas y prueba de humo |
-| [GUIA-DESPLIEGUE-3-PCS.pdf](GUIA-DESPLIEGUE-3-PCS.pdf) | La misma guía para imprimir, más detallada (quién hace cada paso, resultados esperados, problemas frecuentes, hoja de datos). Fuente: `guia-pdf/` |
-| [PENDIENTES.md](PENDIENTES.md) | Marcadores, decisiones por aprobar e incompatibilidades |
-| [K3S.md](K3S.md) | Despliegue por etapas, consultas y pruebas |
+| [DESPLIEGUE-3-PCS.md](DESPLIEGUE-3-PCS.md) | Perfil de expansión y pasos para incorporar PC-C |
+| [GUIA-DESPLIEGUE-3-PCS.pdf](GUIA-DESPLIEGUE-3-PCS.pdf) | Documento histórico de preparación de tres equipos. Fuente `guia-pdf/` |
+| [PENDIENTES.md](PENDIENTES.md) | Variables según entorno y verificaciones pendientes |
+| [K3S.md](K3S.md) | Referencia PowerShell y antecedentes de laboratorio |
 | [ACCESO.md](ACCESO.md) | Nodos, Tailscale, NodePort, cortafuegos, certificados y segmentación |
 | [VARIABLES.md](VARIABLES.md) | Destino de cada variable del `.env`, y cómo crear los Secrets |
 | [IMAGENES.md](IMAGENES.md) | Docker Hub: nombres, construcción, publicación y actualización |
@@ -50,7 +43,7 @@ k8s/
 ├── pruebas/game_logic_replicas.py  Game Logic con varias réplicas sobre el mismo MongoDB (sin ejecutar todavía)
 ├── pruebas/caida_nodo_k3d.sh   caída de un nodo agente en K3d con clientes activos (sin ejecutar todavía)
 ├── propuestas/             cuenta limitada para el equipo (RBAC)
-├── herramientas/           crear_secrets.py, capacidad.py, render.py y k3s.ps1 (consultas);
+├── herramientas/           preparar_perfil.py, verificar_imagenes.py, crear_secrets.py, capacidad.py y k3s.ps1;
 │                           para los PCs: comprobar_nodo.sh, instalar_nodo.sh, certificado_tailscale.sh,
 │                           completar_marcadores.py y publicar_imagenes.sh (DESPLIEGUE-3-PCS.md)
 ├── secrets.example.yaml    claves de los Secrets, solo con marcadores
@@ -82,7 +75,7 @@ k8s/
 | `mysql` | `mysql` | StatefulSet | 1 + 2 | 3306 | 1 |
 | `postgres-profile` | `postgres-profile` | StatefulSet | 1 + 2 | 5432 | 1 |
 
-Los nombres y puertos de los Services son los de Compose. En `compose.yaml` el frontend se llama `frontend`, y su contenedor, `frontend-component`.
+La tabla indica el perfil normal. En el temporal, cada base tiene dos instancias y Botcito de análisis tiene dos Pods. El Service web conserva tres réplicas deseadas y el selector permanece igual.
 
 ## 4. Criterios comunes
 
@@ -100,9 +93,8 @@ Los nombres y puertos de los Services son los de Compose. En `compose.yaml` el f
 ## 5. Validar
 
 ```bash
-pip install pyyaml
-python k8s/validar_k8s.py --controles-negativos
+python3 -B k8s/validar_k8s.py --controles-negativos
 ```
 
-Usa `kubectl kustomize` si `kubectl` está instalado. Si no, un renderizador en Python que solo admite lo que usan estos archivos:
+Valida las plantillas y los marcadores previstos. El [renderizador de perfiles](herramientas/preparar_perfil.py) verifica que los YAML de despliegue estén completos. El validador estático usa `kubectl kustomize` si `kubectl` está instalado. Si no, un renderizador en Python que solo admite lo que usan estos archivos:
 **antes de desplegar hay que repetirlo con `kubectl`.**

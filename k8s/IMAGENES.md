@@ -1,6 +1,6 @@
 # Imágenes y Docker Hub
 
-Registro acordado: Docker Hub. **No se ha publicado nada ni se ha iniciado sesión.**
+El despliegue de referencia descargó las imágenes de Docker Hub. Las 15 imágenes de la aplicación están en `transformaciones/kustomization.yaml` con la etiqueta `b61c15f64927`. El inventario experimental de 21 referencias para `linux/amd64` incluyó cinco imágenes externas y BusyBox de diagnóstico. El [verificador](herramientas/verificar_imagenes.py) comprueba las referencias del perfil renderizado mediante Skopeo sin descargar imágenes ni contactar con Kubernetes. [Guía operativa](../docs/deployment.md#3-credenciales-imágenes-y-renderizado-temporal)
 
 ## 1. Convención
 
@@ -52,7 +52,7 @@ Los Pods de prueba usan además `busybox:1.36.1`.
 ⚠ Publica en un servicio externo: solo después de la aprobación. Con el árbol de Git limpio, para que la etiqueta diga la verdad.
 
 `herramientas/publicar_imagenes.sh --espacio <espacio> [--publicar]` hace exactamente esto, con las comprobaciones (simula por
-defecto; [DESPLIEGUE-3-PCS.md](DESPLIEGUE-3-PCS.md), fase 6). A mano:
+defecto). Las órdenes siguientes corresponden a una publicación nueva y requieren autorización.
 
 ```bash
 git diff --quiet HEAD || echo "hay cambios sin commit: no construir"
@@ -88,11 +88,11 @@ unset TOKEN
 El token pasa un instante como argumento de `kubectl`: hacerlo en un equipo de un solo usuario. Si son públicos, no hace falta: Kubernetes
 ignora el Secret que falta.
 
-Docker Hub limita las descargas, y más las anónimas. Los tres nodos descargan por separado: en el primer despliegue conviene avanzar por etapas.
+Docker Hub limita las descargas, y más las anónimas. Cada nodo descarga por separado: en el primer despliegue conviene avanzar por etapas.
 
 ## 6. Actualizar
 
 1. Construir y publicar con el commit nuevo.
 2. Cambiar `newTag` en `transformaciones/kustomization.yaml` (las 15 a la vez).
-3. `python k8s/validar_k8s.py` y `kubectl diff -k k8s/etapas/<n>`.
-4. `kubectl apply -k k8s/etapas/<n>`. Para volver atrás, la etiqueta anterior.
+3. Ejecute `python3 -B k8s/validar_k8s.py` y vuelva a renderizar el perfil efectivo.
+4. Ejecute `kubectl diff -f <etapa-renderizada>` antes de aplicar el archivo. Conserve la referencia anterior para una reversión programada.

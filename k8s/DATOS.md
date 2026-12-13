@@ -1,22 +1,22 @@
 # Bases de datos, RabbitMQ y almacenamiento
 
-Las bases empiezan **vacías**: no se importa nada de Compose. No hay nada desplegado.
+Una instalación nueva inicializa PVC vacíos. La migración de datos de Compose requiere un plan de exportación y restauración aparte. El [entorno observado](../docs/p4-readiness.md#incidente-de-replicación-mysql) usó nueve Pods de datos.
 
 ## 1. Topología
 
+La tabla corresponde al perfil temporal de dos nodos. El perfil normal de tres nodos añade una copia a cada base. El perfil reducido de tres nodos añade una copia a los dos conjuntos MongoDB.
+
 | Motor | Instancias | Replicación | Si cae el principal |
 |---|---|---|---|
-| MongoDB (Game Logic) | 1 primario + 2 secundarios | Replica Set `rs0`, con votos y mayoría de 2 | **Conmuta solo** |
-| MongoDB Analysis (Tutor, Analysis Worker) | 1 + 2 | Igual | **Conmuta solo** |
-| MySQL (Auth) | 1 principal + 2 réplicas | Asíncrona con GTID, por TLS | **Promoción manual** (sección 5) |
-| PostgreSQL (Profile) | 1 + 2 | *Streaming* físico asíncrono | **Promoción manual** |
+| MongoDB (Game Logic) | 1 primario + 1 secundario | Replica Set `rs0`, mayoría de 2 | Se pierde la mayoría si falta un votante |
+| MongoDB Analysis (Tutor, Analysis Worker) | 1 + 1 | Replica Set independiente `rs0`, mayoría de 2 | Se pierde la mayoría si falta un votante |
+| MySQL (Auth) | 1 principal + 1 réplica | Asíncrona con GTID, por TLS | **Promoción manual** (sección 5) |
+| PostgreSQL (Profile) | 1 + 1 | *Streaming* físico asíncrono | **Promoción manual** |
 | RabbitMQ | 1 | — | Espera a que vuelva su nodo (sección 6) |
 
-- Cada copia va en un nodo distinto, por antiafinidad **obligatoria**, con su propio volumen. Con un nodo caído, una copia de cada base
-  queda `Pending`: es lo esperado.
-- **Replicar no es respaldar:** un borrado accidental llega a las réplicas en segundos. Los respaldos están en [RESPALDOS.md](RESPALDOS.md).
-- Al replicar de forma asíncrona, promover una réplica puede perder las últimas escrituras. MongoDB no pierde lo confirmado: la aplicación
-  usa `w=majority`.
+- Cada copia de una base requiere un nodo distinto por antiafinidad obligatoria y su propio volumen. Ante la pérdida de un nodo, el PVC local permanece ligado al disco que lo aloja.
+- Las bases SQL replican de forma asíncrona. Una promoción puede perder cambios que aún no hayan llegado. Las aplicaciones MongoDB usan `w=majority` y necesitan los dos miembros del perfil temporal para confirmar esas escrituras.
+- Un borrado lógico puede replicarse. Los procedimientos de copia y restauración se conservan en [RESPALDOS.md](RESPALDOS.md).
 
 ## 2. Cómo se forma cada grupo
 
@@ -30,25 +30,16 @@ Es automático en el primer arranque, y no se repite si ya hay datos:
 
 ## 3. Almacenamiento
 
-**Pendiente de aprobación (A2).** Los manifiestos no fijan `storageClassName`: usan la clase por defecto del clúster.
+Los manifiestos usan la clase de almacenamiento predeterminada. El entorno desplegado empleó `local-path` de K3s. Los volúmenes son locales y el aprovisionador usa el disco del nodo asignado. Una solución de almacenamiento distribuido como Longhorn introduciría otra capa de replicación, con coste adicional de memoria, disco y tráfico sobre la tailnet. RabbitMQ mantiene un único volumen y constituye un caso separado.
 
-| | a) `local-path` (recomendada) | b) Longhorn |
-|---|---|---|
-| Dónde está el dato | En el disco de un nodo | Copiado en varios nodos |
-| Si cae el nodo | Esa copia no se mueve; sirven las otras dos | El volumen se monta en otro nodo |
-| Coste | Ninguno: viene con K3s | Más CPU, memoria y disco, y tráfico de réplica por Tailscale |
-| Copias de cada dato | 3, las de la propia base | Hasta 9: 3 de la base × 3 del volumen |
+| Volumen | Tamaño por copia | Copias en el perfil temporal | Copias en el perfil normal |
+|---|---:|---:|---:|
+| `mongo` y `mongo-analysis` | 10 Gi | 2 por base | 3 por base |
+| `mysql` y `postgres-profile` | 5 Gi | 2 por base | 3 por base |
+| `rabbitmq` | 2 Gi | 1 | 1 |
+| `respaldos` (opcional, PC-A) | 20 Gi | 1 si se habilita | 1 si se habilita |
 
-**Recomendación: a).** Las bases ya se replican solas, y duplicarlo en el disco no compensa. RabbitMQ, con una sola copia, es la excepción.
-
-| Volumen | Tamaño | Volúmenes |
-|---|---|---|
-| `mongo`, `mongo-analysis` | 10 Gi | 3 + 3 |
-| `mysql`, `postgres-profile` | 5 Gi | 3 + 3 |
-| `rabbitmq` | 2 Gi | 1 |
-| `respaldos` (PC-A) | 20 Gi | 1 |
-
-Suman 30 Gi por nodo, más 2 Gi donde esté RabbitMQ y 20 Gi en PC-A.
+El perfil temporal reserva 62 GiB de PVC sin respaldos, 30 GiB por nodo para las bases y 2 GiB donde se programe RabbitMQ.
 
 **Límites de `local-path`:**
 - No hace cumplir el tamaño: una base puede llenar el disco del nodo.
@@ -64,41 +55,7 @@ seguir en el principal.
 
 ## 5. Promover una réplica (MySQL y PostgreSQL)
 
-Solo si el principal no va a volver pronto. Si vuelve en minutos, esperar es más seguro: no se pierde nada.
-
-**1. Elegir la réplica más adelantada.** El ejemplo promueve la 1.
-```bash
-n='-n insightfulgames'
-# MySQL: la que tenga el conjunto de GTID mayor
-for i in 1 2; do kubectl $n exec mysql-$i -c mysql -- sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -N -e "SELECT @@gtid_executed"'; done
-# PostgreSQL: la posición mayor
-for i in 1 2; do kubectl $n exec postgres-profile-$i -c postgres -- sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "SELECT pg_last_wal_receive_lsn()"'; done
-```
-
-**2. ⚠ Promoverla.**
-```bash
-kubectl $n exec mysql-1 -c mysql -- sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -e "STOP REPLICA; RESET REPLICA ALL; SET PERSIST super_read_only=OFF; SET PERSIST read_only=OFF;"'
-kubectl $n exec postgres-profile-1 -c postgres -- sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT pg_promote()"'
-```
-
-**3. ⚠ Dirigir la aplicación a ella.** En `services.yaml`, `statefulset.kubernetes.io/pod-name: mysql-1`, y en `statefulset.yaml`,
-`PRINCIPAL: mysql-1` **en todos los sitios donde aparece**. Después, `validar_k8s.py` y `kubectl apply -k k8s/mysql`. En PostgreSQL, igual.
-
-**4. ⚠ Hacer que la otra réplica siga a la nueva.**
-```bash
-kubectl $n exec mysql-2 -c mysql -- sh -c "MYSQL_PWD=\"\$MYSQL_ROOT_PASSWORD\" mysql -uroot -e \"STOP REPLICA; CHANGE REPLICATION SOURCE TO SOURCE_HOST='mysql-1.mysql-headless'; START REPLICA;\""
-# PostgreSQL: volver a clonarla, como en el paso 5
-```
-
-**5. ⚠ Reincorporar el antiguo principal.** Al volver arranca con sus datos viejos y acepta escrituras, aunque el Service ya no le envía
-tráfico. Se borra su copia y se crea de nuevo como réplica:
-```bash
-kubectl $n delete pvc data-mysql-0 --wait=false
-kubectl $n delete pod mysql-0
-```
-Antes, comprobar que la nueva principal tiene los datos. Este paso destruye lo que el antiguo principal no llegó a replicar.
-
-**MongoDB no necesita nada de esto.** Si un miembro pierde su disco, se borran su PVC y su Pod, y copia los datos de los otros dos.
+La promoción es manual y no se validó en el clúster de referencia. Antes de promover, aísle el primario anterior para impedir escrituras concurrentes, identifique la copia más adelantada por conjunto GTID o LSN aplicado, revise la pérdida de datos aceptable y confirme un respaldo recuperable. Los Services de escritura y la variable `PRINCIPAL` deben apuntar a la misma instancia después de una promoción. La reincorporación del antiguo primario requiere verificar divergencia y preparar una reinicialización controlada si corresponde. No elimine un PVC para diagnosticar replicación.
 
 ## 6. RabbitMQ
 
@@ -127,3 +84,29 @@ cubre volúmenes, programación, NetworkPolicy ni caída de nodos.
 | MongoDB: `rs-init` forma el grupo, crea los usuarios y se puede repetir | Correcto |
 | MongoDB: sin la instancia 0, las escrituras siguen | Correcto |
 | Respaldo y restauración de los tres motores | Correcto ([RESPALDOS.md](RESPALDOS.md)) |
+
+
+## Verificación de MongoDB
+
+Desde el contexto administrativo, consulte el estado de ambas instancias de cada conjunto. La autenticación usa las variables del contenedor. La salida se limita a metadatos de sincronización.
+
+```bash
+for db in mongo mongo-analysis; do
+  for i in 0 1; do
+    kubectl -n insightfulgames exec "$db-$i" -c rs-init -- mongosh --quiet --nodb --eval '
+      const adm = new Mongo("mongodb://127.0.0.1:27017/?directConnection=true").getDB("admin");
+      adm.auth(process.env.MONGO_ROOT_USERNAME, process.env.MONGO_ROOT_PASSWORD);
+      const s = adm.runCommand({replSetGetStatus: 1});
+      if (!s.ok) quit(1);
+      print(JSON.stringify({
+        conjunto: s.set, mayoria: s.majorityVoteCount,
+        miembros: s.members.map(m => ({nombre: m.name.split(".")[0], salud: m.health,
+          estado: m.stateStr, optime: m.optimeDate})),
+        sincronizacionInicial: !!s.initialSyncStatus, ultimoCommit: s.optimes.lastCommittedWallTime
+      }));
+    '
+  done
+done
+```
+
+Se espera un `PRIMARY` y un `SECONDARY` con `health: 1` en cada conjunto, mayoría de dos, sincronización inicial completada y optimes comparables. Un secundario en `STARTUP2` o `RECOVERING` todavía requiere comprobación. El retardo observado describe solo el instante consultado. [Resultados del despliegue](../docs/p4-readiness.md#incidente-de-replicación-mysql)
