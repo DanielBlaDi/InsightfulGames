@@ -23,6 +23,7 @@ from app.config import Settings
 from app.db import create_mongo_client
 from app.errors import ApiError
 from app.events import EventPublisher
+from app.llm import create_llm
 from app.repository import AnalysisRepository
 from app.routes import router
 from app.service import TutorService
@@ -114,12 +115,17 @@ def create_app(
             owned.append(("publisher", current_publisher))
             await current_publisher.start()
 
-        app.state.service = TutorService(config, current_repository, current_publisher)
+        # Crear el proveedor LLM según configuración
+        llm_provider = create_llm(config)
+        app.state.llm = llm_provider
+
+        app.state.service = TutorService(config, current_repository, current_publisher, llm_provider)
         LOGGER.info(
-            "Tutor listo (engineVersion=%s, depth=%s..%s)",
+            "Tutor listo (engineVersion=%s, depth=%s..%s, llm_provider=%s)",
             config.engine_version,
             config.analysis_depth_default,
             config.analysis_depth_max,
+            config.llm_provider,
         )
 
         try:

@@ -1,14 +1,14 @@
-"""Configuración del Tutor leída del entorno (contrato, sección 16.5)."""
+"""Configuración del Tutor leída del entorno"""
 
 from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
 
-# Valor anónimo definido por el contrato para reemplazar un userId borrado (sección 7).
+# Valor anónimo definido por el contrato del prototipo 2 para reemplazar un userId borrado.
 ANONYMOUS_USER_ID = "00000000-0000-0000-0000-000000000000"
 
-# Nombres de mensajería fijados por el contrato (sección 17).
+# Nombres de mensajería fijados por el contrato del prototipo 2
 TUTOR_EVENTS_EXCHANGE = "tutor.events"
 ANALYSIS_REQUESTED_ROUTING_KEY = "tutor.analysis.requested"
 
@@ -46,13 +46,26 @@ class Settings:
     # Reactivaciones permitidas por análisis fallido. 0 desactiva la
     # reactivación: retryable siempre será false.
     analysis_max_reactivations: int = 3
-    llm_provider: str = "mock"
     log_level: str = "INFO"
     exchange: str = TUTOR_EVENTS_EXCHANGE
     routing_key: str = ANALYSIS_REQUESTED_ROUTING_KEY
     # Tiempo máximo para conectar y publicar en RabbitMQ. No es una variable
     # del contrato: la publicación nunca debe retrasar la respuesta al usuario.
     rabbitmq_timeout: float = field(default=5.0)
+
+    # --- LLM Configuration (LLM provider y credentials) ---
+    # Proveedor LLM: mock, openai_compat, gemini, openai
+    llm_provider: str = "mock"
+    # URL base del proveedor (OpenAI, Gemini-compatible, etc.)
+    llm_base_url: str = ""
+    # API key del proveedor
+    llm_api_key: str = ""
+    # Modelo a usar (gpt-4o-mini, gemini-2.5-flash, etc.)
+    llm_model: str = ""
+    # Timeout de conexión en segundos
+    llm_timeout_s: int = 15
+    # Reintentos para errores transitorios
+    llm_max_retries: int = 1
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -73,6 +86,14 @@ class Settings:
         if not 1 <= port <= 65535:
             raise ValueError("PORT debe ser un puerto válido")
 
+        # LLM configuration
+        llm_provider = _text_env("LLM_PROVIDER", "mock")
+        llm_base_url = _text_env("LLM_BASE_URL", "")
+        llm_api_key = _text_env("LLM_API_KEY", "")
+        llm_model = _text_env("LLM_MODEL", "")
+        llm_timeout_s = _int_env("LLM_TIMEOUT_S", 15)
+        llm_max_retries = _int_env("LLM_MAX_RETRIES", 1)
+
         return cls(
             port=port,
             mongo_analysis_url=_text_env(
@@ -88,6 +109,11 @@ class Settings:
             analysis_depth_default=depth_default,
             analysis_depth_max=depth_max,
             analysis_max_reactivations=max_reactivations,
-            llm_provider=_text_env("LLM_PROVIDER", "mock"),
+            llm_provider=llm_provider,
+            llm_base_url=llm_base_url,
+            llm_api_key=llm_api_key,
+            llm_model=llm_model,
+            llm_timeout_s=llm_timeout_s,
+            llm_max_retries=llm_max_retries,
             log_level=_text_env("LOG_LEVEL", "INFO").upper(),
         )

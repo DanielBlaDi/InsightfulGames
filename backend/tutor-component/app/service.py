@@ -8,7 +8,7 @@ Responsabilidades:
 - crear el análisis una sola vez por (gameId, engineVersion, language,
   detailLevel, depth), publicar el evento y responder 202/200;
 - reactivar un fallo transitorio con una actualización atómica;
-- entregar el informe y generar la explicación mock;
+- entregar el informe y generar la explicación (LLM o mock como fallback);
 - atender el borrado de cuenta de forma idempotente, con la decisión de qué conservar que toma el gateway.
 """
 
@@ -20,7 +20,8 @@ from typing import Any
 
 from app.config import ANONYMOUS_USER_ID, Settings
 from app.errors import ApiError
-from app.explanation import build_explanation
+from app.explanation import generate_explanation_with_llm
+from app.llm import LLM
 from app.models import (
     AnalysisRequest,
     is_retryable,
@@ -40,10 +41,12 @@ class TutorService:
         settings: Settings,
         repository: AnalysisRepository,
         publisher: Any,
+        llm: LLM | None = None,
     ):
         self._settings = settings
         self._repository = repository
         self._publisher = publisher
+        self._llm = llm if llm is not None else MockLLM()
 
     # ------------------------------------------------------------------ POST
     async def request_analysis(
@@ -209,8 +212,11 @@ class TutorService:
         language = document.get("language") or "es"
         explanation = document.get("explanation")
         if not isinstance(explanation, str) or not explanation.strip():
-            explanation = build_explanation(
+            # Generar explicación usando LLM (con verificación y fallback a mock)
+            explanation = generate_explanation_with_llm(
+                self._llm,
                 summary,
+                moves,
                 language=language,
                 detail_level=document.get("detailLevel") or "standard",
             )

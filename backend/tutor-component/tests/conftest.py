@@ -39,7 +39,11 @@ def build_settings(**overrides) -> Settings:
         analysis_depth_max=18,
         analysis_max_reactivations=3,
         llm_provider="mock",
-        http_timeout=5.0,
+        llm_base_url="",
+        llm_api_key="",
+        llm_model="",
+        llm_timeout_s=15,
+        llm_max_retries=1,
         log_level="WARNING",
     )
     values.update(overrides)

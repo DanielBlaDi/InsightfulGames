@@ -1,30 +1,28 @@
 # Tutor (`tutor-component`)
 
-Componente lógico del Prototipo 2. Implementa la **sección 16** del contrato
-vigente (`Documentación/CONTRATO_TECNICO_DEFINITIVO.docx.md`): recibe
+Componente lógico. Recibe
 solicitudes de análisis, valida que la partida esté terminada y sea
 analizable, crea el análisis una sola vez por clave, publica
 `tutor.analysis.requested` para el Analysis Worker, reactiva fallos transitorios
 y entrega el informe con su explicación.
 
-También atiende el **paso del Tutor en la saga de borrado de cuenta** (sección
-16.4.4): borra los análisis de las partidas que el gateway no marca como
+También atiende borra los análisis de las partidas que el gateway no marca como
 conservables y anonimiza los que se conservan de partidas `shared`.
 
 **El Tutor no llama a ningún servicio.** El gateway (web) lee la partida en Game
 Logic, comprueba la visibilidad y entrega al Tutor lo necesario: un *snapshot* de
 la partida al crear un análisis, y la lista de partidas a conservar al borrar una
-cuenta. Por eso el Tutor ya no tiene `GAME_LOGIC_URL` ni cliente HTTP.
+cuenta. Por eso el Tutor no tiene `GAME_LOGIC_URL` ni cliente HTTP.
 
 - Puerto: **8085** (`PORT`).
 - Rutas: solo `/internal/tutor/*` y `GET /health`. El gateway web publica
   `/tutor/*` y traduce.
-- Base de datos: MongoDB de análisis (contenedor propio, sección 18).
+- Base de datos: MongoDB de análisis.
 - Mensajería: exchange `tutor.events` (topic, durable), routing key
-  `tutor.analysis.requested` (sección 17).
+  `tutor.analysis.requested`.
 - El Tutor **no** llama a Botcito, no evalúa posiciones, no calcula `cpLoss` ni
-  clasificaciones. Eso es del Analysis Worker (sección 17).
-- La explicación es simulada (`LLM_PROVIDER=mock`).
+  clasificaciones. Eso es del Analysis Worker.
+- La explicación puede ser simulada o generada por LLM (`LLM_PROVIDER`).
 
 ## Estructura
 
@@ -32,14 +30,15 @@ cuenta. Por eso el Tutor ya no tiene `GAME_LOGIC_URL` ni cliente HTTP.
 tutor-component/
 ├── main.py                 # FastAPI, lifespan, handlers de error, /health
 ├── app/
-│   ├── config.py           # Settings desde el entorno (sección 16.5)
+│   ├── config.py           # Settings desde el entorno
 │   ├── db.py               # cliente Motor
 │   ├── repository.py       # colección analyses, índices, reactivación y borrado
 │   ├── models.py           # DTO, retryable y vista del documento
 │   ├── validation.py       # UUID, depth, textos → VALIDATION_ERROR
 │   ├── errors.py           # ApiError con { error: { code, message } }
 │   ├── events.py           # publicación AMQP con confirms y mandatory
-│   ├── explanation.py      # explicación determinista (LLM_PROVIDER=mock)
+│   ├── llm.py              # Protocolo LLM, implementaciones (mock, OpenAI-compatible)
+│   ├── explanation.py      # generación de explicaciones con LLM o mock
 │   ├── service.py          # reglas de negocio
 │   ├── routes.py           # rutas /internal/tutor/*
 │   └── timeutils.py        # fechas ISO 8601 UTC
@@ -94,7 +93,7 @@ rutas internas no se publican hacia el exterior.
 - La clave del análisis es `(gameId, engineVersion, language, detailLevel, depth)`.
   `engineVersion` sale de `ENGINE_VERSION` y solo lo decide el Tutor.
 
-Algoritmo (sección 16.4.1):
+Algoritmo:
 
 1. Valida el formato. (Que la partida exista y sea visible para el usuario lo
    comprueba el gateway: sin acceso o inexistente → `404 GAME_NOT_FOUND`, antes
@@ -111,7 +110,7 @@ Algoritmo (sección 16.4.1):
    responde `202`.
 
 Si la publicación en RabbitMQ falla, el análisis queda en `pending` y la
-respuesta sigue siendo `202`: el polling del Analysis Worker (sección 17) lo
+respuesta sigue siendo `202`: el polling del Analysis Worker lo
 recupera. **Un fallo de publicación nunca devuelve 503.**
 
 ## GET /internal/tutor/analyses/{id}
@@ -147,7 +146,7 @@ es visible para el usuario, el cliente recibe `404 ANALYSIS_NOT_FOUND`.
 
 ## GET /internal/tutor/analyses/{id}/result
 
-Solo con `status: completed`. Devuelve la forma de la sección 16.4.2:
+Solo con `status: completed`:
 
 ```json
 {
@@ -171,7 +170,7 @@ a partir de `summary` la primera vez que se lee y se guarda en el documento; no
 se regenera en lecturas posteriores. Si `averageCpLoss` es `null`, la
 explicación muestra «no disponible» en lugar de un `0` falso.
 
-## Reactivación de fallos (sección 16.4.3)
+## Reactivación de fallos
 
 | Caso | Resultado del POST |
 | :--- | :--- |
@@ -184,7 +183,7 @@ explicación muestra «no disponible» en lugar de un `0` falso.
 La reactivación conserva `analysisId`, la clave y el `requestedBy` original. El
 evento nuevo lleva un `eventId` distinto. Pedir otra `depth` es otro análisis.
 
-## Visibilidad (sección 16.4.2)
+## Visibilidad
 
 - `shared`: cualquier usuario con sesión que pueda ver la partida puede pedir y
   leer el análisis.
@@ -198,7 +197,7 @@ evento nuevo lleva un `eventId` distinto. Pedir otra `depth` es otro análisis.
 
 ## Borrado de cuenta: `game-ids` y `erase`
 
-Paso del Tutor en la saga (sección 16.4.4). El gateway resuelve la visibilidad en
+El gateway resuelve la visibilidad en
 Game Logic; el Tutor solo ejecuta. Es de **dos fases**:
 
 1. `GET /internal/tutor/users/{userId}/game-ids` devuelve los `gameId` distintos
@@ -234,11 +233,46 @@ anónimo, la operación no hace nada. `keepGameIds` con un UUID inválido →
 | `ANALYSIS_DEPTH_DEFAULT` | `15` | Profundidad si la petición no la envía |
 | `ANALYSIS_DEPTH_MAX` | `18` | Tope; por encima → `VALIDATION_ERROR` |
 | `ANALYSIS_MAX_REACTIVATIONS` | `3` | Reactivaciones por análisis; `0` las desactiva; debe ser `>= 0` |
-| `LLM_PROVIDER` | `mock` | En esta entrega solo existe `mock` |
+| `LLM_PROVIDER` | `mock` | Proveedor LLM: `mock`, `openai_compat`, `gemini`, `openai`, `ollama`, `groq`, `openrouter` |
+| `LLM_BASE_URL` | `""` (auto-detected) | URL base del proveedor (ej: `https://api.openai.com/v1`) |
+| `LLM_API_KEY` | `""` | API key del proveedor |
+| `LLM_MODEL` | `""` | Modelo a usar (ej: `gpt-4o-mini`, `gemini-2.5-flash`) |
+| `LLM_TIMEOUT_S` | `15` | Timeout de conexión en segundos |
+| `LLM_MAX_RETRIES` | `1` | Reintentos para errores transitorios |
 | `LOG_LEVEL` | `INFO` | Nivel de log |
 
 `RABBITMQ_TIMEOUT` (5 s por defecto) es un ajuste interno del publicador, no una
 variable del contrato: evita que un broker lento retrase la respuesta.
+
+## Configuración LLM
+
+El Tutor soporta múltiples proveedores de lenguaje a través de la API compatible OpenAI:
+
+```bash
+# Usar modelo real (ejemplo con OpenAI)
+export LLM_PROVIDER=openai_compat
+export LLM_BASE_URL=https://api.openai.com/v1
+export LLM_API_KEY=sk-tu-clave-aqui
+export LLM_MODEL=gpt-4o-mini
+
+# O con Gemini
+export LLM_PROVIDER=gemini
+export LLM_API_KEY=clave-de-google-ai-studio
+export LLM_MODEL=gemini-2.5-flash
+```
+
+### Modo mock (por defecto)
+
+Con `LLM_PROVIDER=mock`, el Tutor genera explicaciones determinísticas usando únicamente
+los datos del análisis del motor (`summary` y `moves`). Esto es ideal para:
+- Desarrollo local
+- Fallos del proveedor LLM (como fallback automático)
+- Pruebas determinísticas
+
+### Fallback automático
+
+Si el LLM real falla (timeout, error, cuota agotada), el sistema cae automáticamente
+en el modo mock para garantizar que siempre se entregue una explicación.
 
 ## Persistencia y contrato con el Analysis Worker
 
@@ -368,10 +402,6 @@ doble del publicador (el Tutor ya no llama a Game Logic). Cubren:
   caído;
 - flags de publicación (`publisher_confirms`, `on_return_raises`, `mandatory`).
 
-**Validación pendiente:** MongoDB y RabbitMQ reales, concurrencia sobre el
-índice único y la publicación no se han probado todavía contra infraestructura
-real. Queda aplazada hasta tener Compose levantado.
-
 ## Ejecución local
 
 ```powershell
@@ -408,125 +438,3 @@ docker run --rm -p 8085:8085 \
   -e RABBITMQ_URL=amqp://guest:guest@host.docker.internal:5672/ \
   tutor-component:dev
 ```
-
-## Integración pendiente (la aplica el equipo, no este componente)
-
-Estos archivos son compartidos y **no se modificaron** desde este componente.
-
-### `compose.yaml`
-
-```yaml
-  mongo-analysis:
-    image: mongo:7
-    container_name: mongo-analysis-db
-    restart: unless-stopped
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ANALYSIS_ROOT_USER}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ANALYSIS_ROOT_PASSWORD}
-      MONGO_INITDB_DATABASE: ${MONGO_ANALYSIS_DATABASE}
-
-      MONGO_APP_DATABASE: ${MONGO_ANALYSIS_DATABASE}
-      MONGO_APP_USERNAME: ${MONGO_ANALYSIS_USER}
-      MONGO_APP_PASSWORD: ${MONGO_ANALYSIS_PASSWORD}
-    expose:
-      - "${MONGO_ANALYSIS_PORT}"
-    volumes:
-      - mongo-analysis-data:/data/db
-      - ./database/mongo/init-mongo.sh:/docker-entrypoint-initdb.d/init-mongo.sh:ro
-    healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 30s
-    networks:
-      - app
-
-  tutor-component:
-    container_name: tutor-component
-    restart: unless-stopped
-    build:
-      context: ./backend/tutor-component
-      dockerfile: Dockerfile
-    image: tutor-component:dev
-    expose:
-      - "${TUTOR_PORT}"
-    environment:
-      PORT: "${TUTOR_PORT}"
-      MONGO_ANALYSIS_URL: "mongodb://${MONGO_ANALYSIS_USER}:${MONGO_ANALYSIS_PASSWORD}@mongo-analysis:${MONGO_ANALYSIS_PORT}/${MONGO_ANALYSIS_DATABASE}?authSource=${MONGO_ANALYSIS_DATABASE}"
-      MONGO_ANALYSIS_DATABASE: "${MONGO_ANALYSIS_DATABASE}"
-      RABBITMQ_URL: "amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:${RABBITMQ_PORT}/"
-      ENGINE_VERSION: "stockfish-15.1"
-      ANALYSIS_DEPTH_DEFAULT: "15"
-      ANALYSIS_DEPTH_MAX: "18"
-      ANALYSIS_MAX_REACTIVATIONS: "3"
-      LLM_PROVIDER: "mock"
-      LOG_LEVEL: "INFO"
-    depends_on:
-      mongo-analysis:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
-    networks:
-      - app
-```
-
-Añadir al bloque `volumes:` → `mongo-analysis-data:`. El `mongo-analysis` debe
-reutilizar `database/mongo/init-mongo.sh`, que crea el usuario de aplicación en
-`MONGO_ANALYSIS_DATABASE`; por eso la URI usa
-`authSource=${MONGO_ANALYSIS_DATABASE}`. El script no vuelve a ejecutarse si el
-volumen ya existe.
-
-### `.env.example` (sin valores reales)
-
-```dotenv
-# ==========================================
-# TUTOR / ANÁLISIS
-TUTOR_PORT=
-MONGO_ANALYSIS_PORT=
-MONGO_ANALYSIS_DATABASE=
-MONGO_ANALYSIS_ROOT_USER=
-MONGO_ANALYSIS_ROOT_PASSWORD=
-MONGO_ANALYSIS_USER=
-MONGO_ANALYSIS_PASSWORD=
-
-# ==========================================
-# RABBITMQ
-RABBITMQ_PORT=
-RABBITMQ_MANAGEMENT_PORT=
-RABBITMQ_DEFAULT_USER=
-RABBITMQ_DEFAULT_PASS=
-```
-
-### Gateway web (`backend/api-gateway`, módulo `gateway-shared/orchestration/analyses.py`)
-
-El gateway **orquesta**: el Tutor no consulta a Game Logic.
-
-| Ruta pública | Qué hace el gateway |
-| :--- | :--- |
-| `POST /tutor/analyses` | Lee la partida en Game Logic → comprueba la visibilidad (`404 GAME_NOT_FOUND` si no) → `POST /internal/tutor/analyses` con `X-User-Id` del JWT y el snapshot `game` |
-| `GET /tutor/analyses/{id}` | `game-ref` → lee la partida → comprueba la visibilidad (`404 ANALYSIS_NOT_FOUND` si no, o si la partida desapareció) → `GET /internal/tutor/analyses/{id}` |
-| `GET /tutor/analyses/{id}/result` | Igual, hacia `.../result` |
-| `DELETE /auth/account` (paso del Tutor) | `game-ids` → lee la visibilidad de cada partida → `erase` con las `shared` en `keepGameIds` |
-
-- Variable nueva en el gateway: `TUTOR_URL: http://tutor-component:${TUTOR_PORT}`.
-- El gateway **añade** `X-User-Id` (nunca lo acepta del cliente). Del cuerpo del
-  cliente solo reenvía `gameId`, `language`, `detailLevel` y `depth`; el
-  snapshot `game` lo arma él campo a campo, así que el cliente no puede inyectarlo.
-- Los errores estructurados del Tutor (`GAME_NOT_FINISHED`, `GAME_NOT_ANALYZABLE`,
-  `ANALYSIS_NOT_READY`, ...) pasan tal cual; el resto se traduce por código HTTP.
-- El gateway móvil no expone rutas del Tutor; solo repite el paso de `erase` en su
-  propia saga de borrado de cuenta.
-
-El frontend consume `POST /api/tutor/analyses` (Vike quita `/api`) → gateway
-`/tutor/analyses` → Tutor `/internal/tutor/analyses`. El polling de la sección 6
-funciona contra `GET /api/tutor/analyses/{id}` y el reintento se ofrece solo si
-`retryable` es `true`.
-
-## Fuera de alcance de esta entrega
-
-- Implementación del Analysis Worker (otro componente) y del GameState con
-  `visibility` / `participants` en Game Logic (otro componente).
-- Proveedor real de LLM (`LLM_API_KEY`).
-- Validación con MongoDB y RabbitMQ reales, pruebas de concurrencia sobre
-  infraestructura y `docker build`: aplazadas por decisión del equipo.
