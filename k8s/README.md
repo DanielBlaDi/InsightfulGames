@@ -5,6 +5,9 @@ Manifiestos de los **22 servicios** para un clúster K3s de tres nodos (PC-A, PC
 **Estado: preparados y sin desplegar.** Solo se han validado de forma estática, y las bases y el borde además en contenedores sueltos. Nada se
 ha aplicado al clúster de tres nodos. Quedan marcadores por completar y decisiones por aprobar: **[PENDIENTES.md](PENDIENTES.md)**.
 
+**Para desplegar en los 3 PCs: [DESPLIEGUE-3-PCS.md](DESPLIEGUE-3-PCS.md)**, de cero a la aplicación funcionando, con los scripts que
+automatizan cada paso.
+
 En un K3d local de un nodo se probaron antes de esta reorganización el gateway web y Botcito, sus NetworkPolicy y la recuperación al
 borrar un Pod ([evidencias](../docs/evidencias/fase2-k3d/README.md)). Esas pruebas no cubren la configuración completa.
 
@@ -12,6 +15,7 @@ borrar un Pod ([evidencias](../docs/evidencias/fase2-k3d/README.md)). Esas prueb
 
 | Documento | Para qué |
 |---|---|
+| [DESPLIEGUE-3-PCS.md](DESPLIEGUE-3-PCS.md) | **Orden completo del despliegue en los 3 PCs**: Linux, Tailscale, K3s, imágenes, Secrets, etapas y prueba de humo |
 | [PENDIENTES.md](PENDIENTES.md) | Marcadores, decisiones por aprobar e incompatibilidades |
 | [K3S.md](K3S.md) | Despliegue por etapas, consultas y pruebas |
 | [ACCESO.md](ACCESO.md) | Nodos, Tailscale, NodePort, cortafuegos, certificados y segmentación |
@@ -33,6 +37,8 @@ k8s/
 ├── transformaciones/       etiquetas, imágenes propias y credencial del registro
 ├── <componente>/           una carpeta por componente; cada una se puede aplicar sola
 ├── etapas/0-base … 5-borde despliegue incremental y acumulativo
+├── perfiles/reducido/      las mismas etapas con menos réplicas de MySQL, PostgreSQL y Botcito de análisis, y menos memoria
+│                           pedida: para nodos de 4 CPU y 6 GiB (K3S.md, sección 10)
 ├── respaldos/              CronJob de las cuatro bases, desactivados y fuera de las etapas
 ├── nodos/                  plantillas de configuración de K3s para PC-A, PC-B y PC-C
 ├── pruebas/conectividad/   Pods temporales para comprobar las NetworkPolicy
@@ -43,7 +49,9 @@ k8s/
 ├── pruebas/game_logic_replicas.py  Game Logic con varias réplicas sobre el mismo MongoDB (sin ejecutar todavía)
 ├── pruebas/caida_nodo_k3d.sh   caída de un nodo agente en K3d con clientes activos (sin ejecutar todavía)
 ├── propuestas/             cuenta limitada para el equipo (RBAC)
-├── herramientas/           crear_secrets.py, capacidad.py, render.py y k3s.ps1 (consultas)
+├── herramientas/           crear_secrets.py, capacidad.py, render.py y k3s.ps1 (consultas);
+│                           para los PCs: comprobar_nodo.sh, instalar_nodo.sh, certificado_tailscale.sh,
+│                           completar_marcadores.py y publicar_imagenes.sh (DESPLIEGUE-3-PCS.md)
 ├── secrets.example.yaml    claves de los Secrets, solo con marcadores
 └── validar_k8s.py          validación estática
 ```

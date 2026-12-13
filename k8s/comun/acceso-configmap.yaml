@@ -1,6 +1,9 @@
-# Origen público de la web: el navegador entra por https://IP_TAILSCALE_PC_A:30443 (NodePort de waf-web).
+# Origen público de la web: el navegador entra por https://NOMBRE_MAGICDNS_PC_A:30443 (NodePort de waf-web), por ejemplo
+# https://pc-a.tail1234.ts.net:30443. Se usa el nombre y no la IP porque el certificado público lo emite Tailscale para
+# ese nombre (k8s/ACCESO.md, sección 3).
 # Único lugar donde se define para el gateway web y los dos hubs: si no coincidieran, el tablero se cerraría con 4403.
-# PENDIENTE: sustituir el marcador por la IP de Tailscale de PC-A. Hasta entonces el gateway web no acepta el origen.
+# PENDIENTE: sustituir el marcador por el nombre MagicDNS completo de PC-A (herramientas/completar_marcadores.py).
+# Hasta entonces el gateway web no acepta el origen.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -8,5 +11,5 @@ metadata:
   labels:
     app.kubernetes.io/component: acceso
 data:
-  WS_ALLOWED_ORIGINS: https://<PENDIENTE_IP_TAILSCALE_PC_A>:30443
-  CORS_ORIGINS: https://<PENDIENTE_IP_TAILSCALE_PC_A>:30443
+  WS_ALLOWED_ORIGINS: https://<PENDIENTE_NOMBRE_MAGICDNS_PC_A>:30443
+  CORS_ORIGINS: https://<PENDIENTE_NOMBRE_MAGICDNS_PC_A>:30443

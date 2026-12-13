@@ -5,6 +5,7 @@ reales obtenido antes con un comando de lectura.
 
     python k8s/herramientas/capacidad.py --nodo 4,8Gi --nodo 4,8Gi --nodo 4,8Gi
     python k8s/herramientas/capacidad.py --nodo 4,16Gi --nodo 4,8Gi --nodo 4,8Gi --etapa 1-datos
+    python k8s/herramientas/capacidad.py --nodo 4,6Gi --nodo 4,6Gi --nodo 4,6Gi --carpeta perfiles/reducido/etapas/5-borde
     kubectl get nodes -o json > nodos.json        # lectura; fuera del repositorio
     python k8s/herramientas/capacidad.py --nodos-json nodos.json
 
@@ -95,12 +96,18 @@ def place(pods, nodes):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--etapa", default=None, choices=ETAPAS, help="por defecto, k8s/ completo")
+    ap.add_argument("--carpeta", default=None,
+                    help="otra carpeta de Kustomize, relativa a k8s/ (p. ej. perfiles/reducido/etapas/5-borde)")
     ap.add_argument("--nodo", action="append", default=[], help="CPU,MEMORIA de un nodo, p. ej. 4,8Gi (repetir por nodo)")
     ap.add_argument("--nodos-json", help="salida de `kubectl get nodes -o json` (usa status.allocatable)")
     ap.add_argument("--reserva", default="400m,900Mi", help="reserva por nodo para K3s y kube-system (CPU,MEMORIA)")
     a = ap.parse_args()
 
-    path = K8S / "etapas" / a.etapa if a.etapa else K8S
+    if a.etapa and a.carpeta:
+        sys.exit("--etapa y --carpeta no se combinan")
+    path = K8S / "etapas" / a.etapa if a.etapa else K8S / a.carpeta if a.carpeta else K8S
+    if not (path / "kustomization.yaml").is_file():
+        sys.exit(f"{path} no tiene kustomization.yaml")
     try:
         pods = pods_of(render(path))
     except RenderError as e:

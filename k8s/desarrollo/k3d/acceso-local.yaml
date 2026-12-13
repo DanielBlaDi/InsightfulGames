@@ -1,4 +1,4 @@
-# Origen con el que se prueba en local (k8s/pruebas/ws_origen.py). En el clúster real es https://<IP de PC-A>:30443.
+# Origen con el que se prueba en local (k8s/pruebas/ws_origen.py). En el clúster real es https://pc-a.<tailnet>.ts.net:30443.
 apiVersion: v1
 kind: ConfigMap
 metadata:

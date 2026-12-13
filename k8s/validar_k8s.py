@@ -3,7 +3,8 @@
     pip install pyyaml
     python k8s/validar_k8s.py
     python k8s/validar_k8s.py --controles-negativos      # además, comprueba que cada regla detecta su error
-    python k8s/validar_k8s.py --desplegable              # además, falla si quedan marcadores <PENDIENTE_...>
+    python k8s/validar_k8s.py --desplegable              # además, falla si quedan marcadores <PENDIENTE_...> que bloquean
+                                                         # el despliegue (los de respaldos/ solo se informan)
 
 Renderiza con herramientas/render.py: `kubectl kustomize` si kubectl está instalado; si no, un equivalente en Python.
 
@@ -19,8 +20,11 @@ Comprueba:
                esquemas SQL iguales a los de database/.
   Etapas       acumulativas, y la última idéntica a k8s/. Cada carpeta aplicada sola deja todo en insightfulgames.
   Desarrollo   k8s/desarrollo/k3d (K3d local) fuera de k8s/ y de las etapas, sin dejar sus valores en ellas.
+  Perfil       perfiles/reducido: las mismas etapas, con los mismos objetos; solo cambian réplicas y requests.
   Respaldos    fuera de las etapas, suspendidos y con la imagen de su base.
-  Marcadores   cada <PENDIENTE_...> está en PENDIENTES.md; ninguna IP escrita a mano.
+  Acceso       el origen público es el nombre MagicDNS de PC-A (no una IP), con el NodePort HTTPS.
+  Marcadores   cada <PENDIENTE_...> está en PENDIENTES.md; ninguna IP en los manifiestos; en nodos/, solo IP de
+               Tailscale y solo donde K3s las necesita (completar_marcadores.py las escribe).
 
 NO sustituye a `kubectl apply --dry-run=server` ni a la prueba en el clúster.
 """
@@ -120,6 +124,12 @@ DIFERENCIAS = {
        for v in ("MONGO_INITDB_ROOT_USERNAME", "MONGO_INITDB_ROOT_PASSWORD", "MONGO_INITDB_DATABASE")},
 }
 SECRETA = re.compile(r"PASSWORD|_PASS\b|SECRET|USERNAME|_USER\b|^(MONGO|MONGO_ANALYSIS|RABBITMQ)_URL$")
+
+PERFIL = "perfiles/reducido/etapas/"
+CAMBIOS_PERFIL = {"mysql": 2, "postgres-profile": 2, "botcito-analysis-component": 2}   # réplicas en el perfil reducido
+ORIGEN_RE = re.compile(r"https://(<PENDIENTE_NOMBRE_MAGICDNS_PC_A>|[a-z0-9-]+\.[a-z0-9-]+\.ts\.net):30443")
+CAMPOS_IP_NODO = {"node-ip", "advertise-address", "tls-san", "server"}     # únicos campos de nodos/ con IP de Tailscale
+TAILSCALE = re.compile(r"100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}")  # 100.64.0.0/10
 
 ETAPAS = {
     "0-base": set(),
@@ -421,6 +431,10 @@ def comprobar(r):
           (wcm["waf-web"].get("SSL_REDIRECT_PORT"), wcm["waf-mobile"].get("SSL_REDIRECT_PORT"),
            wcm["reverse-proxy-web"].get("PUBLIC_HTTPS_PORT")) == ("30443", "30444", "30443")
           and all(v.endswith(":30443") for v in cms["insightfulgames-acceso"]["data"].values()))
+    acceso = cms.get("insightfulgames-acceso", {}).get("data", {})
+    check("Acceso: el origen público es el nombre MagicDNS de PC-A, el del certificado (no una IP)",
+          set(acceso) == {"WS_ALLOWED_ORIGINS", "CORS_ORIGINS"} and len(set(acceso.values())) == 1
+          and all(ORIGEN_RE.fullmatch(v) for v in acceso.values()), acceso)
     origen = {n: [e["valueFrom"]["configMapKeyRef"] for e in pod_spec(cargas[n])["containers"][0].get("env", [])
                   if e["name"] == "WS_ALLOWED_ORIGINS"] for n in
               ("api-gateway-component", "single-player-component", "multiplayer-component") if n in cargas}
@@ -494,6 +508,39 @@ def comprobar(r):
         check(f"Etapa {e}: no retira nada de la anterior", objetos <= {key(d) for d in ds})
         objetos = {key(d) for d in ds}
     check("Etapa 5-borde: idéntica a k8s/", r.get("etapas/5-borde") is not None and norm(r["etapas/5-borde"]) == norm(docs))
+
+    # Perfil reducido: mismas etapas y objetos; solo réplicas y requests
+    def sin_capacidad(d):
+        d = copy.deepcopy(d)
+        if d["kind"] in ("Deployment", "StatefulSet"):
+            d["spec"].pop("replicas", None)
+        for c in contenedores(pod_spec(d)) if pod_spec(d) else []:
+            c.get("resources", {}).pop("requests", None)
+        return d
+
+    def requests(ds):
+        return {(d["metadata"]["name"], c["name"]): c.get("resources", {}).get("requests", {})
+                for d in ds if pod_spec(d) for c in contenedores(pod_spec(d))}
+
+    for e in ETAPAS:
+        p, o = r.get(PERFIL + e), r.get("etapas/" + e)
+        check(f"Perfil reducido {e}: se renderiza", p is not None)
+        if p is None or o is None:
+            continue
+        check(f"Perfil reducido {e}: los mismos objetos que la etapa, y solo cambian réplicas y requests",
+              norm([sin_capacidad(d) for d in p]) == norm([sin_capacidad(d) for d in o]))
+        rep = lambda ds: {d["metadata"]["name"]: d["spec"].get("replicas") for d in ds
+                          if d["kind"] in ("Deployment", "StatefulSet")}
+        esperado = {n: CAMBIOS_PERFIL.get(n, v) for n, v in rep(o).items()}
+        check(f"Perfil reducido {e}: MySQL, PostgreSQL y Botcito de análisis con 2 réplicas; el resto como la etapa",
+              rep(p) == esperado, {n: (v, esperado[n]) for n, v in rep(p).items() if v != esperado.get(n)})
+        rp, ro = requests(p), requests(o)
+        check(f"Perfil reducido {e}: ningún request sube y todos siguen <= limits",
+              all(cpu(rp[k].get("cpu", 0)) <= cpu(v.get("cpu", 0)) and mem(rp[k].get("memory", 0)) <= mem(v.get("memory", 0))
+                  for k, v in ro.items() if k in rp)          # objetos de más o de menos: los detecta la comprobación anterior
+              and all(cpu(c["resources"]["requests"]["cpu"]) <= cpu(c["resources"]["limits"]["cpu"])
+                      and mem(c["resources"]["requests"]["memory"]) <= mem(c["resources"]["limits"]["memory"])
+                      for d in p if pod_spec(d) for c in contenedores(pod_spec(d))))
     for carpeta in sorted({a[0] for a in APPS.values()} | {"comun", "respaldos", "pruebas/conectividad"}):
         check(f"k8s/{carpeta}: se puede renderizar sola", r.get(carpeta) is not None)
         # "kubectl apply -k k8s/<carpeta>" sin namespace: en la carpeta dejaría los objetos en el del contexto.
@@ -527,11 +574,25 @@ def comprobar(r):
     doc = pend.read_text(encoding="utf-8") if pend.is_file() else ""
     nodos = {f.name: f.read_text(encoding="utf-8") for f in sorted((K8S / "nodos").glob("*.yaml"))}
     marcas = set(MARCADOR.findall(texto + "".join(nodos.values())))
+    # Los de respaldos/ no bloquean el despliegue (están fuera de las etapas); los de k8s/ y nodos/, sí.
+    bloquean = set(MARCADOR.findall(yaml.safe_dump_all(docs, allow_unicode=True, width=10**6) + "".join(nodos.values())))
     check("Marcadores: todos están explicados en PENDIENTES.md", marcas <= set(MARCADOR.findall(doc)),
           sorted(marcas - set(MARCADOR.findall(doc))))
-    ips = set(re.findall(r"(?<![\d.-])\d{1,3}(?:\.\d{1,3}){3}(?![\d.])", texto + "".join(nodos.values()))) - IPS
-    check("Marcadores: ninguna IP escrita a mano", not ips, ips)
+    ip_re = r"(?<![\d.-])\d{1,3}(?:\.\d{1,3}){3}(?![\d.])"
+    ips = set(re.findall(ip_re, texto)) - IPS
+    check("Marcadores: ninguna IP escrita a mano en los manifiestos", not ips, ips)
     conf = {n: yaml.safe_load(t) for n, t in nodos.items()}
+    # En nodos/ las IP de Tailscale sustituyen a los marcadores (completar_marcadores.py): solo ahí y solo de 100.64.0.0/10
+    malas = [(n, k, ip) for n, c in conf.items() for k, v in c.items()
+             for ip in set(re.findall(ip_re, yaml.safe_dump(v))) - IPS
+             if k not in CAMPOS_IP_NODO or not TAILSCALE.fullmatch(ip)]
+    check("Nodos: solo IP de Tailscale (100.64.0.0/10), y solo en node-ip, advertise-address, tls-san y server",
+          not malas, malas)
+    a = conf.get("pc-a.config.yaml", {})
+    check("Nodos: PC-B y PC-C se unen a la IP de PC-A, que es también su advertise-address y está en tls-san",
+          a.get("advertise-address") == a.get("node-ip") and a.get("tls-san") == [a.get("node-ip")]
+          and all(conf.get(f, {}).get("server") == f"https://{a.get('node-ip')}:6443"
+                  for f in ("pc-b.config.yaml", "pc-c.config.yaml")))
     check("Nodos: 3 plantillas; NodePort y red de Pods solo por Tailscale; sin Traefik ni ServiceLB", len(conf) == 3
           and all(c["kube-proxy-arg"] == ["nodeport-addresses=100.64.0.0/10"] and c["flannel-iface"] == "tailscale0"
                   and "token" not in c for c in conf.values())
@@ -541,7 +602,7 @@ def comprobar(r):
                for m in re.findall(r"\b[A-Z0-9][A-Z0-9-]*\.md\b", f.read_text(encoding="utf-8-sig"))}  # admite PRUEBAS-3-NODOS.md
     check("Documentos: existen todos los que citan los manifiestos", all((K8S / m).is_file() for m in citados),
           sorted(m for m in citados if not (K8S / m).is_file()))
-    return res, sorted(marcas)
+    return res, (sorted(bloquean), sorted(marcas - bloquean))
 
 
 # --- controles negativos ------------------------------------------------------------------------------------------------
@@ -633,6 +694,14 @@ NEGATIVOS = [
         {NOMBRE: "api-gateway-component"})),
     ("marcador sin explicar", lambda r: obj(r, "ConfigMap", "tutor-config")["data"].update(X="<PENDIENTE_INVENTADO>")),
     ("IP inventada", lambda r: obj(r, "ConfigMap", "insightfulgames-acceso")["data"].update(X="https://100.101.102.103:30443")),
+    ("origen público por IP en vez del nombre MagicDNS", lambda r: obj(r, "ConfigMap", "insightfulgames-acceso")["data"].update(
+        WS_ALLOWED_ORIGINS="https://<PENDIENTE_IP_TAILSCALE_PC_A>:30443")),
+    ("perfil reducido que cambia algo más que la capacidad", lambda r: pod_spec(obj(
+        r, "Deployment", "auth-component", PERFIL + "2-dominio")).update(terminationGracePeriodSeconds=1)),
+    ("perfil reducido con Game Logic a 1 réplica", lambda r: obj(
+        r, "Deployment", "game-logic-component", PERFIL + "5-borde")["spec"].update(replicas=1)),
+    ("perfil reducido que sube un request", lambda r: pod_spec(obj(r, "StatefulSet", "mongo", PERFIL + "1-datos"))
+     ["containers"][0]["resources"]["requests"].update(memory="900Mi")),
     ("StorageClass fija", lambda r: carga(r, "mongo")["spec"]["volumeClaimTemplates"][0]["spec"].update(storageClassName="gp3")),
     ("comun sin namespace", lambda r: [d["metadata"].pop("namespace", None) for d in r["comun"] if d["kind"] != "Namespace"]),
     ("política de desarrollo en k8s/", lambda r: r["."].append(obj(r, "NetworkPolicy", "desarrollo-salida-pod-prueba",
@@ -648,7 +717,7 @@ def main():
     ap.add_argument("--desplegable", action="store_true")
     args = ap.parse_args()
     carpetas = [".", "comun", "respaldos", "pruebas/conectividad", "desarrollo/k3d", *sorted({a[0] for a in APPS.values()}),
-                *("etapas/" + e for e in ETAPAS)]
+                *("etapas/" + e for e in ETAPAS), *(PERFIL + e for e in ETAPAS)]
     r = {}
     for c in carpetas:
         try:
@@ -677,9 +746,16 @@ def main():
             print(("DETECTADO    " if nuevos else "NO DETECTADO ") + nombre + (f"  ->  {nuevos[0]}" if nuevos else ""))
         print(f"\n{detectados}/{len(NEGATIVOS)} controles negativos detectados")
         todo = todo and detectados == len(NEGATIVOS)
-    if marcas:
-        print(f"\nNO DESPLEGABLE TODAVÍA: quedan {len(marcas)} marcadores por completar (PENDIENTES.md):\n  " + "\n  ".join(marcas))
+    bloquean, respaldos = marcas
+    if respaldos:
+        print(f"\nRespaldos sin activar: {len(respaldos)} marcadores (no bloquean el despliegue; PENDIENTES.md, A3 y A4):\n  "
+              + "\n  ".join(respaldos))
+    if bloquean:
+        print(f"\nNO DESPLEGABLE TODAVÍA: quedan {len(bloquean)} marcadores por completar (PENDIENTES.md):\n  "
+              + "\n  ".join(bloquean))
         todo = todo and not args.desplegable
+    elif args.desplegable:
+        print("\nDESPLEGABLE: no queda ningún marcador que bloquee el despliegue.")
     return 0 if todo else 1
 
 

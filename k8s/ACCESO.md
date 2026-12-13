@@ -1,12 +1,16 @@
 # Acceso, Tailscale y TLS
 
-**Nada de esto se ha ejecutado.** Los comandos con ⚠ cambian un equipo o el clúster.
+**Nada de esto se ha ejecutado.** Los comandos con ⚠ cambian un equipo o el clúster. El orden completo, con los scripts que
+automatizan estos pasos, está en [DESPLIEGUE-3-PCS.md](DESPLIEGUE-3-PCS.md).
 
 ```
-navegador ─► https://IP_TAILSCALE_PC_A:30443 ─► waf-web ─TLS interno─► reverse-proxy-web ─► frontend / gateway web
-app móvil ─► https://IP_TAILSCALE_PC_A:30444 ─► waf-mobile ─TLS interno─► reverse-proxy-mobile ─► gateway móvil
-             http://IP_TAILSCALE_PC_A:30080  ─► waf-web: solo redirige a HTTPS
+navegador ─► https://pc-a.<tailnet>.ts.net:30443 ─► waf-web ─TLS interno─► reverse-proxy-web ─► frontend / gateway web
+app móvil ─► https://pc-a.<tailnet>.ts.net:30444 ─► waf-mobile ─TLS interno─► reverse-proxy-mobile ─► gateway móvil
+             http://pc-a.<tailnet>.ts.net:30080  ─► waf-web: solo redirige a HTTPS
 ```
+
+`pc-a.<tailnet>.ts.net` es el nombre MagicDNS de PC-A: resuelve a su IP de Tailscale y es el nombre del certificado público
+(sección 3). Se entra siempre por el nombre, no por la IP.
 
 Son los tres únicos NodePort. Los demás Services son `ClusterIP`.
 
@@ -18,6 +22,7 @@ Son los tres únicos NodePort. Los demás Services son `ClusterIP`.
 | PC-B, PC-C | Workers | `nodos/pc-b.config.yaml`, `nodos/pc-c.config.yaml` |
 
 Orden: Tailscale en los tres equipos, completar las IP en las plantillas, cortafuegos, K3s en PC-A y, al final, en PC-B y PC-C.
+`herramientas/instalar_nodo.sh` hace la configuración, el cortafuegos y la instalación de cada nodo (DESPLIEGUE-3-PCS.md, fase 4).
 ⚠ En PC-B y PC-C el token se lee de un archivo con permisos 600 (`K3S_TOKEN_FILE`), copiado desde
 `/var/lib/rancher/k3s/server/node-token` de PC-A. No va en las plantillas ni en Git.
 
@@ -68,7 +73,7 @@ El límite de intentos de login depende de ella. Hacen falta tres cosas:
 | Secret `reverse-proxy-web-tls` | `certs/internal/reverse-proxy-web/` | Sirve sin cambios (vence el 2028-01-13) |
 | Secret `reverse-proxy-mobile-tls` | `certs/internal/reverse-proxy-mobile/` | Igual |
 | ConfigMap `ca-interna` | `certs/internal/ca/ca.crt` | Sirve. **`ca.key` no va nunca al clúster** |
-| Secret `waf-tls` | `certs/edge/` | **No cubre la IP de PC-A** (decisión A1 en [PENDIENTES.md](PENDIENTES.md)) |
+| Secret `waf-tls` | `tailscale cert` en PC-A, con `herramientas/certificado_tailscale.sh` | Let's Encrypt para el nombre MagicDNS de PC-A (decisión A1 b en [PENDIENTES.md](PENDIENTES.md)). `certs/edge/` ya no se usa en el clúster |
 
 ⚠ Antes de la etapa 5. El namespace ya existe desde la etapa 0:
 
@@ -77,21 +82,33 @@ ns='-n insightfulgames'
 kubectl $ns create secret tls reverse-proxy-web-tls    --cert=certs/internal/reverse-proxy-web/tls.crt    --key=certs/internal/reverse-proxy-web/tls.key
 kubectl $ns create secret tls reverse-proxy-mobile-tls --cert=certs/internal/reverse-proxy-mobile/tls.crt --key=certs/internal/reverse-proxy-mobile/tls.key
 kubectl $ns create configmap ca-interna --from-file=ca.crt=certs/internal/ca/ca.crt
-kubectl $ns create secret tls waf-tls --cert=certs/edge/tls.crt --key=certs/edge/tls.key
+sudo bash k8s/herramientas/certificado_tailscale.sh          # en PC-A: crea waf-tls y reinicia los WAF si ya existen
+sudo bash k8s/herramientas/certificado_tailscale.sh --instalar-renovacion   # temporizador mensual
 ```
 
 Al renovar un certificado hay que reiniciar su Deployment: Nginx lo lee al arrancar.
 
-**Certificado público.** El NodePort no aporta HTTPS: lo termina el WAF, como en Compose. El certificado actual vale para `localhost`,
-`127.0.0.1`, `::1` y `10.0.2.2`. Con él se puede desplegar y probar con `curl -k`, pero el navegador avisa y la app no conecta. No se ha
-generado otro: requiere aprobación.
+**Certificado público.** El NodePort no aporta HTTPS: lo termina el WAF, como en Compose. En el clúster el certificado lo emite
+Tailscale (Let's Encrypt) para el nombre MagicDNS de PC-A, así que:
+- el navegador y Android lo aceptan sin instalar ninguna CA, también la versión *release* de la app (resuelve I1 e I2);
+- entrando por el nombre no se activa la regla 920350 del CRS, que suma puntos a toda petición dirigida a una IP (I3).
 
-**App móvil.** La dirección se fija al compilar: `-PinsightfulDebugBaseUrl=https://<IP de PC-A>:30444/`.
+Requisitos, una vez, en la consola de Tailscale: **MagicDNS** y **HTTPS Certificates** activados (página DNS). El certificado dura
+90 días; `tailscale cert` lo renueva cuando le queda poco y el temporizador mensual lo vuelve a cargar en el Secret, reiniciando los WAF
+solo si cambió. Los certificados de Let's Encrypt se publican en los registros de Certificate Transparency: el nombre del tailnet queda
+visible, pero no da acceso (los NodePort solo responden por Tailscale).
+
+**Clientes.** Cada navegador o teléfono que use la aplicación debe estar en el tailnet (app de Tailscale), porque el nombre solo
+resuelve y la IP solo responde dentro de él.
+
+**App móvil.** La dirección se fija al compilar: `-PinsightfulDebugBaseUrl=https://pc-a.<tailnet>.ts.net:30444/`.
 
 ## 4. El origen público
 
 `comun/acceso-configmap.yaml` define `WS_ALLOWED_ORIGINS` una sola vez para el gateway web y los dos hubs. Debe ser **exactamente** lo que
-aparece en la barra del navegador, con el puerto. Si se entra por un nombre en lugar de la IP, hay que cambiarlo ahí.
+aparece en la barra del navegador, con el puerto: `https://pc-a.<tailnet>.ts.net:30443`. Lo escribe `completar_marcadores.py
+--nombre-pc-a`, y el validador rechaza una IP en su lugar. Quien entre por la IP verá el aviso del certificado y el tablero se cerrará
+con 4403.
 
 ## 5. Segmentación
 

@@ -48,7 +48,7 @@ Los certificados y el Secret `dockerhub` se crean aparte: [ACCESO.md](ACCESO.md)
 | `TIMEOUT_POLL_INTERVAL_SECONDS`, `TIMEOUT_BATCH_LIMIT` | `1`, `100` | Igual | `timeout-worker-config` |
 | `HSTS_MAX_AGE` | `0` | Igual | Los dos `reverse-proxy-*-config` |
 | `LOG_LEVEL` | `DEBUG` | **`INFO`** | ConfigMap de cada servicio que la usa |
-| `WS_ALLOWED_ORIGINS` | `https://localhost:8443` | **`https://<PENDIENTE_IP_TAILSCALE_PC_A>:30443`** | `insightfulgames-acceso`, común al gateway web y los hubs |
+| `WS_ALLOWED_ORIGINS` | `https://localhost:8443` | **`https://<PENDIENTE_NOMBRE_MAGICDNS_PC_A>:30443`** | `insightfulgames-acceso`, común al gateway web y los hubs |
 | `FRONTEND_HTTPS_PORT` | `8443` | **NodePort `30443`** | `waf/services.yaml`, `SSL_REDIRECT_PORT`, `PUBLIC_HTTPS_PORT` |
 | `MOBILE_HTTPS_PORT` | `8444` | **NodePort `30444`** | `waf/services.yaml`, `SSL_REDIRECT_PORT` |
 | `FRONTEND_PORT` | `80` | **NodePort `30080`** | `waf/services.yaml` |

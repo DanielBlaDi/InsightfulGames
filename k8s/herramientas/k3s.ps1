@@ -221,9 +221,11 @@ function Wait-IgRollout {
 
 function Test-IgValidacionServidor {
     <# apply --dry-run=server (validación del API server, sin cambios) y diff contra lo desplegado. #>
-    param([Parameter(Mandatory)][ValidateSet('0-base', '1-datos', '2-dominio', '3-hubs-workers', '4-gateways-frontend', '5-borde')][string]$Etapa)
+    # -Perfil reducido: la misma etapa de k8s/perfiles/reducido/etapas (DESPLIEGUE-3-PCS.md). Wait-IgRollout sirve igual.
+    param([Parameter(Mandatory)][ValidateSet('0-base', '1-datos', '2-dominio', '3-hubs-workers', '4-gateways-frontend', '5-borde')][string]$Etapa,
+        [ValidateSet('completo', 'reducido')][string]$Perfil = 'completo')
     Assert-IgContexto
-    $ruta = Join-Path $script:IgRaiz "etapas\$Etapa"
+    $ruta = if ($Perfil -eq 'reducido') { Join-Path $script:IgRaiz "perfiles\reducido\etapas\$Etapa" } else { Join-Path $script:IgRaiz "etapas\$Etapa" }
     Invoke-IgKubectl apply -k $ruta --dry-run=server
     Write-Host "`n== kubectl diff (código 1 = hay diferencias, no es un error)"
     Invoke-IgKubectl diff -k $ruta

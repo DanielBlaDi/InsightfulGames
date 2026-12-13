@@ -202,6 +202,16 @@ Wait-IgRollout -Etapa 1-datos
 Get-IgDistribucion; Get-IgSondas; Get-IgEndpoints
 ```
 
+**Con el perfil reducido** (nodos de 4 CPU y 6 GiB; `herramientas/comprobar_nodo.sh` lo indica): las mismas etapas desde
+`k8s/perfiles/reducido/etapas/<n>`, **en todas las etapas**, sin mezclarlas con `k8s/etapas/`. Solo cambia réplicas y requests
+(MySQL y PostgreSQL con 1 principal + 1 réplica, Botcito de análisis con 2), así que en la etapa 1 hay dos copias de MySQL y de
+PostgreSQL en lugar de tres:
+```powershell
+Test-IgValidacionServidor -Etapa 1-datos -Perfil reducido
+kubectl --context insightful-k3s apply -k k8s/perfiles/reducido/etapas/1-datos      # ⚠
+Wait-IgRollout -Etapa 1-datos
+```
+
 **Para pasar a la siguiente:** todo Ready, sin reinicios durante 10 minutos y sin eventos `Unhealthy`, más lo propio de cada etapa:
 
 | Etapa | Comprobar |
@@ -457,6 +467,10 @@ Resultado para tres nodos iguales, reservando 400m de CPU y 900Mi por nodo para 
 | 4 CPU / 12 GiB | Cabe | Cabe, con margen |
 
 - **Mínimo recomendado: 3 nodos de 4 CPU y 8 GiB.** En una máquina virtual o WSL cuenta lo asignado, no lo que tiene el equipo.
+- **Con el perfil reducido** (`perfiles/reducido/`: 35 Pods, 6,38 CPU y 10.752Mi solicitados): 3 nodos de 4 CPU y 6 GiB caben
+  también con uno caído; de 4 CPU y 5 GiB, solo con los tres. Con un nodo pequeño (2 CPU y 4 GiB) junto a dos mayores cabe todo
+  y se tolera perder el pequeño, pero no el grande: el pequeño debe ser PC-B o PC-C, nunca PC-A
+  (`capacidad.py --carpeta perfiles/reducido/etapas/5-borde --nodo ...`).
 - Con 8 GiB, la suma de los límites llega al 122 % de la memoria: si todo llegara a su límite a la vez, el sistema mataría procesos.
 - Con un nodo caído quedan `Pending` cuatro copias de bases: es lo esperado.
 - PC-A lleva además los WAF, el plano de control y los respaldos: si algún equipo es más potente, debe ser ese.
@@ -563,7 +577,7 @@ las imágenes y del origen público no los rechaza el API server: los detecta `v
 Despliega solo lo que llega a Ready sin bases de datos ni RabbitMQ: `comun/`, el gateway web y Botcito (juego y análisis), 9 Pods.
 **No es la configuración de los tres nodos ni forma parte de ninguna etapa**; `validar_k8s.py` comprueba que sus valores no llegan a
 `k8s/`. Cambia solo valores locales:
-- origen público `https://localhost:8443` en `insightfulgames-acceso`, en lugar de la IP de Tailscale de PC-A;
+- origen público `https://localhost:8443` en `insightfulgames-acceso`, en lugar del nombre MagicDNS de PC-A;
 - imágenes locales con la etiqueta `dev`, sin la credencial `dockerhub`;
 - una política de salida para el Pod de prueba `prueba-como-reverse-proxy-web` hacia el gateway. En el clúster real la da
   `reverse-proxy-web-egress`; aquí no se despliega el proxy y, con la denegación por defecto de `comun/`, el Pod no podría salir.

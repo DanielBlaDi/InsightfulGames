@@ -51,6 +51,9 @@ Los Pods de prueba usan además `busybox:1.36.1`.
 
 ⚠ Publica en un servicio externo: solo después de la aprobación. Con el árbol de Git limpio, para que la etiqueta diga la verdad.
 
+`herramientas/publicar_imagenes.sh --espacio <espacio> [--publicar]` hace exactamente esto, con las comprobaciones (simula por
+defecto; [DESPLIEGUE-3-PCS.md](DESPLIEGUE-3-PCS.md), fase 6). A mano:
+
 ```bash
 git diff --quiet HEAD || echo "hay cambios sin commit: no construir"
 export IMAGE_TAG=$(git rev-parse --short=12 HEAD)
