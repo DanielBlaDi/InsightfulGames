@@ -1,0 +1,86 @@
+# 2026-12-12T19:04:16-05:00 commit dce5153bf8ae (con cambios sin confirmar solo en k8s/ y docs/; backend/ sin cambios)
+$ docker build -t api-gateway-component:dev -t api-gateway-component:dce5153bf8ae -f backend/api-gateway/Dockerfile backend
+#1 [internal] load build definition from Dockerfile
+#1 DONE 0.5s
+#2 [internal] load metadata for docker.io/library/python:3.10-slim@sha256:6ff506466f8b1e981719b468cc0023b8ef000b983cdec0eafe119d01f379e31d
+#2 DONE 7.2s
+#3 [internal] load .dockerignore
+#3 DONE 0.7s
+#4 [internal] load build context
+#4 DONE 0.0s
+#5 [1/7] FROM docker.io/library/python:3.10-slim@sha256:6ff506466f8b1e981719b468cc0023b8ef000b983cdec0eafe119d01f379e31d
+#4 [internal] load build context
+#4 DONE 1.1s
+#5 [1/7] FROM docker.io/library/python:3.10-slim@sha256:6ff506466f8b1e981719b468cc0023b8ef000b983cdec0eafe119d01f379e31d
+#5 DONE 1.5s
+#5 [1/7] FROM docker.io/library/python:3.10-slim@sha256:6ff506466f8b1e981719b468cc0023b8ef000b983cdec0eafe119d01f379e31d
+#5 DONE 30.6s
+#5 [1/7] FROM docker.io/library/python:3.10-slim@sha256:6ff506466f8b1e981719b468cc0023b8ef000b983cdec0eafe119d01f379e31d
+#5 DONE 39.3s
+#5 [1/7] FROM docker.io/library/python:3.10-slim@sha256:6ff506466f8b1e981719b468cc0023b8ef000b983cdec0eafe119d01f379e31d
+#5 DONE 39.9s
+#5 [1/7] FROM docker.io/library/python:3.10-slim@sha256:6ff506466f8b1e981719b468cc0023b8ef000b983cdec0eafe119d01f379e31d
+#5 DONE 44.2s
+#5 [1/7] FROM docker.io/library/python:3.10-slim@sha256:6ff506466f8b1e981719b468cc0023b8ef000b983cdec0eafe119d01f379e31d
+#5 DONE 44.3s
+#6 [2/7] WORKDIR /app
+#6 DONE 2.4s
+#7 [3/7] COPY api-gateway/requirements.txt .
+#7 DONE 0.5s
+#8 [4/7] RUN pip install --no-cache-dir -r requirements.txt
+#8 DONE 36.0s
+#9 [5/7] COPY api-gateway/main.py .
+#9 DONE 0.6s
+#10 [6/7] COPY gateway-shared/orchestration orchestration
+#10 DONE 0.3s
+#11 [7/7] RUN useradd -r -u 1001 app && chown -R app /app
+#11 DONE 2.3s
+#12 naming to docker.io/library/api-gateway-component:dev 0.0s done
+#12 naming to docker.io/library/api-gateway-component:dce5153bf8ae 0.0s done
+#12 DONE 19.0s
+
+real	2m2.647s
+user	0m0.152s
+sys	0m0.183s
+exit=0
+$ docker build -t botcito-component:dev -t botcito-component:dce5153bf8ae backend/botcito-component
+#1 [internal] load build definition from Dockerfile
+#1 DONE 0.2s
+#2 [internal] load metadata for docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+#2 DONE 2.3s
+#3 [internal] load .dockerignore
+#3 DONE 0.2s
+#4 [internal] load build context
+#4 DONE 0.3s
+#5 [1/6] FROM docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+#5 DONE 0.8s
+#5 [1/6] FROM docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+#5 DONE 33.9s
+#5 [1/6] FROM docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+#5 DONE 35.1s
+#5 [1/6] FROM docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+#5 DONE 39.1s
+#5 [1/6] FROM docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+#5 DONE 39.3s
+#6 [2/6] RUN apt-get update     && apt-get install -y --no-install-recommends stockfish=15.1-4     && rm -rf /var/lib/apt/lists/*
+#6 DONE 78.1s
+#7 [3/6] WORKDIR /app
+#7 DONE 0.5s
+#8 [4/6] COPY requirements.txt ./
+#8 DONE 0.4s
+#9 [5/6] RUN pip install --no-cache-dir -r requirements.txt
+#9 DONE 36.0s
+#10 [6/6] COPY main.py ./
+#10 DONE 0.4s
+#11 naming to docker.io/library/botcito-component:dev 0.0s done
+#11 naming to docker.io/library/botcito-component:dce5153bf8ae 0.0s done
+#11 DONE 18.7s
+
+real	3m0.758s
+user	0m0.092s
+sys	0m0.263s
+exit=0
+botcito-component:dce5153bf8ae 0d4b7886ff2e 298MB
+botcito-component:dev 0d4b7886ff2e 298MB
+api-gateway-component:dce5153bf8ae 70ab2bfe43f5 208MB
+api-gateway-component:dev 70ab2bfe43f5 208MB

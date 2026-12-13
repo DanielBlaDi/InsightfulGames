@@ -4,8 +4,11 @@ Procedimiento incremental para desplegar y probar los manifiestos de `k8s/` en e
 de infraestructura. Todo se hace desde Windows con PowerShell y `kubectl`; el computador local solo ejecuta
 `kubectl` (no necesita Docker ni un clúster propio).
 
-> **Estado.** Todo lo de este documento se ha comprobado **solo de forma estática** (sección 11). Ningún manifiesto
-> se ha aplicado todavía a un clúster, ni se ha ejecutado ninguna prueba de recuperación. Los tiempos y
+> **Estado.** En el clúster de tres nodos no se ha aplicado nada todavía. En un K3d local de un nodo (sección 12) se
+> ejecutaron el dry-run en el servidor de las tres etapas, el gateway y Botcito con 3 réplicas, las NetworkPolicy
+> entre esos Pods y la prueba P1 sobre el gateway. Evidencias en
+> [`docs/evidencias/fase2-k3d/`](../docs/evidencias/fase2-k3d/README.md). Ninguna prueba de caída de nodo se ha
+> ejecutado. Los tiempos y
 > comportamientos de las secciones 8 y 9 son **lo esperado**, no resultados medidos. Los manifiestos corresponden
 > al código de `fix/estabilizacion-pre-k3s` (correcciones M1 a M8 de `docs/auditoria/riesgos-pendientes.md`,
 > salvo la etiqueta de imagen, M4).
@@ -575,10 +578,21 @@ Con 2 supervivientes, un miembro de MongoDB queda siempre `Pending`. Es lo esper
 
 | Comprobación | Resultado |
 |---|---|
-| `python k8s/validar_k8s.py --controles-negativos`: componentes, sondas (`/ready`), usuarios de las imágenes, memoria, apagado, origen WebSocket, NetworkPolicy, Secrets, Mongo RS, **etapas** y **compatibilidad K3s** | 249/249; 60/60 controles negativos detectados; 6 pendientes M4 (etiqueta `dev`) |
+| `python k8s/validar_k8s.py --controles-negativos`: componentes, sondas (`/ready`), usuarios de las imágenes, memoria, apagado, origen WebSocket, NetworkPolicy, Secrets, Mongo RS, **etapas** (incluido el namespace de cada carpeta aplicada sola) y **compatibilidad K3s** | 255/255; 61/61 controles negativos detectados; 6 pendientes M4 (etiqueta `dev`) |
 | `kubectl kustomize` de `k8s/`, de las 3 etapas, de cada componente, de los Pods de prueba y de la propuesta de MongoDB | Todos renderizan (12, 22 y 30 objetos); la etapa 3 es idéntica a `k8s/` |
 | `k3s.ps1` en Windows PowerShell 5.1 | 0 errores de sintaxis; carga correcta; 13 verbos peligrosos bloqueados en la prueba |
 | `capacidad.py` | Ejecutado con los escenarios de la sección 10 |
+
+### Probado en K3d local de un nodo (2026-12-12, K3s v1.35.5)
+
+| Nivel | Resultado |
+|---|---|
+| API de Kubernetes: `apply --dry-run=server --validate=strict` de las 3 etapas | Aceptadas (12, 22 y 30 objetos), sin avisos |
+| Ejecución: gateway (1 y 3 réplicas), Botcito juego y análisis (3 + 3) | 9 Pods Ready, 0 reinicios, uid 1001 / 10001, endpoints completos, `/health` 200 |
+| Origen WebSocket (`k8s/pruebas/ws_origen.py`) | El origen configurado se acepta (4401 sin sesión) y uno ajeno se rechaza (4403) |
+| NetworkPolicy entre Pods reales | Lo permitido llega y lo prohibido se rechaza; un Pod siempre puede llamarse a sí mismo |
+| P1 sobre el gateway, 4 rondas (`k8s/pruebas/recuperacion_p1.sh`) | Reemplazo Ready en 17,6-23,3 s; 0 fallos en 1.020 peticiones al Service |
+| Defecto encontrado | `comun/` sin `namespace:`: corregido y cubierto por el validador |
 
 ### Verificable sin clúster (puedes repetirlo tú)
 
@@ -606,11 +620,11 @@ Con 2 supervivientes, un miembro de MongoDB queda siempre `Pending`. Es lo esper
 
 ### Falta ejecutar en el clúster (nada de esto se ha hecho)
 
-1. `Test-IgConexion` y `Test-IgValidacionServidor` para las 3 etapas (`--dry-run=server`). Se puede adelantar en
-   un K3d local de un nodo (sección 12).
+1. `Test-IgConexion` y `Test-IgValidacionServidor` para las 3 etapas (`--dry-run=server`) en el clúster real. En
+   K3d pasó (sección 12), pero la versión de K3s del clúster puede ser otra.
 2. Despliegue de las etapas 1, 2 y 3 con sus criterios de paso.
 3. `Test-IgConectividad`: confirmar que K3s aplica las NetworkPolicy.
-4. Pruebas de recuperación P1 a P7 (y P3b) con su registro CSV.
+4. Pruebas de recuperación P1 a P7 (y P3b) con su registro CSV. P1 solo está hecha sobre el gateway en un nodo.
 5. Medición real de recursos (`Get-IgRecursos`) y ajuste de requests y limits.
 
 Hasta completar los puntos 4 y 5 no se puede afirmar que exista tolerancia a fallos.
@@ -635,7 +649,7 @@ $ctx = 'k3d-<nombre-del-clúster>'
 Set-IgContexto -Contexto $ctx
 Test-IgConexion                                     # versión, nodo y permisos
 
-python k8s\validar_k8s.py --controles-negativos     # estático: 249/249 y 60/60
+python k8s\validar_k8s.py --controles-negativos     # estático: 255/255 y 61/61
 
 # --dry-run=server rechaza los objetos de un namespace que aún no existe. Este paso crea solo el namespace y el
 # ConfigMap del origen público, sin Pods:
@@ -662,31 +676,48 @@ python k8s\herramientas\capacidad.py --nodos-json "$env:TEMP\insightful-nodos.js
 
 Para retirar lo creado: `kubectl --context $ctx delete -k k8s\comun` ⚠ (borra el namespace y todo lo que contenga).
 
-### 12.2 Primera prueba de recuperación local (gateway y Botcito de juego)
+### 12.2 Primera prueba de recuperación local (gateway y Botcito)
 
-Son los dos componentes que llegan a Ready sin servicios externos. Juntos piden 1,05 CPU y 768Mi, y caben en el
-K3d. Las imágenes se construyen sin Compose (no hace falta `.env`) y se importan con la etiqueta `dev`, que es la
-que esperan los manifiestos:
+Son los componentes que llegan a Ready sin servicios externos. Con 3 réplicas cada uno (9 Pods) piden 1,9 CPU y
+1.990Mi, y caben en un nodo de 2 CPU, aunque justos: en la prueba real usaron 2,2 GiB. Las imágenes se construyen
+sin Compose (no hace falta `.env`) y se importan con la etiqueta `dev`, que es la que esperan los manifiestos. Botcito
+de análisis usa la misma imagen que Botcito, como en `compose.yaml`:
 
 ```powershell
 docker build -t api-gateway-component:dev -f backend\api-gateway\Dockerfile backend
 docker build -t botcito-component:dev backend\botcito-component
-k3d image import api-gateway-component:dev botcito-component:dev -c <nombre-del-clúster>
+docker tag botcito-component:dev botcito-analysis-component:dev
+k3d image import api-gateway-component:dev botcito-component:dev botcito-analysis-component:dev -c <nombre-del-clúster>
 
-function Read-IgSecreto([string]$Nombre) {
-    $s = Read-Host $Nombre -AsSecureString
-    [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
-}
-kubectl --context $ctx -n insightfulgames create secret generic insightful-jwt --from-literal=JWT_SECRET=$(Read-IgSecreto 'JWT_SECRET')   # ⚠
+# JWT de prueba: aleatorio, nunca se muestra (Git Bash; en PowerShell, Read-IgSecreto de la sección 5.2)
+kubectl --context $ctx -n insightfulgames create secret generic insightful-jwt --from-literal=JWT_SECRET="$(openssl rand -base64 48)"   # ⚠
 kubectl --context $ctx apply -k k8s\api-gateway-web                 # ⚠ 3 Pods
-kubectl --context $ctx apply -k k8s\botcito                         # ⚠ los dos roles
-# Solo en el K3d local, para no pasar de la CPU disponible: el rol de análisis no hace falta en esta prueba
-kubectl --context $ctx -n insightfulgames scale deploy/botcito-analysis-component --replicas=0   # ⚠
+kubectl --context $ctx apply -k k8s\botcito                         # ⚠ 6 Pods (juego y análisis)
 kubectl --context $ctx -n insightfulgames rollout status deploy/api-gateway-component --timeout=180s
-kubectl --context $ctx -n insightfulgames rollout status deploy/botcito-component --timeout=180s
+kubectl --context $ctx -n insightfulgames rollout status deploy/botcito-component --timeout=240s
+kubectl --context $ctx -n insightfulgames rollout status deploy/botcito-analysis-component --timeout=240s
 ```
 
-**Prueba P1 local:**
+**Comprobaciones tras el despliegue** (resultados reales en `docs/evidencias/fase2-k3d/`):
+```powershell
+kubectl --context $ctx -n insightfulgames exec deploy/api-gateway-component -- id                  # uid=1001
+kubectl --context $ctx -n insightfulgames get endpointslices -l kubernetes.io/service-name=api-gateway-component
+kubectl --context $ctx -n insightfulgames port-forward svc/api-gateway-component 18080:8080        # otra ventana
+python k8s\pruebas\ws_origen.py --url ws://127.0.0.1:18080 --permitido https://localhost:8443       # 4401 y 4403
+```
+
+**Prueba P1 local con el script** (Git Bash; exige el contexto explícito y borra un solo Pod):
+```bash
+kubectl --context k3d-insightful-test -n insightfulgames scale deploy/botcito-analysis-component --replicas=2   # ⚠ temporal
+kubectl --context k3d-insightful-test apply -k k8s/pruebas/conectividad                                      # ⚠ 3 Pods de 10m
+bash k8s/pruebas/recuperacion_p1.sh k3d-insightful-test <pod-del-gateway> 60 normal                          # ⚠
+kubectl --context k3d-insightful-test -n insightfulgames delete pod -l insightfulgames.io/prueba=conectividad # ⚠
+kubectl --context k3d-insightful-test apply -k k8s/botcito                                                    # ⚠ vuelve a 3
+```
+Con las 9 réplicas de gateway y Botcito, el nodo de 2 CPU solo tiene libres los 100m que necesita el reemplazo. Los
+Pods cliente no caben sin bajar antes Botcito de análisis.
+
+**Prueba P1 local a mano:**
 1. En una ventana, `Watch-IgEstado -Intervalo 2`.
 2. En otra, `Get-IgDistribucion` para elegir un Pod del gateway.
 3. Borrarlo con `kubectl --context $ctx -n insightfulgames delete pod <pod>` ⚠.

@@ -1,0 +1,40 @@
+# 2026-12-12T19:15:39-05:00 Botcito: comprobaciones y NetworkPolicy
+$ id en cada Pod de Botcito
+botcito-component-9fbc6786f-lnkrh: uid=10001 gid=10001 groups=10001 restarts=0
+botcito-component-9fbc6786f-p4nhd: uid=10001 gid=10001 groups=10001 restarts=0
+botcito-component-9fbc6786f-w7j55: uid=10001 gid=10001 groups=10001 restarts=0
+$ endpoints de botcito-component
+10.42.0.11 ready=true pod=botcito-component-9fbc6786f-lnkrh
+10.42.0.12 ready=true pod=botcito-component-9fbc6786f-p4nhd
+10.42.0.13 ready=true pod=botcito-component-9fbc6786f-w7j55
+$ kubectl exec api-gateway-component-7dd4cbc7df-55g8s -- python -c <urlopen> http://botcito-component:8086/health   # gateway -> Botcito: PERMITIDO
+LLEGA 200 {"status":"ok"}
+$ kubectl exec botcito-component-9fbc6786f-lnkrh -- python -c <urlopen> http://api-gateway-component:8080/health   # Botcito -> gateway: PROHIBIDO
+NO LLEGA URLError <urlopen error [Errno 111] Connection refused>
+$ kubectl exec botcito-component-9fbc6786f-lnkrh -- python -c <urlopen> http://botcito-component:8086/health   # Botcito -> Botcito: PROHIBIDO
+LLEGA 200 {"status":"ok"}
+$ kubectl exec api-gateway-component-7dd4cbc7df-55g8s -- python -c <urlopen> http://api-gateway-component:8080/health   # gateway -> gateway: PROHIBIDO (solo proxy y frontend)
+NO LLEGA URLError <urlopen error [Errno 111] Connection refused>
+$ curl http://127.0.0.1:18086/health   (port-forward: no pasa por la NetworkPolicy)
+{"status":"ok"} HTTP 200
+$ kubectl logs botcito-component-9fbc6786f-lnkrh --tail=15
+INFO:     10.42.0.1:46488 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.42.0.1:46492 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.42.0.1:57678 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.42.0.1:57682 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.42.0.1:57694 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.42.0.1:36214 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.42.0.1:36226 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.42.0.1:36232 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.42.0.1:44556 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.42.0.1:44572 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.42.0.1:44580 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.42.0.1:8972 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.42.0.1:55264 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.42.0.1:55278 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.42.0.1:55286 - "GET /health HTTP/1.1" 200 OK
+$ eventos Warning de Botcito
+OBJETO                                   MOTIVO      MENSAJE
+botcito-component-9fbc6786f-lnkrh        Unhealthy   Startup probe failed: Get "http://10.42.0.11:8086/health": dial tcp 10.42.0.11:8086: connect: connection refused
+botcito-component-9fbc6786f-p4nhd        Unhealthy   Startup probe failed: Get "http://10.42.0.12:8086/health": dial tcp 10.42.0.12:8086: connect: connection refused
+botcito-component-9fbc6786f-w7j55        Unhealthy   Startup probe failed: Get "http://10.42.0.13:8086/health": dial tcp 10.42.0.13:8086: connect: connection refused

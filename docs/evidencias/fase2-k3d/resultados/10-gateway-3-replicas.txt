@@ -1,0 +1,40 @@
+# 2026-12-12T19:13:10-05:00 Gateway con el manifiesto del repositorio (3 réplicas)
+$ kubectl apply -k k8s/api-gateway-web
+configmap/api-gateway-web-config unchanged
+service/api-gateway-component unchanged
+deployment.apps/api-gateway-component configured
+poddisruptionbudget.policy/api-gateway-component configured
+networkpolicy.networking.k8s.io/api-gateway-component-ingress unchanged
+$ kubectl rollout status deploy/api-gateway-component --timeout=180s
+Waiting for deployment "api-gateway-component" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "api-gateway-component" rollout to finish: 1 of 3 updated replicas are available...
+Waiting for deployment "api-gateway-component" rollout to finish: 2 of 3 updated replicas are available...
+deployment "api-gateway-component" successfully rolled out
+
+real	0m16.089s
+user	0m0.015s
+sys	0m0.030s
+$ kubectl get deploy,pods -o wide
+NAME                    READY   UP-TO-DATE   AVAILABLE   AGE
+api-gateway-component   3/3     3            3           75s
+NAME                                     READY   STATUS    RESTARTS   AGE   IP           NODE                           NOMINATED NODE   READINESS GATES
+api-gateway-component-7dd4cbc7df-55g8s   1/1     Running   0          75s   10.42.0.8    k3d-insightful-test-server-0   <none>           <none>
+api-gateway-component-7dd4cbc7df-dd8bs   1/1     Running   0          16s   10.42.0.10   k3d-insightful-test-server-0   <none>           <none>
+api-gateway-component-7dd4cbc7df-vst2k   1/1     Running   0          16s   10.42.0.9    k3d-insightful-test-server-0   <none>           <none>
+$ id en cada Pod
+api-gateway-component-7dd4cbc7df-55g8s: uid=1001(app) gid=999(app) groups=999(app)
+api-gateway-component-7dd4cbc7df-dd8bs: uid=1001(app) gid=999(app) groups=999(app)
+api-gateway-component-7dd4cbc7df-vst2k: uid=1001(app) gid=999(app) groups=999(app)
+$ endpoints del Service
+10.42.0.8 ready=true pod=api-gateway-component-7dd4cbc7df-55g8s
+10.42.0.10 ready=true pod=api-gateway-component-7dd4cbc7df-dd8bs
+10.42.0.9 ready=true pod=api-gateway-component-7dd4cbc7df-vst2k
+$ kubectl get pods (estados anómalos)
+ninguno
+$ 20 x curl /health
+200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 
+$ kubectl get events (Warning) del namespace
+OBJETO                                   MOTIVO      MENSAJE
+api-gateway-component-7dd4cbc7df-55g8s   Unhealthy   Startup probe failed: Get "http://10.42.0.8:8080/health": dial tcp 10.42.0.8:8080: connect: connection refused
+api-gateway-component-7dd4cbc7df-dd8bs   Unhealthy   Startup probe failed: Get "http://10.42.0.10:8080/health": dial tcp 10.42.0.10:8080: connect: connection refused
+api-gateway-component-7dd4cbc7df-vst2k   Unhealthy   Startup probe failed: Get "http://10.42.0.9:8080/health": dial tcp 10.42.0.9:8080: connect: connection refused
