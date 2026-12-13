@@ -1,0 +1,17 @@
+# Service interno de Profile/Stats: mismo nombre y puerto que PROFILE_URL de los gateways.
+apiVersion: v1
+kind: Service
+metadata:
+  name: profile-stats-component
+  labels:
+    app.kubernetes.io/name: profile-stats-component
+    app.kubernetes.io/component: profile-stats
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: profile-stats-component
+  ports:
+    - name: http
+      port: 8087
+      targetPort: http
+      protocol: TCP

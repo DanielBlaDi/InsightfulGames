@@ -13,8 +13,19 @@
 $script:IgNamespace = 'insightfulgames'
 $script:IgContexto = $null
 $script:IgRaiz = Split-Path -Parent (Split-Path -Parent $PSCommandPath)   # carpeta k8s
-$script:IgComponentes = @('api-gateway-component', 'game-logic-component', 'botcito-component',
-    'botcito-analysis-component', 'single-player-component', 'multiplayer-component')
+# Etapa -> cargas que añade. Las etapas son acumulativas (k8s/etapas).
+$script:IgEtapas = [ordered]@{
+    '0-base'              = @()
+    '1-datos'             = @('statefulset/rabbitmq', 'statefulset/mongo', 'statefulset/mongo-analysis', 'statefulset/mysql',
+        'statefulset/postgres-profile')
+    '2-dominio'           = @('deployment/auth-component', 'deployment/profile-stats-component', 'deployment/botcito-component',
+        'deployment/botcito-analysis-component', 'deployment/game-logic-component', 'deployment/tutor-component')
+    '3-hubs-workers'      = @('deployment/single-player-component', 'deployment/multiplayer-component',
+        'deployment/timeout-worker', 'deployment/analysis-worker')
+    '4-gateways-frontend' = @('deployment/api-gateway-component', 'deployment/api-gateway-mobile', 'deployment/frontend-component')
+    '5-borde'             = @('deployment/reverse-proxy-web', 'deployment/reverse-proxy-mobile', 'deployment/waf-web',
+        'deployment/waf-mobile')
+}
 
 function Invoke-IgKubectl {
     # Sin bloque param a propósito: así "-n", "-o", "-l"... llegan a kubectl en $args y PowerShell no los
@@ -154,8 +165,8 @@ function Get-IgEventos {
 function Get-IgLogs {
     <# Logs de todas las réplicas de un componente, con prefijo de Pod. -Anterior: los del contenedor que se reinició. #>
     param(
-        [Parameter(Mandatory)][ValidateSet('api-gateway-component', 'game-logic-component', 'botcito-component',
-            'botcito-analysis-component', 'single-player-component', 'multiplayer-component', 'mongo')][string]$Componente,
+        [Parameter(Mandatory)][ValidateScript({
+            (@($script:IgEtapas.Values | ForEach-Object { $_ }) -replace '^.*/', '') -contains $_ })][string]$Componente,
         [int]$Lineas = 100,
         [string]$Desde = '',
         [switch]$Anterior
@@ -195,27 +206,22 @@ function Save-IgNodosJson {
     param([string]$Ruta = (Join-Path $env:TEMP 'insightful-nodos.json'))
     Assert-IgContexto
     Invoke-IgKubectl get nodes -o json | Out-File -FilePath $Ruta -Encoding utf8
-    Write-Host "Guardado en $Ruta  ->  python k8s\herramientas\capacidad.py --nodos-json `"$Ruta`" --con-mongo"
+    Write-Host "Guardado en $Ruta  ->  python k8s\herramientas\capacidad.py --nodos-json `"$Ruta`""
 }
 
 function Wait-IgRollout {
-    <# Espera (solo observa) a que los Deployments de una etapa terminen su despliegue. #>
-    param([Parameter(Mandatory)][ValidateSet('1-gateway-game-logic', '2-botcito', '3-hubs-websocket')][string]$Etapa,
-        [int]$TimeoutSegundos = 240)
+    <# Espera (solo observa) a que las cargas que añade una etapa terminen su despliegue. #>
+    param([Parameter(Mandatory)][ValidateSet('0-base', '1-datos', '2-dominio', '3-hubs-workers', '4-gateways-frontend', '5-borde')][string]$Etapa,
+        [int]$TimeoutSegundos = 600)
     Assert-IgContexto
-    $deps = @{
-        '1-gateway-game-logic' = @('api-gateway-component', 'game-logic-component')
-        '2-botcito'            = @('botcito-component', 'botcito-analysis-component')
-        '3-hubs-websocket'     = @('single-player-component', 'multiplayer-component')
-    }[$Etapa]
-    foreach ($d in $deps) {
-        Invoke-IgKubectl rollout status "deployment/$d" -n $script:IgNamespace "--timeout=${TimeoutSegundos}s"
+    foreach ($d in $script:IgEtapas[$Etapa]) {
+        Invoke-IgKubectl rollout status $d -n $script:IgNamespace "--timeout=${TimeoutSegundos}s"
     }
 }
 
 function Test-IgValidacionServidor {
     <# apply --dry-run=server (validación del API server, sin cambios) y diff contra lo desplegado. #>
-    param([Parameter(Mandatory)][ValidateSet('1-gateway-game-logic', '2-botcito', '3-hubs-websocket')][string]$Etapa)
+    param([Parameter(Mandatory)][ValidateSet('0-base', '1-datos', '2-dominio', '3-hubs-workers', '4-gateways-frontend', '5-borde')][string]$Etapa)
     Assert-IgContexto
     $ruta = Join-Path $script:IgRaiz "etapas\$Etapa"
     Invoke-IgKubectl apply -k $ruta --dry-run=server
@@ -271,13 +277,18 @@ function Test-IgConectividad {
     $destinos = [ordered]@{
         'api-gateway-component' = 8080; 'game-logic-component' = 8082; 'single-player-component' = 8083
         'multiplayer-component' = 8084; 'botcito-component' = 8086; 'botcito-analysis-component' = 8091
+        'auth-component' = 8081; 'tutor-component' = 8085; 'profile-stats-component' = 8087; 'api-gateway-mobile' = 8090
+        'frontend-component' = 80; 'rabbitmq' = 5672; 'mysql' = 3306; 'postgres-profile' = 5432
+        'mongo-0.mongo-headless' = 27017; 'mongo-analysis-0.mongo-analysis-headless' = 27017
     }
     # origen -> destinos permitidos (los mismos llamadores que en compose.yaml)
     $permitidos = @{
         'prueba-sin-permiso'            = @()
-        'prueba-como-reverse-proxy-web' = @('api-gateway-component')
-        'prueba-como-analysis-worker'   = @('game-logic-component', 'botcito-analysis-component')
-        'api-gateway-component'         = @('game-logic-component', 'single-player-component', 'multiplayer-component', 'botcito-component')
+        'prueba-como-reverse-proxy-web' = @('api-gateway-component', 'frontend-component')
+        'prueba-como-analysis-worker'   = @('game-logic-component', 'botcito-analysis-component', 'rabbitmq',
+            'mongo-analysis-0.mongo-analysis-headless')
+        'api-gateway-component'         = @('game-logic-component', 'single-player-component', 'multiplayer-component', 'botcito-component',
+            'auth-component', 'tutor-component', 'profile-stats-component')
     }
     $existentes = @(Invoke-IgKubectl get pods -n $script:IgNamespace -l insightfulgames.io/prueba=conectividad -o name) |
         ForEach-Object { $_ -replace '^pod/', '' }
@@ -294,7 +305,8 @@ function Test-IgConectividad {
                 $out = (Invoke-IgKubectl exec -n $script:IgNamespace deploy/api-gateway-component -c api-gateway -- python -c $py $d $port 2>&1 | ForEach-Object { "$_" }) -join ' '
             } else {
                 $out = (Invoke-IgKubectl exec -n $script:IgNamespace $origen -- wget -q -O /dev/null -T 3 "http://${d}:${port}/health" 2>&1 | ForEach-Object { "$_" }) -join ' '
-                if ($LASTEXITCODE -eq 0 -or $out -match 'server returned error') { $out = 'LLEGA' }
+                # Las bases y RabbitMQ no hablan HTTP: cortar o contestar otra cosa también prueba que hubo conexión.
+                if ($LASTEXITCODE -eq 0 -or $out -match 'server returned error|bad header|error getting response|reset by peer') { $out = 'LLEGA' }
                 elseif ($out -match 'timed out') { $out = 'TIMEOUT' }
                 elseif ($out -match 'refused') { $out = 'RECHAZADA' }
             }

@@ -2,12 +2,12 @@
 # desde ellos se lanzan peticiones con "kubectl exec" (K3S.md, "Pruebas de conectividad").
 #
 #   prueba-sin-permiso             etiqueta que ninguna NetworkPolicy admite: TODO debe fallar por timeout.
-#   prueba-como-reverse-proxy-web  se presenta como reverse-proxy-web: solo debe llegar al gateway web (8080).
+#   prueba-como-reverse-proxy-web  se presenta como reverse-proxy-web: solo debe llegar al gateway web y al frontend (8080).
 #   prueba-como-analysis-worker    se presenta como analysis-worker: debe llegar a Botcito análisis (8091) y a
 #                                  Game Logic (8082), y a nada más.
 #
-# Ningún Service selecciona estas etiquetas (reverse-proxy-web y analysis-worker aún no están en el clúster), así
-# que estos Pods no reciben tráfico de la aplicación. NUNCA imitar con esta técnica a un componente que sí tenga
+# Ningún Service selecciona estas etiquetas (analysis-worker no tiene Service, y el de reverse-proxy-web exige además la
+# etiqueta app.kubernetes.io/component), así que estos Pods no reciben tráfico de la aplicación. NUNCA imitar con esta técnica a un componente que sí tenga
 # Service (api-gateway-component, game-logic-component...): el Pod entraría en sus Endpoints.
 #
 # Se borran a mano al terminar:  kubectl -n insightfulgames delete pod -l insightfulgames.io/prueba=conectividad

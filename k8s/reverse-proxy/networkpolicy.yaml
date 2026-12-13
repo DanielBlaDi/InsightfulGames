@@ -1,0 +1,95 @@
+# A cada proxy solo llega su WAF. De esto depende que sea seguro confiar en X-Real-IP (configmap.yaml).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: reverse-proxy-web-ingress
+  labels:
+    app.kubernetes.io/name: reverse-proxy-web
+    app.kubernetes.io/component: reverse-proxy
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: reverse-proxy-web
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: waf-web
+      ports:
+        - protocol: TCP
+          port: 8443
+---
+# Frontend y gateway web escuchan los dos en el 8080 del Pod.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: reverse-proxy-web-egress
+  labels:
+    app.kubernetes.io/name: reverse-proxy-web
+    app.kubernetes.io/component: reverse-proxy
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: reverse-proxy-web
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values:
+                  - frontend-component
+                  - api-gateway-component
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+# Entrada móvil.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: reverse-proxy-mobile-ingress
+  labels:
+    app.kubernetes.io/name: reverse-proxy-mobile
+    app.kubernetes.io/component: reverse-proxy
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: reverse-proxy-mobile
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: waf-mobile
+      ports:
+        - protocol: TCP
+          port: 8443
+---
+# Solo sale hacia el gateway móvil.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: reverse-proxy-mobile-egress
+  labels:
+    app.kubernetes.io/name: reverse-proxy-mobile
+    app.kubernetes.io/component: reverse-proxy
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: reverse-proxy-mobile
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-mobile
+      ports:
+        - protocol: TCP
+          port: 8090

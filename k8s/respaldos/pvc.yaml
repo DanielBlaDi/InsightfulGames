@@ -1,0 +1,14 @@
+# Repositorio central de respaldos en PC-A. Con local-path el volumen se crea en el nodo del primer Pod que lo usa, y
+# las cuatro tareas solo se ejecutan en el nodo con la etiqueta insightfulgames.io/respaldos=true (PC-A).
+# local-path no limita el tamaño: los 20 Gi son orientativos.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: respaldos
+  labels:
+    app.kubernetes.io/component: respaldos
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 20Gi

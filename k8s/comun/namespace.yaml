@@ -1,5 +1,5 @@
-# Namespace de la aplicación. Si la infraestructura ya lo crea, quitar namespace.yaml de comun/kustomization.yaml
-# (el ConfigMap del origen público sigue haciendo falta) y conservar el nombre "insightfulgames".
+# Namespace de la aplicación. Si la infraestructura ya lo crea, quitar namespace.yaml de
+# comun/kustomization.yaml y conservar el nombre "insightfulgames".
 apiVersion: v1
 kind: Namespace
 metadata:

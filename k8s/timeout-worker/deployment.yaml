@@ -1,0 +1,77 @@
+# timeout-worker: 1 réplica. Pide a Game Logic cada segundo que termine las partidas con el reloj agotado.
+# Sin Service: nadie lo llama. Recreate: al actualizar no conviven dos procesos recorriendo las mismas partidas.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: timeout-worker
+  labels:
+    app.kubernetes.io/name: timeout-worker
+    app.kubernetes.io/component: timeout-worker
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: timeout-worker
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: timeout-worker
+        app.kubernetes.io/component: timeout-worker
+        app.kubernetes.io/part-of: insightfulgames
+        insightfulgames.io/zone: private-back
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: timeout-worker
+          image: timeout-worker:dev
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8088
+          envFrom:
+            - configMapRef:
+                name: timeout-worker-config
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          # /health refleja el ciclo de trabajo.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 36
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 6
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]

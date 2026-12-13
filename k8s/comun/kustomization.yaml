@@ -1,10 +1,10 @@
-# Recursos comunes a todas las etapas: el namespace y el origen público que comparten el gateway y los hubs.
+# Recursos comunes a todas las etapas: namespace, origen público y políticas de red por defecto.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-# Necesario al aplicar comun/ sola: sin él, el ConfigMap acabaría en el namespace del contexto.
 namespace: insightfulgames
 resources:
   - namespace.yaml
-  - origen-publico.yaml
+  - acceso-configmap.yaml
+  - networkpolicy.yaml
 components:
   - ../transformaciones

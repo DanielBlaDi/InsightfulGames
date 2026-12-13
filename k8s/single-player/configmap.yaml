@@ -1,5 +1,6 @@
 # Configuración NO secreta de Single Player (backend/GameService/src/main/resources/application.yml).
 # RABBITMQ_URL lleva credenciales: llega del Secret single-player-secrets.
+# WS_ALLOWED_ORIGINS sale de insightfulgames-acceso (comun/).
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -10,9 +11,6 @@ metadata:
 data:
   SERVER_PORT: "8083"
   GAME_LOGIC_URL: http://game-logic-component:8082
-  # Heap: 60 % de resources.limits.memory (384 Mi de 640 Mi); el resto, para la JVM fuera del heap.
-  JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60.0 -XX:+ExitOnOutOfMemoryError"
-  # Spring Boot 3.3.5 corta las peticiones en curso al apagarse si no se indica. Con graceful espera hasta 30 s
-  # (terminationGracePeriodSeconds 40 en deployment.yaml).
+  # Spring Boot 3.3 corta por defecto las peticiones en curso al recibir SIGTERM; así las termina.
   SERVER_SHUTDOWN: graceful
-  # WS_ALLOWED_ORIGINS llega de comun/origen-publico.yaml (deployment.yaml), igual que en el gateway.
+  JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60.0 -XX:+ExitOnOutOfMemoryError"

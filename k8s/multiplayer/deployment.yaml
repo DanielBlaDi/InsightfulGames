@@ -10,9 +10,7 @@
 #   - game.finished se reparte entre réplicas (cola compartida multiplayer.game-finished).
 #
 # Recuperación con una réplica: el estado de la partida está en Game Logic y la nueva réplica lo relee al reconectar.
-# Al arrancar, RecoverDeadlines (internal/service/service.go) pide a Game Logic las partidas en curso y da un plazo
-# de reconexión completo al jugador de turno que no esté conectado; reintenta cada 5 s si Game Logic no responde.
-# Probado con pruebas unitarias (recovery_test.go), no en un contenedor ni en el clúster.
+# Al arrancar consulta las partidas activas y rearma los plazos de reconexión completos (RecoverDeadlines).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -37,11 +35,11 @@ spec:
         insightfulgames.io/zone: private-back
     spec:
       automountServiceAccountToken: false
+      enableServiceLinks: false                  # sin variables *_PORT=tcp://... de los Services en el entorno
       # RIESGO (K3S.md, "Tolerancias y duplicación"): si el nodo queda aislado del plano de control pero sigue vivo,
       # el Pod viejo NO se detiene (el kubelet no recibe la orden) y el Deployment crea otro: durante la partición
       # puede haber DOS hubs a la vez (el viejo puede seguir abandonando partidas por reconexión). Recreate no
-      # lo evita (solo actúa en actualizaciones). Además, RecoverDeadlines del Pod nuevo no ve a los jugadores que
-      # sigan conectados al viejo y les arma un plazo de reconexión. Por comprobar en la prueba de nodo aislado.
+      # lo evita (solo actúa en actualizaciones).
       tolerations:                               # recrear antes la única réplica si su nodo cae (defecto: 300 s)
         - key: node.kubernetes.io/not-ready
           operator: Exists
@@ -70,16 +68,16 @@ spec:
             - configMapRef:
                 name: multiplayer-config
           env:
+            - name: WS_ALLOWED_ORIGINS          # un único valor para el gateway y los dos hubs (comun/acceso-configmap.yaml)
+              valueFrom:
+                configMapKeyRef:
+                  name: insightfulgames-acceso
+                  key: WS_ALLOWED_ORIGINS
             - name: RABBITMQ_URL
               valueFrom:
                 secretKeyRef:
                   name: multiplayer-secrets
                   key: RABBITMQ_URL
-            - name: WS_ALLOWED_ORIGINS          # el mismo valor que el gateway (comun/origen-publico.yaml)
-              valueFrom:
-                configMapKeyRef:
-                  name: insightfulgames-origen-publico
-                  key: WS_ALLOWED_ORIGINS
           resources:
             requests:
               cpu: 100m

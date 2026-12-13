@@ -12,9 +12,9 @@ data:
   # Igual que en compose.yaml. El código actual de Game Logic usa una constante de 2 minutos (Match.java) y no
   # lee esta variable; se conserva para no divergir de Compose.
   WAITING_TIMEOUT_MINUTES: "2"
-  # Heap: 60 % de resources.limits.memory (460 Mi de 768 Mi). El resto queda para metaspace, hilos y búferes de
-  # la JVM; con el 75 % solo quedaban 192 Mi y había riesgo de OOMKilled. Si se agota el heap, el proceso termina
-  # (y el kubelet lo reinicia) en vez de quedar degradado.
+  # La JVM ajusta el heap al límite de memoria del contenedor: 60 % de resources.limits.memory. El 40 %
+  # restante cubre metaspace, hilos y memoria directa. Si se agota la
+  # memoria, el proceso termina (y el kubelet lo reinicia) en vez de quedar degradado.
   JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60.0 -XX:+ExitOnOutOfMemoryError"
   # Spring Boot 4 ya apaga así por defecto; se declara para no depender de la versión. Espera hasta 30 s a las
   # peticiones en curso al recibir SIGTERM (terminationGracePeriodSeconds 40 en deployment.yaml).

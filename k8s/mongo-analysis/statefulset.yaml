@@ -1,0 +1,198 @@
+# MongoDB de Tutor y analysis-worker como Replica Set de 3 miembros (rs0), uno por nodo, cada uno con
+# su PROPIO volumen persistente (volumeClaimTemplates crea data-mongo-analysis-0, data-mongo-analysis-1, data-mongo-analysis-2).
+# Copia de k8s/mongo con otros nombres: cualquier cambio debe hacerse en las dos (lo comprueba validar_k8s.py).
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mongo-analysis
+  labels:
+    app.kubernetes.io/name: mongo-analysis
+    app.kubernetes.io/component: analysis-db
+spec:
+  serviceName: mongo-analysis-headless          # nombres estables: mongo-analysis-0.mongo-analysis-headless, mongo-analysis-1..., mongo-analysis-2...
+  replicas: 3
+  podManagementPolicy: Parallel        # los 3 miembros arrancan a la vez; el Replica Set lo inicia rs-init en mongo-analysis-0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mongo-analysis
+  updateStrategy:
+    type: RollingUpdate                # de mongo-analysis-2 a mongo-analysis-0, esperando a que cada miembro vuelva a Ready
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mongo-analysis
+        app.kubernetes.io/component: analysis-db
+        app.kubernetes.io/part-of: insightfulgames
+        insightfulgames.io/zone: private-back
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false                  # sin variables *_PORT=tcp://... de los Services en el entorno
+      terminationGracePeriodSeconds: 60   # mongod cede el primario y vacía escrituras antes de salir
+      # UN miembro por nodo, obligatorio (no ScheduleAnyway): dos miembros en el mismo nodo harían que la caída de
+      # ese nodo dejara al Replica Set sin mayoría (1 de 3) y sin primario.
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: mongo-analysis
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999                    # usuario mongodb de la imagen oficial
+        runAsGroup: 999
+        fsGroupChangePolicy: OnRootMismatch   # no recorrer todo el volumen en cada arranque
+        fsGroup: 999                      # el volumen de datos y el keyfile quedan legibles por mongodb
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # mongod exige que el keyfile no sea legible por grupo ni otros (400). Un volumen Secret no garantiza ese
+        # modo con fsGroup, así que se copia a un emptyDir en memoria con chmod 400.
+        - name: keyfile
+          image: mongo:7@sha256:3210401160ca092340cc794e2c26a428032b9b7b17cefc96a7e347d894bb1e02
+          command: ["sh", "-c", "cp /etc/mongo-secret/keyfile /etc/mongo-keyfile/keyfile && chmod 400 /etc/mongo-keyfile/keyfile"]
+          volumeMounts:
+            - name: keyfile-secret
+              mountPath: /etc/mongo-secret
+              readOnly: true
+            - name: keyfile
+              mountPath: /etc/mongo-keyfile
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+      containers:
+        - name: mongo
+          image: mongo:7@sha256:3210401160ca092340cc794e2c26a428032b9b7b17cefc96a7e347d894bb1e02   # misma que compose.yaml
+          args:
+            - --replSet=rs0
+            - --bind_ip_all
+            - --keyFile=/etc/mongo-keyfile/keyfile   # autenticación interna entre miembros (implica --auth)
+            - --wiredTigerCacheSizeGB=0.25           # caché acotada al límite de memoria del contenedor
+          ports:
+            - name: mongo
+              containerPort: 27017
+          # SIN MONGO_INITDB_ROOT_*: si la imagen creara el root en cada miembro por separado, mongo-analysis-1 y mongo-analysis-2 ya
+          # tendrían datos y replSetInitiate los rechazaría. Los usuarios los crea rs-init una sola vez, en el
+          # primario, y llegan a los demás miembros por replicación.
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          # hello no requiere autenticación. Ready = el miembro es primario o secundario (ya está en el Replica Set y
+          # replicando); un miembro que arranca, se recupera o hace initial sync no se considera listo.
+          startupProbe:
+            exec:
+              command: ["mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            exec:
+              command: ["mongosh", "--quiet", "--eval", "const h = db.hello(); quit(h.isWritablePrimary || h.secondary ? 0 : 1)"]
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            exec:
+              command: ["mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+            periodSeconds: 20
+            timeoutSeconds: 10
+            failureThreshold: 6           # 2 min: no reiniciar un miembro ocupado en una recuperación larga
+          volumeMounts:
+            - name: data
+              mountPath: /data/db
+            - name: keyfile
+              mountPath: /etc/mongo-keyfile
+              readOnly: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+        # Inicia el Replica Set y crea los usuarios root y de aplicación (ver rs-init-configmap.yaml). Va dentro del
+        # Pod porque la "excepción de localhost" de MongoDB solo acepta conexiones desde 127.0.0.1 del miembro.
+        # Solo actúa en mongo-analysis-0; en los demás Pods queda inactivo (sleep).
+        - name: rs-init
+          image: mongo:7@sha256:3210401160ca092340cc794e2c26a428032b9b7b17cefc96a7e347d894bb1e02
+          command: ["bash", "/scripts/rs-init.sh"]
+          env:
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: MONGO_ROOT_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: mongo-analysis-credentials
+                  key: MONGO_ROOT_USERNAME
+            - name: MONGO_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mongo-analysis-credentials
+                  key: MONGO_ROOT_PASSWORD
+            - name: MONGO_APP_DATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: mongo-analysis-credentials
+                  key: MONGO_APP_DATABASE
+            - name: MONGO_APP_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: mongo-analysis-credentials
+                  key: MONGO_APP_USERNAME
+            - name: MONGO_APP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mongo-analysis-credentials
+                  key: MONGO_APP_PASSWORD
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+          volumeMounts:
+            - name: rs-init-scripts
+              mountPath: /scripts
+              readOnly: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: rs-init-scripts
+          configMap:
+            name: mongo-analysis-rs-init
+            defaultMode: 0444
+        - name: keyfile-secret
+          secret:
+            secretName: mongo-analysis-keyfile
+            defaultMode: 0440
+        - name: keyfile
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
+  # Un PersistentVolumeClaim por miembro: los datos sobreviven a reinicios y reprogramaciones del Pod.
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        labels:
+          app.kubernetes.io/name: mongo-analysis
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        # Sin storageClassName se usa la StorageClass por defecto. En K3s es "local-path": el volumen queda atado a
+        # un nodo y el miembro no puede moverse a otro si ese nodo cae (ver README). Decisión pendiente: k8s/DATOS.md.
+        resources:
+          requests:
+            storage: 10Gi

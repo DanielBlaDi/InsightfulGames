@@ -36,6 +36,7 @@ spec:
         insightfulgames.io/zone: private-back
     spec:
       automountServiceAccountToken: false
+      enableServiceLinks: false                  # sin variables *_PORT=tcp://... de los Services en el entorno
       # Caída de nodo: por defecto Kubernetes espera 300 s antes de desalojar los Pods de un nodo no disponible.
       # Para el único hub se reduce a 30 s para que la réplica se recree antes en otro nodo.
       # RIESGO (K3S.md, "Tolerancias y duplicación"): si el nodo queda aislado del plano de control pero sigue vivo,
@@ -50,7 +51,8 @@ spec:
           operator: Exists
           effect: NoExecute
           tolerationSeconds: 30
-      # SERVER_SHUTDOWN=graceful (ConfigMap): Spring espera hasta 30 s a las peticiones en curso antes de cerrar.
+      # SERVER_SHUTDOWN=graceful (ConfigMap): Spring espera hasta 30 s a las peticiones en curso; con 30 s de plazo el
+      # SIGKILL llegaría justo al final de esa espera. 40 s deja margen.
       terminationGracePeriodSeconds: 40
       securityContext:
         runAsNonRoot: true
@@ -69,16 +71,16 @@ spec:
             - configMapRef:
                 name: single-player-config
           env:
+            - name: WS_ALLOWED_ORIGINS          # un único valor para el gateway y los dos hubs (comun/acceso-configmap.yaml)
+              valueFrom:
+                configMapKeyRef:
+                  name: insightfulgames-acceso
+                  key: WS_ALLOWED_ORIGINS
             - name: RABBITMQ_URL
               valueFrom:
                 secretKeyRef:
                   name: single-player-secrets
                   key: RABBITMQ_URL
-            - name: WS_ALLOWED_ORIGINS          # el mismo valor que el gateway (comun/origen-publico.yaml)
-              valueFrom:
-                configMapKeyRef:
-                  name: insightfulgames-origen-publico
-                  key: WS_ALLOWED_ORIGINS
           resources:
             requests:
               cpu: 200m

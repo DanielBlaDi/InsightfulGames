@@ -1,0 +1,9 @@
+# PLANTILLA de /etc/rancher/k3s/config.yaml en PC-B (worker). Se copia a mano al instalar; no se aplica con kubectl.
+# El token del clúster NO va aquí: se pasa en K3S_TOKEN_FILE al instalar (k8s/ACCESO.md).
+# PENDIENTE: las IP de Tailscale de PC-A y PC-B (tailscale ip -4).
+node-name: pc-b
+server: https://<PENDIENTE_IP_TAILSCALE_PC_A>:6443
+node-ip: <PENDIENTE_IP_TAILSCALE_PC_B>
+flannel-iface: tailscale0
+kube-proxy-arg:
+  - nodeport-addresses=100.64.0.0/10

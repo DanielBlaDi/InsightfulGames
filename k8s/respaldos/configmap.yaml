@@ -1,0 +1,9 @@
+# PENDIENTE de decisión: cuántos días se conserva cada respaldo. Con el marcador, la tarea falla sin borrar nada.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: respaldos-config
+  labels:
+    app.kubernetes.io/component: respaldos
+data:
+  RETENCION_DIAS: "<PENDIENTE_RETENCION_DIAS>"

@@ -1,0 +1,11 @@
+# Reverse proxies web y móvil: 1 réplica cada uno. Necesitan los Secrets reverse-proxy-web-tls y reverse-proxy-mobile-tls.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: insightfulgames
+resources:
+  - configmap.yaml
+  - deployment.yaml
+  - services.yaml
+  - networkpolicy.yaml
+components:
+  - ../transformaciones

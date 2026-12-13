@@ -1,0 +1,361 @@
+# Un respaldo por base. PENDIENTE de decisión: los cuatro horarios. Con los marcadores, el API server rechaza los CronJob, y
+# además están en "suspend": no se puede activar una programación que nadie haya elegido.
+# Los horarios son UTC salvo que se añada spec.timeZone. Procedimiento y restauración: k8s/RESPALDOS.md.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: respaldo-mongo
+  labels:
+    app.kubernetes.io/name: respaldo-mongo
+    app.kubernetes.io/component: respaldos
+spec:
+  schedule: "<PENDIENTE_HORARIO_MONGO>"
+  suspend: true
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: respaldo-mongo
+            app.kubernetes.io/component: respaldos
+            app.kubernetes.io/part-of: insightfulgames
+            insightfulgames.io/zone: private-back
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          nodeSelector:
+            insightfulgames.io/respaldos: "true"
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
+            fsGroup: 10002
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: respaldo
+              image: mongo:7@sha256:3210401160ca092340cc794e2c26a428032b9b7b17cefc96a7e347d894bb1e02
+              command: ["bash", "/scripts/respaldo.sh", "mongo"]
+              envFrom:
+                - configMapRef:
+                    name: respaldos-config
+              env:
+                - name: NOMBRE
+                  value: mongo
+                - name: ORIGEN
+                  value: rs0/mongo-0.mongo-headless.insightfulgames.svc.cluster.local:27017,mongo-1.mongo-headless.insightfulgames.svc.cluster.local:27017,mongo-2.mongo-headless.insightfulgames.svc.cluster.local:27017
+                - name: MONGO_ROOT_USERNAME
+                  valueFrom:
+                    secretKeyRef:
+                      name: mongo-credentials
+                      key: MONGO_ROOT_USERNAME
+                - name: MONGO_ROOT_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: mongo-credentials
+                      key: MONGO_ROOT_PASSWORD
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  cpu: "1"
+                  memory: 512Mi
+              volumeMounts:
+                - name: respaldos
+                  mountPath: /respaldos
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+          volumes:
+            - name: respaldos
+              persistentVolumeClaim:
+                claimName: respaldos
+            - name: scripts
+              configMap:
+                name: respaldos-scripts
+            - name: tmp
+              emptyDir: {}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: respaldo-mongo-analysis
+  labels:
+    app.kubernetes.io/name: respaldo-mongo-analysis
+    app.kubernetes.io/component: respaldos
+spec:
+  schedule: "<PENDIENTE_HORARIO_MONGO_ANALYSIS>"
+  suspend: true
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: respaldo-mongo-analysis
+            app.kubernetes.io/component: respaldos
+            app.kubernetes.io/part-of: insightfulgames
+            insightfulgames.io/zone: private-back
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          nodeSelector:
+            insightfulgames.io/respaldos: "true"
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
+            fsGroup: 10002
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: respaldo
+              image: mongo:7@sha256:3210401160ca092340cc794e2c26a428032b9b7b17cefc96a7e347d894bb1e02
+              command: ["bash", "/scripts/respaldo.sh", "mongo"]
+              envFrom:
+                - configMapRef:
+                    name: respaldos-config
+              env:
+                - name: NOMBRE
+                  value: mongo-analysis
+                - name: ORIGEN
+                  value: rs0/mongo-analysis-0.mongo-analysis-headless.insightfulgames.svc.cluster.local:27017,mongo-analysis-1.mongo-analysis-headless.insightfulgames.svc.cluster.local:27017,mongo-analysis-2.mongo-analysis-headless.insightfulgames.svc.cluster.local:27017
+                - name: MONGO_ROOT_USERNAME
+                  valueFrom:
+                    secretKeyRef:
+                      name: mongo-analysis-credentials
+                      key: MONGO_ROOT_USERNAME
+                - name: MONGO_ROOT_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: mongo-analysis-credentials
+                      key: MONGO_ROOT_PASSWORD
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  cpu: "1"
+                  memory: 512Mi
+              volumeMounts:
+                - name: respaldos
+                  mountPath: /respaldos
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+          volumes:
+            - name: respaldos
+              persistentVolumeClaim:
+                claimName: respaldos
+            - name: scripts
+              configMap:
+                name: respaldos-scripts
+            - name: tmp
+              emptyDir: {}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: respaldo-mysql
+  labels:
+    app.kubernetes.io/name: respaldo-mysql
+    app.kubernetes.io/component: respaldos
+spec:
+  schedule: "<PENDIENTE_HORARIO_MYSQL>"
+  suspend: true
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: respaldo-mysql
+            app.kubernetes.io/component: respaldos
+            app.kubernetes.io/part-of: insightfulgames
+            insightfulgames.io/zone: private-back
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          nodeSelector:
+            insightfulgames.io/respaldos: "true"
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
+            fsGroup: 10002
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: respaldo
+              image: mysql:8.4@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
+              command: ["bash", "/scripts/respaldo.sh", "mysql"]
+              envFrom:
+                - configMapRef:
+                    name: respaldos-config
+              env:
+                - name: NOMBRE
+                  value: mysql
+                - name: ORIGEN
+                  value: mysql
+                - name: MYSQL_DATABASE
+                  value: insightful_auth
+                - name: MYSQL_ROOT_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: mysql-credentials
+                      key: MYSQL_ROOT_PASSWORD
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  cpu: "1"
+                  memory: 512Mi
+              volumeMounts:
+                - name: respaldos
+                  mountPath: /respaldos
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+          volumes:
+            - name: respaldos
+              persistentVolumeClaim:
+                claimName: respaldos
+            - name: scripts
+              configMap:
+                name: respaldos-scripts
+            - name: tmp
+              emptyDir: {}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: respaldo-postgres-profile
+  labels:
+    app.kubernetes.io/name: respaldo-postgres-profile
+    app.kubernetes.io/component: respaldos
+spec:
+  schedule: "<PENDIENTE_HORARIO_POSTGRES>"
+  suspend: true
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: respaldo-postgres-profile
+            app.kubernetes.io/component: respaldos
+            app.kubernetes.io/part-of: insightfulgames
+            insightfulgames.io/zone: private-back
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          nodeSelector:
+            insightfulgames.io/respaldos: "true"
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 70
+            runAsGroup: 70
+            fsGroup: 10002
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: respaldo
+              image: postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
+              command: ["bash", "/scripts/respaldo.sh", "postgres"]
+              envFrom:
+                - configMapRef:
+                    name: respaldos-config
+              env:
+                - name: NOMBRE
+                  value: postgres-profile
+                - name: ORIGEN
+                  value: postgres-profile
+                - name: POSTGRES_DB
+                  value: insightful_profile
+                - name: POSTGRES_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: postgres-profile-credentials
+                      key: POSTGRES_USER
+                - name: POSTGRES_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: postgres-profile-credentials
+                      key: POSTGRES_PASSWORD
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  cpu: "1"
+                  memory: 512Mi
+              volumeMounts:
+                - name: respaldos
+                  mountPath: /respaldos
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+          volumes:
+            - name: respaldos
+              persistentVolumeClaim:
+                claimName: respaldos
+            - name: scripts
+              configMap:
+                name: respaldos-scripts
+            - name: tmp
+              emptyDir: {}

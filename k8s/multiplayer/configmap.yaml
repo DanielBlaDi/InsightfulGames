@@ -1,7 +1,6 @@
 # Configuración NO secreta de Multiplayer (backend/multiplayer-component/internal/config/config.go).
 # RABBITMQ_URL lleva credenciales: llega del Secret multiplayer-secrets.
-# WS_ALLOWED_ORIGINS llega de comun/origen-publico.yaml (deployment.yaml), igual que en el gateway. Vacío, el hub
-# aceptaría cualquier origen (internal/httpapi/http.go).
+# WS_ALLOWED_ORIGINS sale de insightfulgames-acceso (comun/). Vacío significaría "cualquier origen".
 apiVersion: v1
 kind: ConfigMap
 metadata:

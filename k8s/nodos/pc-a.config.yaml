@@ -1,0 +1,17 @@
+# PLANTILLA de /etc/rancher/k3s/config.yaml en PC-A (control plane y worker). Se copia a mano al instalar; no se aplica con kubectl.
+# PENDIENTE: la IP de Tailscale de PC-A (tailscale ip -4).
+node-name: pc-a
+node-ip: <PENDIENTE_IP_TAILSCALE_PC_A>
+advertise-address: <PENDIENTE_IP_TAILSCALE_PC_A>
+tls-san:
+  - <PENDIENTE_IP_TAILSCALE_PC_A>
+flannel-iface: tailscale0                     # la red entre Pods viaja por Tailscale
+disable:                                      # no autorizados: publicarían puertos en todas las interfaces
+  - traefik
+  - servicelb
+write-kubeconfig-mode: "0600"
+kube-proxy-arg:
+  - nodeport-addresses=100.64.0.0/10          # los NodePort solo responden en la IP de Tailscale
+node-label:
+  - insightfulgames.io/entrada=true           # aquí se ejecutan los WAF
+  - insightfulgames.io/respaldos=true         # aquí se guardan los respaldos

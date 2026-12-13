@@ -1,0 +1,48 @@
+# Únicos Services que se exponen fuera del clúster. Acceso: https://IP_TAILSCALE_PC_A:30443 (web) y :30444 (app).
+# externalTrafficPolicy Local conserva la IP del cliente, de la que depende el límite de intentos de login, y descarta
+# el tráfico en los nodos sin WAF. Un NodePort escucha en TODAS las interfaces del nodo: se limita a Tailscale con
+# nodeport-addresses y el cortafuegos (k8s/ACCESO.md).
+# 30080 solo redirige a HTTPS, como FRONTEND_PORT en Compose.
+apiVersion: v1
+kind: Service
+metadata:
+  name: waf-web
+  labels:
+    app.kubernetes.io/name: waf-web
+    app.kubernetes.io/component: waf
+spec:
+  type: NodePort
+  externalTrafficPolicy: Local
+  selector:
+    app.kubernetes.io/name: waf-web
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      nodePort: 30080
+      protocol: TCP
+    - name: https
+      port: 8443
+      targetPort: https
+      nodePort: 30443
+      protocol: TCP
+---
+# Solo HTTPS: el HTTP móvil tampoco se publica en Compose.
+apiVersion: v1
+kind: Service
+metadata:
+  name: waf-mobile
+  labels:
+    app.kubernetes.io/name: waf-mobile
+    app.kubernetes.io/component: waf
+spec:
+  type: NodePort
+  externalTrafficPolicy: Local
+  selector:
+    app.kubernetes.io/name: waf-mobile
+  ports:
+    - name: https
+      port: 8443
+      targetPort: https
+      nodePort: 30444
+      protocol: TCP

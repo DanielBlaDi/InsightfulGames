@@ -1,0 +1,92 @@
+# Al WAF solo se entra desde la red de Tailscale (100.64.0.0/10, el rango que Tailscale asigna a sus equipos). Funciona
+# porque externalTrafficPolicy Local conserva la IP de origen; sin eso el WAF vería la IP del nodo.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: waf-web-ingress
+  labels:
+    app.kubernetes.io/name: waf-web
+    app.kubernetes.io/component: waf
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: waf-web
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: 100.64.0.0/10
+      ports:
+        - protocol: TCP
+          port: 8080
+        - protocol: TCP
+          port: 8443
+---
+# Solo sale hacia su reverse proxy.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: waf-web-egress
+  labels:
+    app.kubernetes.io/name: waf-web
+    app.kubernetes.io/component: waf
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: waf-web
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: reverse-proxy-web
+      ports:
+        - protocol: TCP
+          port: 8443
+---
+# Entrada móvil.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: waf-mobile-ingress
+  labels:
+    app.kubernetes.io/name: waf-mobile
+    app.kubernetes.io/component: waf
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: waf-mobile
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: 100.64.0.0/10
+      ports:
+        - protocol: TCP
+          port: 8443
+---
+# Solo sale hacia su reverse proxy.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: waf-mobile-egress
+  labels:
+    app.kubernetes.io/name: waf-mobile
+    app.kubernetes.io/component: waf
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: waf-mobile
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: reverse-proxy-mobile
+      ports:
+        - protocol: TCP
+          port: 8443

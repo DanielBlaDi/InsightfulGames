@@ -1,0 +1,50 @@
+# A MySQL solo llegan Auth, sus propias réplicas y su tarea de respaldo.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mysql-ingress
+  labels:
+    app.kubernetes.io/name: mysql
+    app.kubernetes.io/component: auth-db
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mysql
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values:
+                  - auth-component
+                  - mysql
+                  - respaldo-mysql
+      ports:
+        - protocol: TCP
+          port: 3306
+---
+# Las réplicas solo salen hacia la principal.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mysql-egress
+  labels:
+    app.kubernetes.io/name: mysql
+    app.kubernetes.io/component: auth-db
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mysql
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mysql
+      ports:
+        - protocol: TCP
+          port: 3306

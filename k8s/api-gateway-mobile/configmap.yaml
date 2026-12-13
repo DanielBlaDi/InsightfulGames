@@ -1,0 +1,18 @@
+# Configuración NO secreta del gateway móvil. JWT_SECRET llega del Secret insightful-jwt, el mismo de Auth y el gateway web.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api-gateway-mobile-config
+  labels:
+    app.kubernetes.io/name: api-gateway-mobile
+    app.kubernetes.io/component: api-gateway-mobile
+data:
+  PORT: "8090"
+  AUTH_URL: http://auth-component:8081
+  GAME_LOGIC_URL: http://game-logic-component:8082
+  PROFILE_URL: http://profile-stats-component:8087
+  TUTOR_URL: http://tutor-component:8085
+  SINGLE_PLAYER_URL: http://single-player-component:8083
+  JWT_ALGORITHM: HS256
+  HTTP_TIMEOUT: "15"
+  LOG_LEVEL: INFO

@@ -1,4 +1,4 @@
-"""Comprueba que el gateway web aplica WS_ALLOWED_ORIGINS (comun/origen-publico.yaml) dentro del clúster.
+"""Comprueba que el gateway web aplica WS_ALLOWED_ORIGINS (ConfigMap insightfulgames-acceso, comun/acceso-configmap.yaml) dentro del clúster.
 
 Requiere un port-forward al gateway y la librería websockets (pip install websockets):
 

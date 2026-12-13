@@ -1,0 +1,10 @@
+# RabbitMQ: 1 instancia. Necesita el Secret rabbitmq-credentials.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: insightfulgames
+resources:
+  - statefulset.yaml
+  - services.yaml
+  - networkpolicy.yaml
+components:
+  - ../transformaciones
