@@ -112,6 +112,27 @@ export async function logout(fetchFn: FetchFn = fetch): Promise<boolean> {
   }
 }
 
+/** Resultado de DELETE /api/auth/account: la saga del gateway puede fallar y permitir reintentar. */
+export type DeleteAccountResult =
+  /** 204: la cuenta ya no existe y el gateway borró la cookie de sesión. */
+  | { kind: 'ok' }
+  /** 401: la cookie falta, venció o es inválida. */
+  | { kind: 'unauthenticated' }
+  /** 503 (un servicio de la saga no respondió; la cuenta sigue existiendo), otros errores o sin red. */
+  | { kind: 'unavailable' };
+
+/** DELETE /api/auth/account: borra la cuenta (saga en el gateway). Distingue 401 de fallos con reintento. */
+export async function deleteAccount(fetchFn: FetchFn = fetch): Promise<DeleteAccountResult> {
+  try {
+    const res = await fetchFn('/api/auth/account', { method: 'DELETE', credentials: 'same-origin' });
+    if (res.status === 204) return { kind: 'ok' };
+    if (res.status === 401) return { kind: 'unauthenticated' };
+    return { kind: 'unavailable' };
+  } catch {
+    return { kind: 'unavailable' };
+  }
+}
+
 /** Destino del login que devuelve al usuario a `path` después de autenticarse. */
 export function loginUrl(path: string): string {
   return `/login?next=${encodeURIComponent(path)}`;

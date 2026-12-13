@@ -123,6 +123,25 @@ describe('logout: POST /api/auth/logout', () => {
   });
 });
 
+describe('borrado de cuenta: DELETE /api/auth/account', () => {
+  test('204 = cuenta borrada y sesión eliminada', async () => {
+    const f = fakeFetch(204);
+    assert.deepEqual(await s.deleteAccount(f), { kind: 'ok' });
+    assert.equal(f.calls[0].url, '/api/auth/account');
+    assert.equal(f.calls[0].init.method, 'DELETE');
+    assert.equal(f.calls[0].init.credentials, 'same-origin');
+  });
+
+  test('401 = sesión vencida', async () => {
+    assert.deepEqual(await s.deleteAccount(fakeFetch(401, err('UNAUTHORIZED'))), { kind: 'unauthenticated' });
+  });
+
+  test('503 u otros errores/red = no disponible (cuenta sigue existiendo)', async () => {
+    assert.deepEqual(await s.deleteAccount(fakeFetch(503, err('SERVICES_UNAVAILABLE'))), { kind: 'unavailable' });
+    assert.deepEqual(await s.deleteAccount(fakeFetch('network')), { kind: 'unavailable' });
+  });
+});
+
 describe('navegación del login', () => {
   const origin = 'http://localhost';
 

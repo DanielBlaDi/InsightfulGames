@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { fetchProfile, loginUrl } from '../auth/session';
+import { deleteAccount, fetchProfile, loginUrl } from '../auth/session';
 import type { Profile } from '../auth/session';
 import AccountNav from '../components/AccountNav';
 
@@ -46,6 +46,99 @@ function Notice({ icon, title, text, onRetry }: { icon: string; title: string; t
         Reintentar
       </button>
     </div>
+  );
+}
+
+/**
+ * Zona de peligro de /perfil: borra la cuenta con DELETE /api/auth/account (saga en el gateway).
+ * Confirmación en dos pasos; 204 → la cookie ya no existe y se vuelve al inicio; 401 → login;
+ * 503 u otros → aviso con reintento (la cuenta sigue existiendo: los borrados son idempotentes).
+ */
+function DeleteAccountSection() {
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const handleDelete = async () => {
+    setDeleting(true);
+    setFailed(false);
+    const result = await deleteAccount();
+    if (result.kind === 'ok') {
+      // El gateway borró la cookie: ninguna vista con sesión sirve ya de nada.
+      window.location.assign('/');
+    } else if (result.kind === 'unauthenticated') {
+      window.location.replace(loginUrl(PROFILE_PATH));
+    } else {
+      setDeleting(false);
+      setFailed(true);
+    }
+  };
+
+  if (!confirming) {
+    return (
+      <section className="p-space-md rounded-2xl border border-error/40 bg-surface-container-low flex flex-col gap-space-xs">
+        <h2 className="font-headline-sm text-headline-sm text-error">Zona de peligro</h2>
+        <p className="font-body-md text-body-md text-on-surface-variant">
+          Borrar la cuenta elimina tu perfil, tus estadísticas y tus partidas. No se puede deshacer.
+        </p>
+        {failed && (
+          <p role="alert" className="font-body-sm text-body-sm text-error">
+            No se pudo borrar la cuenta: algún servicio no respondió y tu cuenta sigue existiendo. Inténtalo de nuevo.
+          </p>
+        )}
+        <div className="pt-space-xs">
+          <button
+            type="button"
+            onClick={() => {
+              setFailed(false);
+              setConfirming(true);
+            }}
+            className="inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-error-container text-on-error-container font-label-lg text-label-lg hover:bg-error transition-colors cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+              delete
+            </span>
+            Borrar cuenta
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section
+      role="alertdialog"
+      aria-labelledby="delete-account-title"
+      className="p-space-md rounded-2xl border border-error bg-error-container/40 flex flex-col gap-space-sm"
+    >
+      <h2 id="delete-account-title" className="font-headline-sm text-headline-sm text-error">
+        ¿Borrar tu cuenta?
+      </h2>
+      <p className="font-body-md text-body-md text-on-surface">
+        Se perderán tu perfil, tus estadísticas y tus partidas. Esta acción no se puede deshacer.
+      </p>
+      <div className="flex flex-wrap gap-space-xs pt-space-xs">
+        <button
+          type="button"
+          onClick={handleDelete}
+          disabled={deleting}
+          className="inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-error text-on-error font-label-lg text-label-lg shadow-sm hover:brightness-110 transition-[filter] cursor-pointer disabled:opacity-60"
+        >
+          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+            delete
+          </span>
+          {deleting ? 'Borrando…' : 'Sí, borrar mi cuenta'}
+        </button>
+        <button
+          type="button"
+          onClick={() => setConfirming(false)}
+          disabled={deleting}
+          className="inline-flex items-center px-space-md py-space-xs rounded-lg bg-surface-container-high text-on-surface font-label-lg text-label-lg hover:bg-surface-container-highest transition-colors cursor-pointer disabled:opacity-60"
+        >
+          Cancelar
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -132,6 +225,8 @@ export default function ProfilePage() {
               </div>
             </section>
           )}
+
+          {state.kind === 'ok' && <DeleteAccountSection />}
 
           {state.kind === 'not_found' && (
             <Notice
