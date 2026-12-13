@@ -1,0 +1,23 @@
+# 2026-12-12T20:45:17-05:00 NetworkPolicy con la denegación por defecto de comun/ (k8s/desarrollo/k3d)
+$ kubectl config current-context
+k3d-insightful-test
+$ kubectl scale deploy/botcito-analysis-component --replicas=2   (temporal, CPU para los Pods de prueba)
+deployment.apps/botcito-analysis-component scaled
+$ kubectl apply -k k8s/pruebas/conectividad
+pod/prueba-como-analysis-worker created
+pod/prueba-como-reverse-proxy-web created
+pod/prueba-sin-permiso created
+pod/prueba-como-analysis-worker condition met
+pod/prueba-como-reverse-proxy-web condition met
+pod/prueba-sin-permiso condition met
+
+prueba-como-reverse-proxy-web -> api-gateway-component:8080 (permitido):  LLEGA ({"status":"ok"})
+prueba-como-reverse-proxy-web -> botcito-component:8086 (prohibido):       RECHAZADA (wget: can't connect to remote host (10.43.147.102): Connection refused
+command t)
+prueba-sin-permiso -> api-gateway-component:8080 (prohibido):              RECHAZADA (wget: can't connect to remote host (10.43.8.87): Connection refused
+command term)
+gateway -> botcito-component:8086 (permitido):                             LLEGA 200
+gateway -> botcito-analysis-component:8091 (prohibido):                    RECHAZADA URLError <urlopen error [Errno 111] Connection refused>
+botcito -> api-gateway-component:8080 (prohibido):                         RECHAZADA URLError <urlopen error [Errno 111] Connection refused>
+gateway -> fuera del clúster, 1.1.1.1:80 (prohibido):                      RECHAZADA URLError <urlopen error [Errno 111] Connection refused>
+botcito: resolución DNS de api-gateway-component (permitido):              LLEGA 10.43.8.87

@@ -1,0 +1,96 @@
+# 2026-12-12T20:29:26-05:00 kubectl kustomize de las etapas tras integrar df60ac8 (commit 71e098c)
+Client Version: v1.36.1
+Kustomize Version: v5.8.1
+
+$ kubectl kustomize k8s/etapas/0-base   (salida 0)
+  1 ConfigMap
+  1 Namespace
+  2 NetworkPolicy
+  objetos: 4
+
+$ kubectl kustomize k8s/etapas/1-datos   (salida 0)
+  5 ConfigMap
+  1 Namespace
+  11 NetworkPolicy
+  4 PodDisruptionBudget
+  8 Service
+  5 StatefulSet
+  objetos: 34
+
+$ kubectl kustomize k8s/etapas/2-dominio   (salida 0)
+  11 ConfigMap
+  6 Deployment
+  1 Namespace
+  21 NetworkPolicy
+  7 PodDisruptionBudget
+  14 Service
+  5 StatefulSet
+  objetos: 65
+
+$ kubectl kustomize k8s/etapas/3-hubs-workers   (salida 0)
+  15 ConfigMap
+  10 Deployment
+  1 Namespace
+  27 NetworkPolicy
+  7 PodDisruptionBudget
+  16 Service
+  5 StatefulSet
+  objetos: 81
+
+$ kubectl kustomize k8s/etapas/4-gateways-frontend   (salida 0)
+  18 ConfigMap
+  13 Deployment
+  1 Namespace
+  33 NetworkPolicy
+  8 PodDisruptionBudget
+  19 Service
+  5 StatefulSet
+  objetos: 97
+
+$ kubectl kustomize k8s/etapas/5-borde   (salida 0)
+  23 ConfigMap
+  17 Deployment
+  1 Namespace
+  41 NetworkPolicy
+  8 PodDisruptionBudget
+  23 Service
+  5 StatefulSet
+  objetos: 118
+
+$ comparación de etapas/5-borde con k8s/
+  idénticas
+
+$ kubectl kustomize k8s/desarrollo/k3d
+  4 ConfigMap
+  3 Deployment
+  1 Namespace
+  7 NetworkPolicy
+  3 PodDisruptionBudget
+  3 Service
+
+$ réplicas por carga en k8s/
+  Deployment   analysis-worker                  1
+  Deployment   api-gateway-component            3
+  Deployment   api-gateway-mobile               1
+  Deployment   auth-component                   1
+  Deployment   botcito-analysis-component       3
+  Deployment   botcito-component                3
+  Deployment   frontend-component               1
+  Deployment   game-logic-component             3
+  Deployment   multiplayer-component            1
+  Deployment   profile-stats-component          1
+  Deployment   reverse-proxy-mobile             1
+  Deployment   reverse-proxy-web                1
+  Deployment   single-player-component          1
+  Deployment   timeout-worker                   1
+  Deployment   tutor-component                  1
+  Deployment   waf-mobile                       1
+  Deployment   waf-web                          1
+  StatefulSet  mongo                            3
+  StatefulSet  mongo-analysis                   3
+  StatefulSet  mysql                            3
+  StatefulSet  postgres-profile                 3
+  StatefulSet  rabbitmq                         1
+  cargas: 22  Pods totales: 38
+  namespaces: ['insightfulgames']
+  Secrets en los manifiestos: 0

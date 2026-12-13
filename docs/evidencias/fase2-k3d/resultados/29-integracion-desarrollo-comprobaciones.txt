@@ -1,0 +1,34 @@
+# 2026-12-12T20:44:48-05:00 Comprobaciones de k8s/desarrollo/k3d desplegado (commit 71e098c)
+$ kubectl diff -k k8s/desarrollo/k3d
+exit=0 (0 = igual que los manifiestos)
+
+$ reinicios, imagen e imagePullSecrets
+POD                                           LISTO   REINICIOS   IMAGEN                           PULLSECRETS
+api-gateway-component-6f4c87c5bb-dmj4n        true    0           api-gateway-component:dev        <none>
+api-gateway-component-6f4c87c5bb-ln2j4        true    0           api-gateway-component:dev        <none>
+api-gateway-component-6f4c87c5bb-v5mfh        true    0           api-gateway-component:dev        <none>
+botcito-analysis-component-6bc876dc95-mg6jj   true    0           botcito-analysis-component:dev   <none>
+botcito-analysis-component-6bc876dc95-s6kwp   true    0           botcito-analysis-component:dev   <none>
+botcito-analysis-component-6bc876dc95-xrq4r   true    0           botcito-analysis-component:dev   <none>
+botcito-component-74b97f96fc-lnqpj            true    0           botcito-component:dev            <none>
+botcito-component-74b97f96fc-qcn2q            true    0           botcito-component:dev            <none>
+botcito-component-74b97f96fc-vvnkw            true    0           botcito-component:dev            <none>
+
+$ identidad
+api-gateway-component: uid=1001(app) gid=999(app) groups=999(app)
+botcito-component: uid=10001 gid=10001 groups=10001
+botcito-analysis-component: uid=10001 gid=10001 groups=10001
+
+$ variables del gateway desde insightfulgames-acceso
+WS_ALLOWED_ORIGINS=https://localhost:8443
+CORS_ORIGINS=https://localhost:8443
+variables *_SERVICE_HOST (enableServiceLinks false deja solo kubernetes): 1
+
+$ NetworkPolicy
+  api-gateway-component-egress
+  api-gateway-component-ingress
+  botcito-analysis-component-ingress
+  botcito-component-ingress
+  denegar-por-defecto
+  desarrollo-salida-pod-prueba
+  permitir-dns

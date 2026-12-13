@@ -1,0 +1,71 @@
+# 2026-12-12T20:31:41-05:00 Despliegue de k8s/desarrollo/k3d (commit 71e098c) sobre los 9 Pods de la configuración anterior
+$ kubectl config current-context
+k3d-insightful-test
+
+$ kubectl scale deploy/botcito-analysis-component --replicas=1   (temporal: libera CPU para los Pods nuevos del rolling update)
+deployment.apps/botcito-analysis-component scaled
+
+$ kubectl apply -k k8s/desarrollo/k3d
+namespace/insightfulgames unchanged
+configmap/api-gateway-web-config configured
+configmap/botcito-analysis-config unchanged
+configmap/botcito-config unchanged
+configmap/insightfulgames-acceso created
+service/api-gateway-component unchanged
+service/botcito-analysis-component unchanged
+service/botcito-component unchanged
+deployment.apps/api-gateway-component configured
+deployment.apps/botcito-analysis-component configured
+deployment.apps/botcito-component configured
+poddisruptionbudget.policy/api-gateway-component configured
+poddisruptionbudget.policy/botcito-analysis-component configured
+poddisruptionbudget.policy/botcito-component configured
+networkpolicy.networking.k8s.io/api-gateway-component-egress created
+networkpolicy.networking.k8s.io/api-gateway-component-ingress unchanged
+networkpolicy.networking.k8s.io/botcito-analysis-component-ingress unchanged
+networkpolicy.networking.k8s.io/botcito-component-ingress unchanged
+networkpolicy.networking.k8s.io/denegar-por-defecto created
+networkpolicy.networking.k8s.io/desarrollo-salida-pod-prueba created
+networkpolicy.networking.k8s.io/permitir-dns created
+$ kubectl rollout status deploy/api-gateway-component
+Waiting for deployment "api-gateway-component" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "api-gateway-component" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "api-gateway-component" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "api-gateway-component" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "api-gateway-component" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "api-gateway-component" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "api-gateway-component" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "api-gateway-component" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "api-gateway-component" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "api-gateway-component" rollout to finish: 1 old replicas are pending termination...
+deployment "api-gateway-component" successfully rolled out
+$ kubectl rollout status deploy/botcito-component
+Waiting for deployment "botcito-component" rollout to finish: 1 out of 3 new replicas have been updated...
+error: timed out waiting for the condition
+$ kubectl rollout status deploy/botcito-analysis-component
+Waiting for deployment "botcito-analysis-component" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment spec update to be observed...
+Waiting for deployment "botcito-analysis-component" rollout to finish: 3 old replicas are pending termination...
+Waiting for deployment "botcito-analysis-component" rollout to finish: 3 old replicas are pending termination...
+Waiting for deployment "botcito-analysis-component" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "botcito-analysis-component" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "botcito-analysis-component" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "botcito-analysis-component" rollout to finish: 1 old replicas are pending termination...
+deployment "botcito-analysis-component" successfully rolled out
+
+$ kubectl get deploy,pods -o wide
+NAME                         READY   UP-TO-DATE   AVAILABLE   AGE
+api-gateway-component        3/3     3            3           90m
+botcito-analysis-component   1/1     1            1           84m
+botcito-component            3/3     2            3           88m
+NAME                                          READY   STATUS        RESTARTS   AGE     IP           NODE                           NOMINATED NODE   READINESS GATES
+api-gateway-component-6f4c87c5bb-dmj4n        1/1     Running       0          10m     10.42.0.31   k3d-insightful-test-server-0   <none>           <none>
+api-gateway-component-6f4c87c5bb-ln2j4        1/1     Running       0          9m48s   10.42.0.32   k3d-insightful-test-server-0   <none>           <none>
+api-gateway-component-6f4c87c5bb-v5mfh        1/1     Running       0          10m     10.42.0.28   k3d-insightful-test-server-0   <none>           <none>
+botcito-analysis-component-6bc876dc95-xrq4r   1/1     Running       0          10m     10.42.0.34   k3d-insightful-test-server-0   <none>           <none>
+botcito-analysis-component-7d6bd95575-jvbzt   1/1     Terminating   0          71m     10.42.0.24   k3d-insightful-test-server-0   <none>           <none>
+botcito-component-74b97f96fc-lnqpj            1/1     Running       0          10m     10.42.0.33   k3d-insightful-test-server-0   <none>           <none>
+botcito-component-74b97f96fc-vvnkw            0/1     Pending       0          4s      <none>       <none>                         <none>           <none>
+botcito-component-9fbc6786f-7jjdn             1/1     Running       0          51m     10.42.0.26   k3d-insightful-test-server-0   <none>           <none>
+botcito-component-9fbc6786f-bfmgw             1/1     Running       0          55m     10.42.0.25   k3d-insightful-test-server-0   <none>           <none>
+botcito-component-9fbc6786f-w7j55             1/1     Terminating   0          88m     10.42.0.13   k3d-insightful-test-server-0   <none>           <none>

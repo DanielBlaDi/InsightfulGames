@@ -4,6 +4,12 @@ Pruebas del 2026-12-12 (19:00 a 19:55, hora de Colombia, UTC-5) sobre la rama `f
 recuperación de Pods dentro de un nodo. La supervivencia ante la caída de un computador sigue pendiente** del clúster
 de tres nodos.
 
+> **Dos configuraciones.** Las secciones 1 a 7 (registros `00` a `25`) son de la configuración anterior a la
+> reorganización de `k8s/` en 22 servicios: etapas `1-gateway-game-logic` a `3-hubs-websocket` y ConfigMap
+> `insightfulgames-origen-publico`, sin denegación de red por defecto. Se conservan tal como se registraron. La
+> sección 8 (registros `26` a `35`) repite las comprobaciones con la configuración integrada. Ninguna de las dos
+> ejecuta las bases, Game Logic, los hubs, los workers ni el borde.
+
 - **Commit probado:** `dce5153`, más la corrección de `k8s/comun/kustomization.yaml` hecha durante la prueba (sección 3).
   `backend/` no tenía cambios sin confirmar: las imágenes salen del código de `fix/estabilizacion-pre-k3s`.
 - **Clúster:** K3d v5.9.0, `k3d-insightful-test`, un nodo servidor.
@@ -181,16 +187,15 @@ Los tiempos salen de las marcas del API server, con resolución de 1 s (`*-api.t
   otras réplicas (sección 2.5). En nodos separados el reemplazo no compite con ellas; está por medir.
 - **La etiqueta `dev` sigue pendiente (M4).**
 
-## 5. Estado en que queda el clúster
+## 5. Estado en que quedó el clúster tras la primera configuración
 
-Quedan desplegados, según el repositorio:
+Sustituido por el de la sección 8. Quedaron desplegados, según el repositorio de entonces:
 - `api-gateway-component` (3);
 - `botcito-component` (3);
 - `botcito-analysis-component` (3);
 - el ConfigMap del origen público y el Secret de prueba.
 
-Los Pods `prueba-replicacion` del namespace `default`, que no son de esta prueba, no se tocaron. Para retirarlo todo:
-`kubectl --context k3d-insightful-test delete -k k8s/comun` (borra el namespace, el Secret incluido).
+Los Pods `prueba-replicacion` del namespace `default`, que no son de esta prueba, no se tocaron.
 
 ## 6. Corrección de un registro
 
@@ -205,3 +210,36 @@ Están en K3S.md, sección 12:
 - `k8s/pruebas/ws_origen.py`, para el origen WebSocket;
 - `k8s/pruebas/recuperacion_p1.sh`, para P1 del gateway o de Botcito de juego: exige el contexto explícito y
   borra un solo Pod.
+
+## 8. Configuración integrada (22 servicios), en el mismo K3d
+
+Pruebas del 2026-12-12 (20:29 a 20:50, UTC-5) con el commit `71e098c` de `feature/k8s-k3s`: integración de `df60ac8`
+(`fix/estabilizacion-pre-k3s`) más `k8s/desarrollo/k3d`. Las imágenes son las mismas de las secciones anteriores:
+`df60ac8` no cambia `backend/`.
+
+| Comprobación | Esperado | Observado | Evidencia |
+|---|---|---|---|
+| `validar_k8s.py --controles-negativos` | Todo correcto | 688/688 y 55/55, con `kubectl kustomize`; 10 marcadores `<PENDIENTE_...>` sin completar | `35` |
+| `kubectl kustomize` de las seis etapas | Acumulativas, la última igual a `k8s/` | 4, 34, 65, 81, 97 y 118 objetos; `5-borde` idéntica a `k8s/`; 22 cargas y 38 Pods; todo en `insightfulgames`; 0 Secrets | `26` |
+| `apply --dry-run=server --validate=strict` | Aceptadas | Las seis etapas y `desarrollo/k3d`, sin errores ni avisos. Después, el clúster seguía igual: sin StatefulSets y con los 9 Pods anteriores | `27` |
+| Despliegue de `desarrollo/k3d` sobre los 9 Pods anteriores | Rolling update a 3 + 3 + 3 | Completo, pero se bloqueó dos veces por CPU (abajo) | `28`, `28b` |
+| Estado desplegado | Como los manifiestos | 9 Pods Ready, 0 reinicios, imágenes `:dev` sin `imagePullSecrets`, uid 1001 / 10001, origen y CORS desde `insightfulgames-acceso`, sin variables de Services (`enableServiceLinks: false`), `kubectl diff` sin diferencias | `29` |
+| Denegación por defecto y políticas | Solo lo declarado | 8 de 8: Pod de prueba → gateway llega; gateway → Botcito llega; DNS llega; Pod de prueba → Botcito, Pod sin permiso → gateway, gateway → Botcito análisis, Botcito → gateway y gateway → `1.1.1.1` rechazadas | `30` |
+| Origen WebSocket | 4401 y 4403 | 4401 con `https://localhost:8443`, 4403 con un origen ajeno | `31` |
+| P1 gateway web, borrado normal | Nunca sin endpoints; 3/3 | Reemplazo creado a +3 s, Ready a +27 s; **240 de 240** `/health` correctos | `32-*` |
+| P1 Botcito de juego, borrado normal | Igual, con jugadas reales | Reemplazo creado a +3 s, Ready a +31 s; **49 de 49** líneas con `/health` y jugada correctos; el reemplazo atendió 6 jugadas por el Service | `33-*` |
+
+**Bloqueo del rolling update.** Con 1.900m de 2.000m de CPU reservados y `maxUnavailable: 0`, cada Deployment necesita
+CPU libre para un Pod más. La primera vez, el `apply` devolvió Botcito de análisis a 3 réplicas con la plantilla anterior
+antes de crear las nuevas, y los Pods nuevos de Botcito y de análisis quedaron `Pending` (en `28` el `rollout status`
+de Botcito termina por tiempo). La segunda, se volvió a 3 réplicas de análisis antes de que terminara el rollout de
+Botcito. Se resolvió bajando análisis temporalmente, esperando a que terminaran los rollouts y aplicando otra vez
+(`28b`). Es un efecto del nodo de 2 CPU; el procedimiento está en K3S.md, sección 12.2.
+
+**Qué no demuestra:** que la configuración completa funcione. Las bases, RabbitMQ, Game Logic, los hubs, los workers,
+los gateways móviles, el frontend y el borde solo están validados por el API server.
+
+**Estado en que queda el clúster:** `k8s/desarrollo/k3d` desplegado (gateway web, Botcito y Botcito de análisis, 3
+réplicas cada uno), sin diferencias con los manifiestos (`34`). Queda además el ConfigMap
+`insightfulgames-origen-publico` de la configuración anterior, que ya no usa ningún Pod; no se borró. Los Pods del
+namespace `default` no se tocaron.

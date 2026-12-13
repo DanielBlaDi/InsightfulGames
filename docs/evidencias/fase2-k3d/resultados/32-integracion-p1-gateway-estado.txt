@@ -1,0 +1,17 @@
+# 2026-12-12T20:46:27-05:00 P1 gateway web con k8s/desarrollo/k3d (configuración integrada). Pod borrado: api-gateway-component-6f4c87c5bb-v5mfh (normal)
+$ bash k8s/pruebas/recuperacion_p1.sh k3d-insightful-test gateway api-gateway-component-6f4c87c5bb-v5mfh 60 normal
+20:46:33.432 ready=3/3 endpoints_listos=3 pods=[dmj4n:R ln2j4:R v5mfh:R ]
+20:46:35.731 ready=3/3 endpoints_listos=3 pods=[dmj4n:R ln2j4:R v5mfh:R ]
+20:46:36.194 ACCION kubectl delete pod api-gateway-component-6f4c87c5bb-v5mfh --wait=false 
+pod "api-gateway-component-6f4c87c5bb-v5mfh" deleted from insightfulgames namespace
+20:46:43.863 ready=3/3 endpoints_listos=2 pods=[dmj4n:R gnfz2:- ln2j4:R v5mfh:R(term) ]
+20:46:51.431 ready=2/3 endpoints_listos=2 pods=[dmj4n:R gnfz2:- ln2j4:R v5mfh:R(term) ]
+20:46:54.977 ready=2/3 endpoints_listos=2 pods=[dmj4n:R gnfz2:- ln2j4:R v5mfh:-(term) ]
+20:46:59.345 ready=2/3 endpoints_listos=2 pods=[dmj4n:R gnfz2:- ln2j4:R ]
+20:47:05.607 ready=2/3 endpoints_listos=3 pods=[dmj4n:R gnfz2:R ln2j4:R ]
+20:47:09.020 ready=3/3 endpoints_listos=3 pods=[dmj4n:R gnfz2:R ln2j4:R ]
+20:47:15.342 ready=3/3 endpoints_listos=3 pods=[dmj4n:R gnfz2:R ln2j4:R ]
+20:47:17.794 ready=3/3 endpoints_listos=3 pods=[dmj4n:R gnfz2:R ln2j4:R ]
+20:47:29.459 ready=3/3 endpoints_listos=3 pods=[dmj4n:R gnfz2:R ln2j4:R ]
+20:47:32.151 ready=3/3 endpoints_listos=3 pods=[dmj4n:R gnfz2:R ln2j4:R ]
+Cliente: 240 líneas con OK, 0 líneas con FALLO
