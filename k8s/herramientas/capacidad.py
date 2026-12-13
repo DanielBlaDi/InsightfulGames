@@ -16,7 +16,7 @@ Modelo (aproximado, no sustituye a la prueba real):
     defecto 400m de CPU y 900Mi de memoria por nodo: estimación para un nodo K3s con CoreDNS, metrics-server y
     local-path-provisioner. Con --nodos-json se usa "allocatable" (K3s no reserva nada por defecto, así
     que allocatable ≈ capacidad) y también se resta la reserva.
-  - Coloca los Pods de mayor a menor en el nodo con más hueco. La antiafinidad obligatoria de las bases impide dos
+  - Coloca los Pods de mayor a menor en el nodo con más hueco. La antiafinidad obligatoria de las bases y RabbitMQ impide dos
     copias en el mismo nodo; las demás réplicas pueden compartir nodo (topologySpread con ScheduleAnyway).
   - Escenario de fallo: se quita cada nodo por turnos y se recolocan TODOS los Pods en los dos restantes.
   - No modela los volúmenes locales ni las etiquetas de PC-A: con local-path una base no cambia de nodo, y si cae PC-A
@@ -162,7 +162,7 @@ def main():
         bases = [p for p in pending if p[6]]
         other = [p for p in pending if not p[6]]
         if bases and len(ns) < 3:
-            print(f"  ESPERADO: {len(bases)} copia(s) de bases Pending (antiafinidad: una por nodo).")
+            print(f"  ESPERADO: {len(bases)} copia(s) de bases y RabbitMQ Pending (antiafinidad: una por nodo).")
         if other or (bases and len(ns) >= 3):
             ok = False
             print("  NO CABE: Pending -> " + ", ".join(p[0] for p in other + (bases if len(ns) >= 3 else [])))

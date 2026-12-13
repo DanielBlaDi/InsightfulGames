@@ -272,12 +272,12 @@ con un script; esta tabla sirve para planear.</p>
 <table>
   <thead><tr><th style="width:44%">Equipos (CPU / memoria asignada)</th><th style="width:16%">Configuración</th><th>Con 3 nodos</th><th>Con uno caído</th></tr></thead>
   <tr><td>3 × (4 CPU, 8 GiB)</td><td>Completa</td><td>Cabe</td><td>Cabe</td></tr>
-  <tr><td>3 × (4 CPU, 6 GiB)</td><td>Completa</td><td>Cabe</td><td>Tutor y Analysis Worker quedan sin sitio</td></tr>
+  <tr><td>3 × (4 CPU, 6 GiB)</td><td>Completa</td><td>Cabe</td><td>Tutor, Analysis Worker y los WAF quedan sin sitio</td></tr>
   <tr><td>3 × (4 CPU, 6 GiB)</td><td>Reducida</td><td>Cabe</td><td>Cabe</td></tr>
   <tr><td>3 × (4 CPU, 5 GiB)</td><td>Reducida</td><td>Cabe</td><td>No cabe</td></tr>
   <tr><td>(8 CPU, 12 GiB) + (4, 6) + (2, 4)</td><td>Reducida</td><td>Cabe</td><td>Solo falla si cae el grande</td></tr>
 </table>
-<p class="peq">Configuración completa: 38 Pods, 7 CPU y 12,5 GiB pedidos. Perfil reducido: 35 Pods, 6,4 CPU y 10,5 GiB.</p>
+<p class="peq">Configuración completa: 40 Pods, 7,4 CPU y 13 GiB pedidos. Perfil reducido: 37 Pods, 6,8 CPU y 11 GiB.</p>
 </section>
 
 <!-- ============================== FASE 0 ============================== -->
@@ -736,7 +736,10 @@ python3 k8s/validar_k8s.py --desplegable          <span class="c"># debe termina
 <h3>7.4 Secrets de la aplicación</h3>
 <pre>python3 k8s/herramientas/crear_secrets.py --env .env --env .env.k3s                       <span class="c"># comprueba, no cambia nada</span>
 python3 k8s/herramientas/crear_secrets.py --env .env --env .env.k3s --aplicar --contexto default   <span class="w"># ⚠</span></pre>
-<p>El primero dice qué Secrets crearía y qué falta, sin mostrar valores. El segundo los crea; si un Secret ya existe, falla y no lo toca.</p>
+<p>El primero dice qué Secrets crearía y qué falta, sin mostrar valores. El segundo los crea; si un Secret ya existe, falla y no lo toca.
+Los keyfile de MongoDB y la cookie de Erlang de RabbitMQ (<code>rabbitmq-erlang-cookie</code>) se generan al azar. Si creaste los
+Secrets antes de que existiera la cookie, repite el segundo comando: los que ya existen dan <code>AlreadyExists</code> y se crea solo
+el que falta.</p>
 
 <h3>7.5 Secret de Docker Hub</h3>
 <p>Obligatorio si los repositorios son privados. Con repositorios públicos también conviene: Docker Hub limita mucho las descargas
@@ -808,11 +811,11 @@ kubectl -n $NS get events --field-selector type=Warning --sort-by=.lastTimestamp
 
 <table>
   <thead><tr><th style="width:16%">Etapa</th><th style="width:30%">Añade</th><th style="width:13%">Pods: completa / reducida</th><th>Para pasar a la siguiente, además de lo general</th></tr></thead>
-  <tr><td><code>1-datos</code></td><td>RabbitMQ y las cuatro bases con sus réplicas</td><td>13 / 11</td><td>Una copia de cada base por nodo (columna NODE distinta). Detalle de replicación de cada base: <code>k8s/DATOS.md</code>.</td></tr>
-  <tr><td><code>2-dominio</code></td><td>Auth, Profile, Botcito ×2, Game Logic, Tutor</td><td>25 / 22</td><td>Todos Ready. Pruebas de conectividad (opcional, desde Windows: <a href="#anexoC">anexo C</a>).</td></tr>
-  <tr><td><code>3-hubs-workers</code></td><td>Single Player, Multiplayer, Timeout Worker, Analysis Worker</td><td>29 / 26</td><td>Todas las colas de RabbitMQ con consumidor (comando abajo).</td></tr>
-  <tr><td><code>4-gateways-frontend</code></td><td>Los dos gateways y el frontend</td><td>34 / 31</td><td>El gateway responde por <code>port-forward</code> (comando abajo).</td></tr>
-  <tr><td><code>5-borde</code></td><td>Reverse proxies y WAF: <b>abre el acceso por Tailscale</b></td><td>38 / 35</td><td>Prueba de humo (fase 9).</td></tr>
+  <tr><td><code>1-datos</code></td><td>RabbitMQ (3 nodos) y las cuatro bases con sus réplicas</td><td>15 / 13</td><td>Una copia de cada base y un nodo de RabbitMQ por nodo (columna NODE distinta). RabbitMQ tarda unos 3 minutos en formar su clúster: <code>rabbitmq-0</code> espera 60 s y lo funda. Detalle: <code>k8s/DATOS.md</code>.</td></tr>
+  <tr><td><code>2-dominio</code></td><td>Auth, Profile, Botcito ×2, Game Logic, Tutor</td><td>27 / 24</td><td>Todos Ready. Pruebas de conectividad (opcional, desde Windows: <a href="#anexoC">anexo C</a>).</td></tr>
+  <tr><td><code>3-hubs-workers</code></td><td>Single Player, Multiplayer, Timeout Worker, Analysis Worker</td><td>31 / 28</td><td>Todas las colas de RabbitMQ con consumidor y de tipo <code>quorum</code> (comando abajo).</td></tr>
+  <tr><td><code>4-gateways-frontend</code></td><td>Los dos gateways y el frontend</td><td>36 / 33</td><td>El gateway responde por <code>port-forward</code> (comando abajo).</td></tr>
+  <tr><td><code>5-borde</code></td><td>Reverse proxies y WAF: <b>abre el acceso por Tailscale</b></td><td>40 / 37</td><td>Prueba de humo (fase 9).</td></tr>
 </table>
 <div class="caja ver"><span class="t">Criterio general para pasar de etapa</span>
   Todos los Pods <code>Running</code> y <code>READY</code> completos (p. ej. <code>1/1</code>), <code>RESTARTS</code> sin aumentar durante
@@ -820,11 +823,12 @@ kubectl -n $NS get events --field-selector type=Warning --sort-by=.lastTimestamp
 </div>
 
 <h4>Comprobaciones concretas</h4>
-<pre><span class="c"># etapa 1: reparto de las bases (una copia por nodo)</span>
-kubectl -n $NS get pods -o wide -l 'app.kubernetes.io/name in (mongo,mongo-analysis,mysql,postgres-profile)'
+<pre><span class="c"># etapa 1: reparto de las bases y de RabbitMQ (una copia por nodo)</span>
+kubectl -n $NS get pods -o wide -l 'app.kubernetes.io/name in (mongo,mongo-analysis,mysql,postgres-profile,rabbitmq)'
+kubectl -n $NS exec rabbitmq-0 -- rabbitmqctl cluster_status     <span class="c"># «Running Nodes»: los 3</span>
 
-<span class="c"># etapa 3: colas con consumidor (columna consumers mayor que 0)</span>
-kubectl -n $NS exec rabbitmq-0 -- rabbitmqctl list_queues name consumers
+<span class="c"># etapa 3: colas quorum con consumidor (columna consumers mayor que 0)</span>
+kubectl -n $NS exec rabbitmq-0 -- rabbitmqctl list_queues name type consumers
 
 <span class="c"># etapa 4: el gateway web responde (Ctrl+C cierra el port-forward)</span>
 kubectl -n $NS port-forward svc/api-gateway-component 18080:8080 &amp;
@@ -890,7 +894,7 @@ solo resuelve, y la IP solo responde, dentro de él.</p>
   <tr><td>2</td><td>Game Logic: 3 réplicas con el mismo MongoDB lógico.</td></tr>
   <tr><td>3</td><td>Reparto del tráfico por los Services.</td></tr>
   <tr><td>4</td><td>Recuperación de un Pod durante solicitudes activas.</td></tr>
-  <tr><td>5</td><td>Pérdida de un nodo (siempre PC-B o PC-C: sin PC-A no hay plano de control).</td></tr>
+  <tr><td>5</td><td>Pérdida de un nodo (siempre PC-B o PC-C: sin PC-A no hay plano de control). RabbitMQ sigue con los otros dos nodos.</td></tr>
   <tr><td>6</td><td>Recuperación de Single Player y Multiplayer con una réplica.</td></tr>
   <tr><td>7</td><td>Reconexión del jugador y conservación de las jugadas confirmadas.</td></tr>
   <tr><td>8</td><td>Game Logic sin respuesta de MongoDB.</td></tr>
@@ -913,6 +917,8 @@ solo resuelve, y la IP solo responde, dentro de él.</p>
   <tr><td><code>CrashLoopBackOff</code></td><td>El programa arranca y muere</td><td><code>kubectl logs &lt;pod&gt; --previous</code>. Anota el error y avisa al grupo.</td></tr>
   <tr><td>Aviso de certificado en el navegador</td><td>Se entró por la IP, o <code>waf-tls</code> no es el de Tailscale</td><td>Entrar por el nombre; repetir <code>certificado_tailscale.sh</code>.</td></tr>
   <tr><td>El tablero se cierra (4403)</td><td>El origen no coincide con la barra del navegador</td><td><code>k8s/comun/acceso-configmap.yaml</code> debe tener exactamente <code>https://pc-a.&lt;tailnet&gt;.ts.net:30443</code>.</td></tr>
+  <tr><td><code>rabbitmq-N</code> sin Ready; su log dice «esperando a que responda otro nodo»</td><td>Su volumen está vacío y los demás nodos de RabbitMQ están caídos</td><td>Encender los demás: se une solo (<code>k8s/DATOS.md</code>, sección 6).</td></tr>
+  <tr><td>Tras apagar los 3 PCs, RabbitMQ no arranca</td><td>Cada nodo espera al último que se apagó</td><td>Encender ese PC. Si no va a volver: <code>kubectl -n $NS exec rabbitmq-N -- rabbitmqctl force_boot</code> en un nodo que espera y después <code>kubectl -n $NS delete pod rabbitmq-N</code> (<code>k8s/DATOS.md</code>, sección 6).</td></tr>
   <tr><td>Pods de nodos distintos no se hablan</td><td>Red entre Pods (flannel) por Tailscale bloqueada</td><td><code>comprobar_nodo.sh</code> (vxlan, tailscale0); <code>sudo ufw status</code> debe permitir 8472/udp en tailscale0.</td></tr>
   <tr><td>El worker no se une</td><td>Token mal copiado o PC-A inaccesible por 6443</td><td><code>journalctl -u k3s-agent -n 50</code>; <code>sudo ufw status</code> en PC-A.</td></tr>
   <tr><td>Me quedé sin SSH tras activar ufw</td><td>Entraba por la red de casa, no por Tailscale</td><td>Entra desde la consola de la VM o la ventana de WSL y conéctate por la IP de Tailscale.</td></tr>
@@ -929,7 +935,8 @@ solo resuelve, y la IP solo responde, dentro de él.</p>
 <ul>
   <li><b>Encender:</b> primero PC-A; espera a que <code>kubectl get nodes</code> lo muestre <code>Ready</code>; luego PC-B y PC-C. En WSL,
     abre la ventana de Ubuntu. K3s arranca solo con el Linux.</li>
-  <li><b>Apagar:</b> PC-B y PC-C, y al final PC-A.</li>
+  <li><b>Apagar:</b> PC-B y PC-C, y al final PC-A. Con este orden RabbitMQ vuelve sin esperas: el nodo que se apagó el último, el
+    de PC-A, es el primero en volver.</li>
   <li>Tras encender, revisa <code>kubectl -n insightfulgames get pods -o wide</code>. Un Pod de base de datos en un nodo que estuvo
     caído queda en <code>Terminating</code> o <code>Unknown</code> hasta que ese nodo vuelve (<code>k8s/mongo/README.md</code>).</li>
 </ul>
@@ -1083,7 +1090,7 @@ kubectl -n insightfulgames delete pod -l insightfulgames.io/prueba=conectividad 
   <tr><td><code>K3S.md</code></td><td>Etapas, conexión desde Windows, consultas, recuperación y capacidad.</td></tr>
   <tr><td><code>PENDIENTES.md</code></td><td>Marcadores, decisiones (A1–A6) e incompatibilidades (I1–I6).</td></tr>
   <tr><td><code>IMAGENES.md</code>, <code>VARIABLES.md</code></td><td>Imágenes y Docker Hub; variables y Secrets.</td></tr>
-  <tr><td><code>DATOS.md</code>, <code>RESPALDOS.md</code></td><td>Bases de datos, réplicas, almacenamiento y respaldos.</td></tr>
+  <tr><td><code>DATOS.md</code>, <code>RESPALDOS.md</code></td><td>Bases de datos, RabbitMQ, réplicas, almacenamiento y respaldos.</td></tr>
   <tr><td><code>PRUEBAS-3-NODOS.md</code></td><td>Pruebas de tolerancia a fallos en el clúster.</td></tr>
 </table>
 </section>

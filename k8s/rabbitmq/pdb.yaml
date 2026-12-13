@@ -1,0 +1,13 @@
+# Al drenar nodos, nunca más de un nodo de RabbitMQ fuera a la vez: las colas quorum necesitan 2 de 3.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: rabbitmq
+  labels:
+    app.kubernetes.io/name: rabbitmq
+    app.kubernetes.io/component: broker
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: rabbitmq

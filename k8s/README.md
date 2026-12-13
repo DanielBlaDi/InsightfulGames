@@ -77,7 +77,7 @@ k8s/
 | `profile-stats-component` | `profile-stats` | Deployment | 1 | 8087 | 2 |
 | `timeout-worker` | `timeout-worker` | Deployment `Recreate`, sin Service | 1 | 8088 | 3 |
 | `analysis-worker` | `analysis-worker` | Deployment `Recreate`, sin Service | 1 | 8089 | 3 |
-| `rabbitmq` | `rabbitmq` | StatefulSet | 1 | 5672 | 1 |
+| `rabbitmq` | `rabbitmq` | StatefulSet, clúster con colas quorum | 3 | 5672 | 1 |
 | `mongo`, `mongo-analysis` | Igual | StatefulSet | 1 + 2 | 27017 | 1 |
 | `mysql` | `mysql` | StatefulSet | 1 + 2 | 3306 | 1 |
 | `postgres-profile` | `postgres-profile` | StatefulSet | 1 + 2 | 5432 | 1 |

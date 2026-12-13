@@ -66,11 +66,11 @@ es idéntico a la etapa 5 (lo comprueba `validar_k8s.py`).
 | Etapa | Añade | Pods (total) |
 |---|---|---|
 | `0-base` | Namespace, origen público, todo denegado salvo DNS | 0 |
-| `1-datos` | RabbitMQ y las cuatro bases, con sus réplicas | 13 |
-| `2-dominio` | Auth, Profile, Botcito ×2, Game Logic, Tutor | 25 |
-| `3-hubs-workers` | Single Player, Multiplayer, Timeout Worker, Analysis Worker | 29 |
-| `4-gateways-frontend` | Los dos gateways y el frontend | 34 |
-| `5-borde` | Reverse proxies y WAF: **abre el acceso desde Tailscale** | 38 |
+| `1-datos` | RabbitMQ (3 nodos) y las cuatro bases, con sus réplicas | 15 |
+| `2-dominio` | Auth, Profile, Botcito ×2, Game Logic, Tutor | 27 |
+| `3-hubs-workers` | Single Player, Multiplayer, Timeout Worker, Analysis Worker | 31 |
+| `4-gateways-frontend` | Los dos gateways y el frontend | 36 |
+| `5-borde` | Reverse proxies y WAF: **abre el acceso desde Tailscale** | 40 |
 
 Los respaldos (`k8s/respaldos`) van aparte, cuando se decidan sus horarios. Convienen después de la etapa 1.
 
@@ -80,7 +80,7 @@ Los respaldos (`k8s/respaldos`) van aparte, cuando se decidan sus horarios. Conv
 
 | Servicio | Para llegar a Ready | Además, para funcionar |
 |---|---|---|
-| RabbitMQ, bases | Su Secret y un volumen; las bases, además, un nodo libre por copia | — |
+| RabbitMQ, bases | Sus Secrets, un volumen y un nodo libre por copia | — |
 | Auth, Profile, Game Logic | Su Secret y su base (la esperan en un `initContainer`) | RabbitMQ |
 | Tutor, Analysis Worker | Su Secret y MongoDB Analysis | RabbitMQ; Analysis Worker, también Game Logic y Botcito Analysis |
 | Botcito ×2 | — | — |
@@ -216,9 +216,9 @@ Wait-IgRollout -Etapa 1-datos
 
 | Etapa | Comprobar |
 |---|---|
-| 1 | Una copia de cada base por nodo. `rs.status()` con un primario y dos secundarios. En MySQL, `SHOW REPLICA STATUS` sin errores; en PostgreSQL, dos filas en `pg_stat_replication`. Borrar un Pod de cada una y ver que conserva los datos |
+| 1 | Una copia de cada base y un nodo de RabbitMQ por nodo; `rabbitmqctl cluster_status` con 3 nodos en marcha. `rs.status()` con un primario y dos secundarios. En MySQL, `SHOW REPLICA STATUS` sin errores; en PostgreSQL, dos filas en `pg_stat_replication`. Borrar un Pod de cada una y ver que conserva los datos |
 | 2 | `/ready` correcto. Registrar un usuario crea su perfil. Pruebas de conectividad (sección 7) |
-| 3 | Todas las colas de RabbitMQ con consumidor. Una partida vence por reloj |
+| 3 | Todas las colas de RabbitMQ con consumidor y de tipo `quorum` (`rabbitmqctl list_queues name type consumers`). Una partida vence por reloj |
 | 4 | Con `port-forward` al gateway, partidas completas contra el bot y entre dos jugadores |
 | 5 | Desde otro equipo de la red de Tailscale: página, login, partida y app. Desde fuera de ella, **sin respuesta**. Dos equipos se ven con dos IP en los logs del WAF |
 
@@ -389,7 +389,8 @@ Esta prueba existe por el riesgo de la sección 9.
 - **MongoDB:** si era el primario, hay elección y el driver sigue al nuevo. Éxito: Game Logic sigue escribiendo con 2 de 3 miembros.
 - **MySQL o PostgreSQL, si era una réplica:** nada se interrumpe. **Si era la principal,** Auth o Profile dejan de estar Ready hasta que el
   nodo vuelva o se promueva otra ([DATOS.md](DATOS.md#5-promover-una-réplica-mysql-y-postgresql)). Medir las dos opciones.
-- **RabbitMQ:** no hay broker hasta que vuelva el nodo. Comprobar que después se publican los eventos que quedaron en el outbox.
+- **RabbitMQ:** siguen los otros dos nodos y las colas cuyo líder estaba allí eligen otro. Éxito: los servicios se reconectan solos,
+  no se pierden eventos y, al volver el nodo, se pone al día ([DATOS.md](DATOS.md#6-rabbitmq)).
 - **El Pod no se mueve:** con `local-path` su volumen está en el nodo caído, y la antiafinidad tampoco deja otro sitio.
 
 ### P7. Mantenimiento planificado: drenar un nodo
@@ -443,7 +444,8 @@ Esta prueba existe por el riesgo de la sección 9.
 - Si el equipo prioriza la consistencia sobre la disponibilidad, usar (c) solo para Multiplayer.
 
 MongoDB no sufre este problema: el StatefulSet garantiza un solo Pod por identidad, y un primario
-aislado deja de serlo al perder la mayoría.
+aislado deja de serlo al perder la mayoría. RabbitMQ tampoco: un nodo aislado de los otros dos se detiene
+(`pause_minority`) y cierra las conexiones de sus clientes.
 
 ---
 
@@ -453,26 +455,26 @@ Solicitudes iniciales (`python k8s/herramientas/capacidad.py`), a partir del con
 
 | | Pods | CPU solicitada | Memoria solicitada | Límite de memoria |
 |---|---|---|---|---|
-| Bases y RabbitMQ | 13 | 2,84 | 6.880Mi | 15.232Mi |
+| Bases y RabbitMQ | 15 | 3,24 | 7.392Mi | 17.280Mi |
 | Aplicación y borde | 25 | 4,15 | 5.952Mi | 11.392Mi |
-| **Total** | **38** | **6,99** | **12.832Mi** | **26.624Mi** |
+| **Total** | **40** | **7,39** | **13.344Mi** | **28.672Mi** |
 
 Resultado para tres nodos iguales, reservando 400m de CPU y 900Mi por nodo para el sistema:
 
 | Cada nodo | Con 3 nodos | Con uno caído |
 |---|---|---|
 | 2 CPU / 8 GiB | **No cabe** (CPU) | No cabe |
-| 4 CPU / 6 GiB | Cabe | **No cabe** (memoria: quedan fuera Tutor y Analysis Worker) |
+| 4 CPU / 6 GiB | Cabe | **No cabe** (memoria: quedan fuera Tutor, Analysis Worker y los WAF) |
 | **4 CPU / 8 GiB** | Cabe | Cabe |
 | 4 CPU / 12 GiB | Cabe | Cabe, con margen |
 
 - **Mínimo recomendado: 3 nodos de 4 CPU y 8 GiB.** En una máquina virtual o WSL cuenta lo asignado, no lo que tiene el equipo.
-- **Con el perfil reducido** (`perfiles/reducido/`: 35 Pods, 6,38 CPU y 10.752Mi solicitados): 3 nodos de 4 CPU y 6 GiB caben
+- **Con el perfil reducido** (`perfiles/reducido/`: 37 Pods, 6,78 CPU y 11.264Mi solicitados): 3 nodos de 4 CPU y 6 GiB caben
   también con uno caído; de 4 CPU y 5 GiB, solo con los tres. Con un nodo pequeño (2 CPU y 4 GiB) junto a dos mayores cabe todo
   y se tolera perder el pequeño, pero no el grande: el pequeño debe ser PC-B o PC-C, nunca PC-A
   (`capacidad.py --carpeta perfiles/reducido/etapas/5-borde --nodo ...`).
-- Con 8 GiB, la suma de los límites llega al 122 % de la memoria: si todo llegara a su límite a la vez, el sistema mataría procesos.
-- Con un nodo caído quedan `Pending` cuatro copias de bases: es lo esperado.
+- Con 8 GiB, la suma de los límites llega al 131 % de la memoria: si todo llegara a su límite a la vez, el sistema mataría procesos.
+- Con un nodo caído quedan `Pending` cuatro copias de bases y un nodo de RabbitMQ: es lo esperado.
 - PC-A lleva además los WAF, el plano de control y los respaldos: si algún equipo es más potente, debe ser ese.
 
 Con los nodos reales (lectura):
@@ -490,7 +492,9 @@ python k8s\herramientas\capacidad.py --nodos-json "$env:TEMP\insightful-nodos.js
 | Comprobación | Resultado |
 |---|---|
 | `python k8s/validar_k8s.py --controles-negativos` | 688 de 688, y 55 de 55 errores provocados detectados, **renderizando con `kubectl kustomize`** v5.8.1 (2026-12-12, tras integrar la configuración de desarrollo y la comprobación del namespace por carpeta). Antes, 664 de 664 y 52 de 52 con el renderizador de Python |
+| `validar_k8s.py --controles-negativos` con RabbitMQ en clúster | 723 de 723, y 67 de 67 errores provocados detectados, con `kubectl kustomize` y con el renderizador de Python (2026-12-13) |
 | Scripts de las bases y respaldos, en contenedores | Correcto ([DATOS.md](DATOS.md#7-qué-se-ha-comprobado)) |
+| Clúster de RabbitMQ con 3 contenedores: formación, caídas, volumen vacío y `force_boot` | Correcto ([DATOS.md](DATOS.md#7-qué-se-ha-comprobado)) |
 | WAF y proxies con la configuración de sus ConfigMap, en contenedores | Correcto: rutas web y móvil, IP del cliente, `X-User-Id` vaciada, redirección al 30443 y bloqueo de una inyección SQL |
 | `crear_secrets.py` | Solo en modo comprobación, sin clúster |
 | `k3s.ps1` | **Modificado sin ejecutar**: no había PowerShell. Cargarlo y probarlo antes de usarlo |

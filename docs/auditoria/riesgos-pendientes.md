@@ -91,7 +91,7 @@ Se cerraron por decisión del equipo. No están aprobadas.
 | F5 | Reserva de filas en el outbox de Auth | Publica duplicados con más de una instancia |
 | F6 | Autenticación entre servicios (token o mTLS) | Hoy solo los protege la red |
 | F7 | Usuarios de RabbitMQ por servicio | Todos comparten el mismo |
-| F8 | RabbitMQ con alta disponibilidad | Punto único de fallo |
+| ~~F8~~ | ~~RabbitMQ con alta disponibilidad~~ | Resuelto en Kubernetes: 3 nodos con colas quorum ([k8s/DATOS.md](../../k8s/DATOS.md#6-rabbitmq)). En Compose sigue siendo uno |
 | F9 | Reproceso de las colas `.dlq` | No hay ningún mecanismo |
 | F10 | Quitar variables sin uso: `WAITING_TIMEOUT_MINUTES`, `CORS_ORIGINS`, `SERVER_PORT` en Multiplayer y `HTTP_TIMEOUT` en Tutor | Aparentan configurar algo |
 | F11 | Métricas y alertas, sobre todo de las `.dlq` | Hoy un mensaje descartado pasa desapercibido |
@@ -104,7 +104,7 @@ Se cerraron por decisión del equipo. No están aprobadas.
 | **Dos Multiplayer a la vez cierran partidas válidas** | Baja | Alto | Una réplica con `Recreate`; V9; F1 |
 | ~~Dos miembros de MongoDB con voto empeoran la disponibilidad~~ | — | — | Resuelto: tres miembros |
 | **PC-A es el único control plane, la única entrada y el destino de los respaldos** | Media | Alto | Aceptado en esta fase; copia de los Secrets fuera de los nodos |
-| **RabbitMQ es único** | Media | Medio | Los outbox retienen los eventos de Auth y Game Logic; F8 |
+| ~~RabbitMQ es único~~ | — | — | Resuelto en Kubernetes: sigue con 2 de 3 nodos. Si se apagan los 3 y no vuelve el último, `force_boot` (k8s/DATOS.md §6) |
 | **Con `local-path`, la base cae con su nodo** | Media | Alto | Respaldos, réplica en otro nodo y promoción documentada |
 | **NetworkPolicy desactivada en el clúster** | Baja | Alto | Comprobarlo antes de desplegar: las llamadas internas no llevan autenticación |
 | **Se pierde la IP real y todos comparten el cupo de login** | Media | Medio | N3 y V11 |

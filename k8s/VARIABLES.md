@@ -23,6 +23,7 @@ recibe todas las variables que tiene en `compose.yaml`.
 | `MYSQL_REPLICATION_USER`, `MYSQL_REPLICATION_PASSWORD` | `mysql-credentials` | Réplicas de MySQL |
 | `POSTGRES_REPLICATION_USER`, `POSTGRES_REPLICATION_PASSWORD` | `postgres-profile-credentials` | Réplicas de PostgreSQL |
 | — (se genera al azar) | `mongo-keyfile`, `mongo-analysis-keyfile` | Autenticación entre miembros de MongoDB |
+| — (se genera al azar) | `rabbitmq-erlang-cookie` | Cookie de Erlang: los nodos de RabbitMQ se aceptan entre sí |
 
 Los certificados y el Secret `dockerhub` se crean aparte: [ACCESO.md](ACCESO.md) e [IMAGENES.md](IMAGENES.md).
 

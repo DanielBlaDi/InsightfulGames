@@ -7,8 +7,8 @@ Por defecto NO contacta el clúster: dice qué Secrets crearía, con qué claves
 `kubectl create`, que falla si el Secret ya existe: nunca sustituye una credencial en uso. Los valores viajan por la
 entrada estándar, no como argumentos (no aparecen en `ps` ni en el historial).
 
-Las claves y plantillas salen de los tres secrets.example.yaml. Los keyfile de MongoDB, que no están en el .env, se
-generan al azar al aplicar.
+Las claves y plantillas salen de los tres secrets.example.yaml. Los keyfile de MongoDB y la cookie de Erlang de RabbitMQ,
+que no están en el .env, se generan al azar al aplicar.
 """
 
 import argparse
@@ -27,6 +27,10 @@ K8S = Path(__file__).resolve().parents[1]
 MONGO = {"MONGO_ROOT_USERNAME": "MONGO_ROOT_USERNAME", "MONGO_ROOT_PASSWORD": "MONGO_ROOT_PASSWORD"}
 APP = {"mongo-credentials": "MONGO", "mongo-analysis-credentials": "MONGO_ANALYSIS"}
 # Estas claves se insertan en SQL o en archivos de configuración: solo se admiten caracteres que no exigen escapado.
+# Secrets que no salen del .env: Secret -> (clave, bytes al azar). En hexadecimal ocupan el doble: 756 caracteres para
+# MongoDB (máximo 1024) y 64 para la cookie de Erlang (máximo 255).
+ALEATORIOS = {"mongo-keyfile": ("keyfile", 378), "mongo-analysis-keyfile": ("keyfile", 378),
+              "rabbitmq-erlang-cookie": ("cookie", 32)}
 SIMPLES = {"MYSQL_REPLICATION_USER", "MYSQL_REPLICATION_PASSWORD", "POSTGRES_REPLICATION_USER",
            "POSTGRES_REPLICATION_PASSWORD"}
 
@@ -56,8 +60,9 @@ def plantillas():
                 p = APP[nombre]
                 datos = {**{k: f"<{v}>" for k, v in MONGO.items()}, "MONGO_APP_DATABASE": f"<{p}_DATABASE>",
                          "MONGO_APP_USERNAME": f"<{p}_USER>", "MONGO_APP_PASSWORD": f"<{p}_PASSWORD>"}
-            elif nombre.endswith("-keyfile"):
-                datos = {"keyfile": None}
+            elif nombre in ALEATORIOS:
+                clave, n = ALEATORIOS[nombre]
+                datos = {clave: n}
             yield nombre, datos
 
 
@@ -74,8 +79,8 @@ def main():
     for nombre, datos in plantillas():
         valores = {}
         for clave, plantilla in datos.items():
-            if plantilla is None:
-                valores[clave] = secrets.token_hex(378)       # 756 caracteres, todos válidos en un keyfile
+            if isinstance(plantilla, int):
+                valores[clave] = secrets.token_hex(plantilla)
                 continue
             es_url = "://" in plantilla
 

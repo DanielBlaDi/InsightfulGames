@@ -1,0 +1,75 @@
+# Configuración y arranque del clúster. 20-cluster.conf se suma a la de la imagen (conf.d/10-defaults.conf), que no se
+# toca. Probado con 3 contenedores de esta misma imagen: arranque simultáneo, caída del líder, apagado de los 3,
+# vuelta de un nodo con el volumen vacío y force_boot (DATOS.md §7).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rabbitmq-config
+  labels:
+    app.kubernetes.io/name: rabbitmq
+    app.kubernetes.io/component: broker
+data:
+  20-cluster.conf: |
+    ## Descubrimiento por lista fija: el StatefulSet y el Service headless dan a cada nodo un nombre que no cambia. Al
+    ## formarse el clúster por primera vez, los tres eligen como semilla a rabbitmq-0 y los otros dos se unen a él.
+    cluster_formation.peer_discovery_backend = classic_config
+    cluster_formation.classic_config.nodes.1 = rabbit@rabbitmq-0.rabbitmq-headless.insightfulgames.svc.cluster.local
+    cluster_formation.classic_config.nodes.2 = rabbit@rabbitmq-1.rabbitmq-headless.insightfulgames.svc.cluster.local
+    cluster_formation.classic_config.nodes.3 = rabbit@rabbitmq-2.rabbitmq-headless.insightfulgames.svc.cluster.local
+
+    ## Si un nodo queda aislado de los otros dos (corte de Tailscale), se detiene en lugar de seguir por su cuenta;
+    ## al volver la red, se reincorpora solo. Con 3 nodos siempre hay una mayoría que sigue atendiendo.
+    cluster_partition_handling = pause_minority
+
+    ## Cuando vuelve un nodo o se recrea su volumen, las colas quorum recuperan solas su tercera copia.
+    quorum_queue.continuous_membership_reconciliation.enabled = true
+    quorum_queue.continuous_membership_reconciliation.target_group_size = 3
+  arranque.sh: |
+    # Arranque de cada nodo (statefulset.yaml). Corre como el usuario rabbitmq, con la cookie de Erlang ya copiada.
+    set -u
+    DOMINIO=rabbitmq-headless.insightfulgames.svc.cluster.local
+
+    # 1. Volumen vacío: primera vez, PC reemplazado o PVC borrado. El nodo no arranca hasta que responde otro nodo del
+    #    clúster: si arrancara solo, formaría un segundo clúster con el mismo nombre que impediría volver a los demás.
+    #    Si el clúster aún recuerda este nombre, rechazaría al nodo vacío: se le pide a un nodo vivo que olvide la
+    #    identidad anterior; al arrancar, se une como uno nuevo y las colas quorum le copian sus datos. Solo rabbitmq-0,
+    #    tras 60 s sin respuesta, funda el clúster (la primera vez; los otros dos se unen a él).
+    if [ ! -d "/var/lib/rabbitmq/mnesia/$RABBITMQ_NODENAME" ]; then
+      inicio=$(date +%s)
+      echo "volumen vacío: esperando a que responda otro nodo del clúster"
+      while :; do
+        for i in 0 1 2; do
+          par="rabbit@rabbitmq-$i.$DOMINIO"
+          [ "$par" = "$RABBITMQ_NODENAME" ] && continue
+          estado=$(rabbitmqctl -q -n "$par" -t 15 cluster_status --formatter json 2>/dev/null) || continue
+          if echo "$estado" | grep -q "\"$RABBITMQ_NODENAME\""; then
+            echo "volumen vacío: $par olvida la identidad anterior de este nodo"
+            rabbitmqctl -q -n "$par" forget_cluster_node "$RABBITMQ_NODENAME" || continue
+          fi
+          echo "volumen vacío: $par responde; este nodo se une a su clúster"
+          break 2
+        done
+        if [ "${MY_POD_NAME##*-}" = 0 ] && [ $(($(date +%s) - inicio)) -ge 60 ]; then
+          echo "volumen vacío: ningún otro nodo responde; rabbitmq-0 funda el clúster"
+          break
+        fi
+        sleep 5
+      done
+    fi
+
+    # 2. En segundo plano, cuando el nodo ya está en un clúster con otro miembro: quorum como tipo de cola por defecto
+    #    del vhost "/" (las aplicaciones no indican el tipo y RabbitMQ 3.13 no lo admite en rabbitmq.conf para un vhost
+    #    que ya existe) y la marca que exige la readiness. Un nodo que arrancó solo nunca queda listo: no recibe clientes.
+    miembros() {
+      rabbitmqctl -q cluster_status --formatter json | grep -o '"disk_nodes":\[[^]]*\]' | grep -o 'rabbit@' | wc -l
+    }
+    (
+      until rabbitmqctl -q await_startup >/dev/null 2>&1 && [ "$(miembros)" -ge 2 ] \
+        && rabbitmqctl -q update_vhost_metadata / --default-queue-type quorum; do
+        sleep 5
+      done
+      echo "en el clúster con $(miembros) miembros; vhost /: colas quorum por defecto"
+      touch /tmp/quorum-por-defecto
+    ) &
+
+    exec docker-entrypoint.sh rabbitmq-server

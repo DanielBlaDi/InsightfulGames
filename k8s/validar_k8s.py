@@ -17,7 +17,7 @@ Comprueba:
   Red          todo denegado por defecto; la matriz CONEXIONES coincide con las reglas de entrada Y de salida; cada URL de
                un ConfigMap está permitida; solo los WAF usan NodePort.
   Datos        3 copias de cada base, una por nodo y con su volumen; Service del principal; mongo-analysis igual a mongo;
-               esquemas SQL iguales a los de database/.
+               esquemas SQL iguales a los de database/. RabbitMQ: clúster de 3 nodos con colas quorum por defecto.
   Etapas       acumulativas, y la última idéntica a k8s/. Cada carpeta aplicada sola deja todo en insightfulgames.
   Desarrollo   k8s/desarrollo/k3d (K3d local) fuera de k8s/ y de las etapas, sin dejar sus valores en ellas.
   Perfil       perfiles/reducido: las mismas etapas, con los mismos objetos; solo cambian réplicas y requests.
@@ -75,7 +75,7 @@ APPS = {
                                 BACK / "profile-stats-component/src/main"),
     "timeout-worker": ("timeout-worker", "Deployment", 8088, 1, "/health", "/health", BACK / "timeout-worker/src/main"),
     "analysis-worker": ("analysis-worker", "Deployment", 8089, 1, "/health", None, BACK / "analysis-worker/main.py"),
-    "rabbitmq": ("rabbitmq", "StatefulSet", 5672, 1, None, None, None),
+    "rabbitmq": ("rabbitmq", "StatefulSet", 5672, 3, None, None, None),
     "mongo": ("mongo", "StatefulSet", 27017, 3, None, None, None),
     "mongo-analysis": ("mongo-analysis", "StatefulSet", 27017, 3, None, None, None),
     "mysql": ("mysql", "StatefulSet", 3306, 3, None, None, None),
@@ -115,6 +115,9 @@ CONEXIONES = {
     "mysql": {"auth-component", "mysql", "respaldo-mysql"},
     "postgres-profile": {"profile-stats-component", "postgres-profile", "respaldo-postgres-profile"},
 }
+# Tráfico entre los miembros de un clúster que no usa el puerto de servicio: (origen, destino, puerto).
+INTERNOS = {("rabbitmq", "rabbitmq", 4369), ("rabbitmq", "rabbitmq", 25672)}     # epmd y distribución de Erlang
+RABBIT_DOMINIO = "rabbitmq-headless.insightfulgames.svc.cluster.local"
 # Variables de compose.yaml que aquí cambian de valor o no existen, y por qué (VARIABLES.md las explica).
 DIFERENCIAS = {
     ("waf-web", "SSL_REDIRECT_PORT"): "NodePort",
@@ -395,7 +398,7 @@ def comprobar(r):
     check("Red: cada política declara su sentido", all(
         ("Ingress" in p["spec"]["policyTypes"]) == ("ingress" in p["spec"])
         and ("Egress" in p["spec"]["policyTypes"]) == ("egress" in p["spec"]) for p in resto))
-    esperado = {(o, dst, APPS[dst][2]) for dst, os in CONEXIONES.items() for o in os}
+    esperado = {(o, dst, APPS[dst][2]) for dst, os in CONEXIONES.items() for o in os} | INTERNOS
     for sentido, nombre in (("Ingress", "entrada"), ("Egress", "salida")):
         obs, raras = pares(resto, sentido)
         check(f"Red: las reglas de {nombre} son exactamente la matriz CONEXIONES ({len(esperado)} pares)",
@@ -452,10 +455,45 @@ def comprobar(r):
         h = servicios.get(d["spec"]["serviceName"], {}).get("spec", {})
         check(f"{n}: Service headless con publishNotReadyAddresses",
               h.get("clusterIP") == "None" and h.get("publishNotReadyAddresses") is True)
-        if n in BASES:
-            a = (pod_spec(d).get("affinity") or {}).get("podAntiAffinity", {}).get("requiredDuringSchedulingIgnoredDuringExecution") or []
-            check(f"{n}: antiafinidad OBLIGATORIA (una instancia por nodo)",
-                  any(t["topologyKey"] == "kubernetes.io/hostname" and casa(t["labelSelector"], pod_labels(d)) for t in a))
+        a = (pod_spec(d).get("affinity") or {}).get("podAntiAffinity", {}).get("requiredDuringSchedulingIgnoredDuringExecution") or []
+        check(f"{n}: antiafinidad OBLIGATORIA (una instancia por nodo)",
+              any(t["topologyKey"] == "kubernetes.io/hostname" and casa(t["labelSelector"], pod_labels(d)) for t in a))
+    rb = cargas.get("rabbitmq")
+    if rb:
+        s = pod_spec(rb)
+        c = s["containers"][0]
+        datos = cms.get("rabbitmq-config", {}).get("data", {})
+        conf, arranque = datos.get("20-cluster.conf", ""), datos.get("arranque.sh", "")
+        env = {e["name"]: e.get("value") or e.get("valueFrom") for e in c.get("env", [])}
+        montado = {m.get("subPath"): m["mountPath"] for m in c.get("volumeMounts", []) if m["name"] == "config"}
+        check("rabbitmq: los 3 nodos se descubren por su nombre estable del Service headless",
+              f"{rb['spec']['serviceName']}.insightfulgames.svc.cluster.local" == RABBIT_DOMINIO
+              and "peer_discovery_backend = classic_config" in conf
+              and set(re.findall(r"classic_config\.nodes\.\d+ = (\S+)", conf)) == {f"rabbit@rabbitmq-{i}.{RABBIT_DOMINIO}"
+                                                                               for i in range(3)}
+              and env.get("RABBITMQ_NODENAME") == f"rabbit@$(MY_POD_NAME).{RABBIT_DOMINIO}"
+              and env.get("RABBITMQ_USE_LONGNAME") == "true"
+              and env.get("MY_POD_NAME") == {"fieldRef": {"fieldPath": "metadata.name"}})
+        check("rabbitmq: arranque en paralelo; un nodo aislado se detiene (pause_minority)",
+              rb["spec"].get("podManagementPolicy") == "Parallel" and "cluster_partition_handling = pause_minority" in conf)
+        ini = " ".join(" ".join(x.get("command") or []) for x in s.get("initContainers") or [])
+        check("rabbitmq: la cookie de Erlang sale de su Secret y se copia a $HOME con modo 600",
+              "/var/lib/rabbitmq/.erlang.cookie" in ini and "chmod 600" in ini
+              and any((v.get("secret") or {}).get("secretName") == "rabbitmq-erlang-cookie" for v in s.get("volumes", [])))
+        check("rabbitmq: la configuración se suma a la de la imagen (subPath en conf.d) y arranca con arranque.sh",
+              montado.get("20-cluster.conf") == "/etc/rabbitmq/conf.d/20-cluster.conf"
+              and c.get("command") == ["bash", montado.get("arranque.sh")]
+              and arranque.rstrip().endswith("exec docker-entrypoint.sh rabbitmq-server"))
+        check("rabbitmq: un volumen vacío espera al clúster y olvida su identidad anterior; nunca funda otro salvo rabbitmq-0",
+              "forget_cluster_node" in arranque and '"${MY_POD_NAME##*-}" = 0' in arranque)
+        check("rabbitmq: listo solo en el clúster y con colas quorum por defecto en el vhost /",
+              "update_vhost_metadata / --default-queue-type quorum" in arranque and '"$(miembros)" -ge 2' in arranque
+              and "/tmp/quorum-por-defecto" in " ".join(c["readinessProbe"]["exec"]["command"])
+              and "/tmp/quorum-por-defecto" in arranque)
+        check("rabbitmq: las colas quorum recuperan su tercera copia y un drenado no les quita la mayoría",
+              "continuous_membership_reconciliation.enabled = true" in conf
+              and "target_group_size = 3" in conf
+              and "await_online_quorum_plus_one" in " ".join(c["lifecycle"]["preStop"]["exec"]["command"]))
     for n in ("mysql", "postgres-profile"):
         principales = {e["value"] for c in contenedores(pod_spec(cargas[n])) for e in c.get("env", []) if e["name"] == "PRINCIPAL"}
         check(f"{n}: el Service que usa la aplicación apunta solo a la instancia PRINCIPAL",
@@ -684,6 +722,19 @@ NEGATIVOS = [
         {"statefulset.kubernetes.io/pod-name": "postgres-profile-1"})),
     ("mongo-analysis distinto de mongo", lambda r: obj(r, "StatefulSet", "mongo-analysis", "mongo-analysis")["spec"]
      ["template"]["spec"].update(terminationGracePeriodSeconds=5)),
+    ("RabbitMQ con un solo nodo", lambda r: carga(r, "rabbitmq")["spec"].update(replicas=1)),
+    ("dos nodos de RabbitMQ en el mismo PC", lambda r: podde(r, "rabbitmq").pop("affinity")),
+    ("RabbitMQ arranca de uno en uno", lambda r: carga(r, "rabbitmq")["spec"].update(podManagementPolicy="OrderedReady")),
+    ("puertos del clúster de RabbitMQ abiertos a Auth", lambda r: obj(r, "NetworkPolicy", "rabbitmq-ingress")["spec"]
+     ["ingress"][1]["from"][0]["podSelector"]["matchLabels"].update({NOMBRE: "auth-component"})),
+    ("cookie de Erlang sin copiar", lambda r: podde(r, "rabbitmq").pop("initContainers")),
+    ("colas clásicas por defecto", lambda r: obj(r, "ConfigMap", "rabbitmq-config")["data"].update(
+        {"arranque.sh": obj(r, "ConfigMap", "rabbitmq-config")["data"]["arranque.sh"].replace("quorum", "classic")})),
+    ("nodo vacío que no olvida su identidad anterior", lambda r: obj(r, "ConfigMap", "rabbitmq-config")["data"].update(
+        {"arranque.sh": obj(r, "ConfigMap", "rabbitmq-config")["data"]["arranque.sh"].replace("forget_cluster_node", "true")})),
+    ("configuración de RabbitMQ que tapa la de la imagen", lambda r: next(
+        m for m in ctr(r, "rabbitmq")["volumeMounts"] if m.get("subPath") == "20-cluster.conf").update(
+        mountPath="/etc/rabbitmq/conf.d", subPath=None)),
     ("MONGO_INITDB en mongod", lambda r: ctr(r, "mongo").update(env=[{"name": "MONGO_INITDB_DATABASE", "value": "x"}])),
     ("respaldo activado sin decidir", lambda r: obj(r, "CronJob", "respaldo-mysql", "respaldos")["spec"].update(suspend=False)),
     ("etapa 5 distinta de k8s/", lambda r: r["etapas/5-borde"].pop()),

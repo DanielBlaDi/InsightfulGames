@@ -1,4 +1,5 @@
-# A RabbitMQ solo llegan los siete servicios con RABBITMQ_URL. Sin reglas de salida: solo DNS.
+# A RabbitMQ solo llegan los siete servicios con RABBITMQ_URL (AMQP, 5672) y los otros nodos del clúster (4369 y 25672:
+# pertenencia al clúster y réplicas de las colas quorum).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -29,3 +30,37 @@ spec:
       ports:
         - protocol: TCP
           port: 5672
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: rabbitmq
+      ports:
+        - protocol: TCP
+          port: 4369
+        - protocol: TCP
+          port: 25672
+---
+# Los nodos solo salen hacia los otros nodos.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rabbitmq-egress
+  labels:
+    app.kubernetes.io/name: rabbitmq
+    app.kubernetes.io/component: broker
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: rabbitmq
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: rabbitmq
+      ports:
+        - protocol: TCP
+          port: 4369
+        - protocol: TCP
+          port: 25672

@@ -16,7 +16,8 @@ spec:
       targetPort: amqp
       protocol: TCP
 ---
-# Requerido por el StatefulSet.
+# Da a cada nodo su nombre estable (rabbitmq-N.rabbitmq-headless), también antes de estar listo: así se encuentran al
+# arrancar y forman el clúster.
 apiVersion: v1
 kind: Service
 metadata:
@@ -33,4 +34,12 @@ spec:
     - name: amqp
       port: 5672
       targetPort: amqp
+      protocol: TCP
+    - name: epmd
+      port: 4369
+      targetPort: epmd
+      protocol: TCP
+    - name: dist
+      port: 25672
+      targetPort: dist
       protocol: TCP

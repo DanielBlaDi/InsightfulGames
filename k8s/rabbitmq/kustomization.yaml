@@ -1,10 +1,12 @@
-# RabbitMQ: 1 instancia. Necesita el Secret rabbitmq-credentials.
+# RabbitMQ: clúster de 3 nodos, uno por PC. Necesita los Secrets rabbitmq-credentials y rabbitmq-erlang-cookie.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: insightfulgames
 resources:
+  - configmap.yaml
   - statefulset.yaml
   - services.yaml
+  - pdb.yaml
   - networkpolicy.yaml
 components:
   - ../transformaciones

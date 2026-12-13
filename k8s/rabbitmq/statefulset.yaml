@@ -1,6 +1,7 @@
-# RabbitMQ: 1 instancia, con la configuración de compose.yaml. Exchanges y colas (durables) los declaran las aplicaciones.
-# Punto único de fallo conocido (F8): mientras no está, Auth y Game Logic guardan sus eventos en el outbox.
-# StatefulSet porque los datos dependen del nombre del nodo (rabbit@rabbitmq-0), que así no cambia.
+# RabbitMQ: clúster de 3 nodos, uno por PC, con la configuración de compose.yaml. Exchanges y colas (durables) los
+# declaran las aplicaciones. El vhost "/" tiene quorum como tipo de cola por defecto: cada cola guarda una copia en cada
+# nodo y sigue funcionando mientras queden 2 de 3. Si cae un PC, los clientes se reconectan a otro nodo (DATOS.md §6).
+# StatefulSet porque los datos dependen del nombre del nodo (rabbit@rabbitmq-N.rabbitmq-headless...), que así no cambia.
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -10,8 +11,9 @@ metadata:
     app.kubernetes.io/component: broker
 spec:
   serviceName: rabbitmq-headless
-  replicas: 1
-  podManagementPolicy: OrderedReady
+  replicas: 3
+  # Parallel: si se apagan los 3, al volver cada nodo espera al último que se detuvo; uno a uno se bloquearían.
+  podManagementPolicy: Parallel
   selector:
     matchLabels:
       app.kubernetes.io/name: rabbitmq
@@ -27,7 +29,7 @@ spec:
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
-      terminationGracePeriodSeconds: 60
+      terminationGracePeriodSeconds: 120
       securityContext:
         runAsNonRoot: true
         runAsUser: 999
@@ -36,13 +38,60 @@ spec:
         fsGroupChangePolicy: OnRootMismatch   # no cambiar en cada arranque los permisos que exige el motor
         seccompProfile:
           type: RuntimeDefault
+      # Una instancia por nodo: con dos en el mismo PC, su caída se llevaría la mayoría de las colas quorum.
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: rabbitmq
+              topologyKey: kubernetes.io/hostname
+      initContainers:
+        # Los nodos solo se aceptan entre sí si comparten la cookie de Erlang. Erlang la lee de $HOME/.erlang.cookie y
+        # exige que solo la lea su dueño; un volumen Secret con fsGroup no garantiza ese modo, así que se copia.
+        - name: cookie
+          image: rabbitmq:3.13-management@sha256:e582c0bc7766f3342496d8485efb5a1df782b5ce3886ad017e2eaae442311f69
+          command: ["sh", "-c", "rm -f /var/lib/rabbitmq/.erlang.cookie && cp /etc/rabbitmq-cookie/cookie /var/lib/rabbitmq/.erlang.cookie && chmod 600 /var/lib/rabbitmq/.erlang.cookie"]
+          volumeMounts:
+            - name: cookie-secret
+              mountPath: /etc/rabbitmq-cookie
+              readOnly: true
+            - name: data
+              mountPath: /var/lib/rabbitmq
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
       containers:
         - name: rabbitmq
           image: rabbitmq:3.13-management@sha256:e582c0bc7766f3342496d8485efb5a1df782b5ce3886ad017e2eaae442311f69   # misma que compose.yaml
+          # Arranca como la imagen (docker-entrypoint.sh rabbitmq-server), tras reincorporar un volumen vacío y dejando en
+          # segundo plano el paso a colas quorum por defecto: configmap.yaml, arranque.sh.
+          command: ["bash", "/etc/rabbitmq-insightfulgames/arranque.sh"]
           ports:
             - name: amqp
               containerPort: 5672
+            - name: epmd          # directorio de nodos de Erlang
+              containerPort: 4369
+            - name: dist          # tráfico entre nodos (replicación y pertenencia al clúster)
+              containerPort: 25672
           env:
+            - name: MY_POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            # Nombre largo y estable: los otros nodos lo encuentran por el Service headless.
+            - name: RABBITMQ_USE_LONGNAME
+              value: "true"
+            - name: RABBITMQ_NODENAME
+              value: rabbit@$(MY_POD_NAME).rabbitmq-headless.insightfulgames.svc.cluster.local
             - name: RABBITMQ_DEFAULT_USER
               valueFrom:
                 secretKeyRef:
@@ -60,16 +109,18 @@ spec:
             limits:
               cpu: "1"
               memory: 1Gi
-          # rabbitmq-diagnostics arranca una VM de Erlang en cada llamada: necesita tiempos amplios.
+          # rabbitmq-diagnostics arranca una VM de Erlang en cada llamada: necesita tiempos amplios. El arranque
+          # admite 10 minutos: tras apagarse los 3, un nodo espera hasta 5 minutos a sus compañeros (DATOS.md §6).
+          # Listo = en el clúster, con colas quorum por defecto (la marca de arranque.sh) y aceptando conexiones.
           startupProbe:
             exec:
               command: ["rabbitmq-diagnostics", "-q", "ping"]
             periodSeconds: 10
             timeoutSeconds: 15
-            failureThreshold: 30
+            failureThreshold: 60
           readinessProbe:
             exec:
-              command: ["rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+              command: ["sh", "-c", "test -f /tmp/quorum-por-defecto && rabbitmq-diagnostics -q check_port_connectivity"]
             periodSeconds: 20
             timeoutSeconds: 15
             failureThreshold: 3
@@ -79,13 +130,34 @@ spec:
             periodSeconds: 30
             timeoutSeconds: 15
             failureThreshold: 4
+          lifecycle:
+            preStop:
+              # Drenado o actualización: no detener este nodo si alguna cola quorum se quedaría sin mayoría.
+              exec:
+                command: ["sh", "-c", "rabbitmq-upgrade await_online_quorum_plus_one -t 90 || true"]
           volumeMounts:
             - name: data
               mountPath: /var/lib/rabbitmq
+            - name: config
+              mountPath: /etc/rabbitmq/conf.d/20-cluster.conf
+              subPath: 20-cluster.conf
+              readOnly: true
+            - name: config
+              mountPath: /etc/rabbitmq-insightfulgames/arranque.sh
+              subPath: arranque.sh
+              readOnly: true
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
+      volumes:
+        - name: cookie-secret
+          secret:
+            secretName: rabbitmq-erlang-cookie
+            defaultMode: 0440
+        - name: config
+          configMap:
+            name: rabbitmq-config
   volumeClaimTemplates:
     - metadata:
         name: data

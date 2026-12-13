@@ -203,7 +203,8 @@ un único Pod y entra por el kubelet, sin pasar por la política, así que no si
      debe estar en el nodo que se va a apagar; si lo está, se recrea el Pod de prueba antes de empezar.
   3. Infraestructura apaga la máquina virtual, o ejecuta `sudo /usr/local/bin/k3s-killall.sh` en el nodo ⚠.
      Se anota la hora.
-  4. Cada 30 s: `Get-IgNodos`, `Get-IgEndpoints`, `Get-IgDistribucion`.
+  4. Cada 30 s: `Get-IgNodos`, `Get-IgEndpoints`, `Get-IgDistribucion`. Una vez, en un nodo de RabbitMQ que siga vivo
+     (aquí `rabbitmq-0`): `kubectl --context insightful-k3s -n insightfulgames exec rabbitmq-0 -- rabbitmqctl -q list_queues name type messages leader`.
   5. Pasados 6 minutos, infraestructura vuelve a encender el nodo.
 - **Esperado** (K3S.md, sección 8, P4):
   - el nodo pasa a `NotReady` según el `node-monitor-grace-period` del clúster;
@@ -213,10 +214,13 @@ un único Pod y entra por el kubelet, sin pasar por la política, así que no si
   - los hubs se recrean en otro nodo a los 30 s;
   - si el nodo tenía el primario de MongoDB, los otros dos miembros eligen uno nuevo y Game Logic sigue escribiendo
     tras la elección;
-  - los miembros de las bases del nodo caído no se recrean en otro nodo: su volumen está en ese disco;
+  - el nodo de RabbitMQ de ese PC sale del Service `rabbitmq`; los servicios se reconectan a los otros dos, todas las
+    colas son `quorum` y las que tenían allí su líder eligen otro (k8s/DATOS.md, sección 6);
+  - los miembros de las bases y de RabbitMQ del nodo caído no se recrean en otro nodo: su volumen está en ese disco;
+  - al volver el nodo, su RabbitMQ se reincorpora y se pone al día solo;
   - al volver el nodo, Kubernetes no reequilibra solo.
 - **Evidencia:** CSV, horas de cada transición, salidas del cliente y eventos.
-- **Aprueba si:** ningún componente replicado se queda sin endpoints listos; los clientes de gateway y Botcito no
+- **Aprueba si:** ningún componente replicado ni RabbitMQ se queda sin endpoints listos; los clientes de gateway y Botcito no
   acumulan fallos, salvo en los segundos hasta que el nodo sale de los endpoints, que se cuantifican; los hubs vuelven.
 - **Falla si:** algún Service replicado se queda sin endpoints, o algún componente no vuelve a Ready tras encender el
   nodo.

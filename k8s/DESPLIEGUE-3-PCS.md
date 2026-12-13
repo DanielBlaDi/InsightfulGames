@@ -177,6 +177,8 @@ python3 k8s/herramientas/crear_secrets.py --env .env --env .env.k3s             
 python3 k8s/herramientas/crear_secrets.py --env .env --env .env.k3s --aplicar --contexto default # ⚠
 ```
 - `.env.k3s` lleva las cuatro credenciales de replicación ([VARIABLES.md](VARIABLES.md#3-crear-los-secrets)). Nunca en Git.
+- Los keyfile de MongoDB y la cookie de Erlang de RabbitMQ (`rabbitmq-erlang-cookie`) se generan al azar. Si los Secrets se crearon
+  antes de que existiera la cookie, repetir `--aplicar`: los que ya existen dan `AlreadyExists` y se crea solo el que falta.
 - TLS interno y `ca-interna`: si en PC-A no existe `certs/internal/`, crearlo con
   `python3 backend/reverse-proxy/secure-channel/generar_certs_internos.py`; después, los tres primeros comandos de
   [ACCESO.md](ACCESO.md#3-certificados).
@@ -191,6 +193,9 @@ python3 k8s/herramientas/crear_secrets.py --env .env --env .env.k3s --aplicar --
 
 [K3S.md](K3S.md), sección 5.3: etapas 1 a 5, una cada vez, con sus criterios para pasar a la siguiente. Con el perfil reducido, las
 mismas etapas desde `k8s/perfiles/reducido/etapas/<n>`, **siempre** desde ahí.
+
+En la etapa 1, RabbitMQ forma su clúster de 3 nodos en unos 3 minutos: `rabbitmq-0` espera 60 s y lo funda, y los otros dos se unen
+a él. Los tres PCs deben estar encendidos.
 
 ## Fase 9. Prueba de humo
 
@@ -218,4 +223,6 @@ Desde cualquier equipo del tailnet:
 | `CreateContainerConfigError` | Falta un Secret | `crear_secrets.py` sin `--aplicar` dice cuál |
 | Aviso de certificado en el navegador | Se entró por la IP, o `waf-tls` no es el de Tailscale | Entrar por el nombre; repetir `certificado_tailscale.sh` |
 | El tablero se cierra (4403) | El origen no coincide con la barra del navegador | `comun/acceso-configmap.yaml` debe tener exactamente `https://pc-a.<tailnet>.ts.net:30443` |
+| `rabbitmq-N` sin Ready; su log dice «esperando a que responda otro nodo» | Volumen vacío y los demás nodos de RabbitMQ caídos | Encender los demás: se une solo ([DATOS.md](DATOS.md#6-rabbitmq)) |
+| Tras apagar los 3 PCs, RabbitMQ no arranca | Cada nodo espera al último que se apagó | Encender ese PC; si no va a volver, `force_boot` ([DATOS.md](DATOS.md#6-rabbitmq)) |
 | Pods de nodos distintos no se hablan | Red entre Pods (flannel) por Tailscale | `comprobar_nodo.sh` (vxlan, tailscale0); `ufw status` debe permitir 8472/udp en tailscale0 |

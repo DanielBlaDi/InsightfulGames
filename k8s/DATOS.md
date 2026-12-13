@@ -10,10 +10,10 @@ Las bases empiezan **vacías**: no se importa nada de Compose. No hay nada despl
 | MongoDB Analysis (Tutor, Analysis Worker) | 1 + 2 | Igual | **Conmuta solo** |
 | MySQL (Auth) | 1 principal + 2 réplicas | Asíncrona con GTID, por TLS | **Promoción manual** (sección 5) |
 | PostgreSQL (Profile) | 1 + 2 | *Streaming* físico asíncrono | **Promoción manual** |
-| RabbitMQ | 1 | — | Espera a que vuelva su nodo (sección 6) |
+| RabbitMQ | 3 nodos en clúster | Colas quorum: cada cola en los 3, con mayoría de 2 | **Sigue sola** con 2 de 3 (sección 6) |
 
 - Cada copia va en un nodo distinto, por antiafinidad **obligatoria**, con su propio volumen. Con un nodo caído, una copia de cada base
-  queda `Pending`: es lo esperado.
+  y un nodo de RabbitMQ quedan `Pending`: es lo esperado.
 - **Replicar no es respaldar:** un borrado accidental llega a las réplicas en segundos. Los respaldos están en [RESPALDOS.md](RESPALDOS.md).
 - Al replicar de forma asíncrona, promover una réplica puede perder las últimas escrituras. MongoDB no pierde lo confirmado: la aplicación
   usa `w=majority`.
@@ -25,6 +25,7 @@ Es automático en el primer arranque, y no se repite si ya hay datos:
 - **MySQL:** la instancia `PRINCIPAL` crea el esquema y el usuario de replicación. Las otras arrancan vacías y copian todo el historial
   de cambios (`replica.sh`). Por eso los *binlog* no caducan: ocupan poco en esta base, pero hay que vigilar el volumen.
 - **PostgreSQL:** las réplicas se clonan de `PRINCIPAL` con `pg_basebackup` (`clonar.sh`).
+- **RabbitMQ:** los 3 nodos arrancan a la vez; `rabbitmq-0` funda el clúster y los otros dos se unen a él (sección 6).
 
 `PRINCIPAL` es una variable del StatefulSet y debe coincidir con el Service `mysql` o `postgres-profile`. Lo comprueba `validar_k8s.py`.
 
@@ -39,16 +40,16 @@ Es automático en el primer arranque, y no se repite si ya hay datos:
 | Coste | Ninguno: viene con K3s | Más CPU, memoria y disco, y tráfico de réplica por Tailscale |
 | Copias de cada dato | 3, las de la propia base | Hasta 9: 3 de la base × 3 del volumen |
 
-**Recomendación: a).** Las bases ya se replican solas, y duplicarlo en el disco no compensa. RabbitMQ, con una sola copia, es la excepción.
+**Recomendación: a).** Las bases y RabbitMQ ya se replican solos, y duplicarlo en el disco no compensa.
 
 | Volumen | Tamaño | Volúmenes |
 |---|---|---|
 | `mongo`, `mongo-analysis` | 10 Gi | 3 + 3 |
 | `mysql`, `postgres-profile` | 5 Gi | 3 + 3 |
-| `rabbitmq` | 2 Gi | 1 |
+| `rabbitmq` | 2 Gi | 3 |
 | `respaldos` (PC-A) | 20 Gi | 1 |
 
-Suman 30 Gi por nodo, más 2 Gi donde esté RabbitMQ y 20 Gi en PC-A.
+Suman 32 Gi por nodo, más 20 Gi en PC-A.
 
 **Límites de `local-path`:**
 - No hace cumplir el tamaño: una base puede llenar el disco del nodo.
@@ -102,15 +103,40 @@ Antes, comprobar que la nueva principal tiene los datos. Este paso destruye lo q
 
 ## 6. RabbitMQ
 
-Adaptado sin cambios de diseño: la misma imagen, credenciales y puerto que en Compose, 1 instancia y un volumen de 2 Gi. La topología ya
-estaba decidida ("demás servicios: 1") y la alta disponibilidad, aplazada (F8). **No hace falta ninguna decisión nueva.**
+Clúster de 3 nodos, uno por PC, con la misma imagen, credenciales y puerto que en Compose y un volumen de 2 Gi en cada nodo. Antes era
+una sola instancia (riesgo F8): si caía su PC, no había mensajería hasta que volviera, y su volumen no podía moverse a otro nodo.
 
-- **Es un StatefulSet** porque guarda sus datos según el nombre del nodo, que así siempre es `rabbit@rabbitmq-0`.
-- **Colas y exchanges** los declaran las aplicaciones al conectarse.
-- **Si se reinicia,** las colas y mensajes persistentes siguen en el volumen.
-- **Si cae su nodo,** no hay broker hasta que el nodo vuelva. Las partidas siguen, y Auth y Game Logic guardan sus eventos en el outbox.
-  No se actualizan estadísticas, ni se crean análisis, ni llegan avisos de fin de partida.
-- **Evolución posible:** 3 nodos con *quorum queues*. Exige cambiar cómo declaran las colas las aplicaciones, es decir, código.
+- **Colas quorum sin cambiar el código.** Al arrancar, cada nodo fija `quorum` como tipo por defecto del vhost `/`. Las aplicaciones
+  declaran sus colas sin tipo, así que todas se crean quorum: cada cola guarda una copia en cada nodo y funciona mientras haya 2 de 3.
+  Admiten lo que usan las colas de espera (`x-message-ttl` y *dead-letter*). Un nodo no queda listo, y no recibe clientes, hasta que
+  está en el clúster y ha hecho ese paso. RabbitMQ 3.13 no permite fijarlo en `rabbitmq.conf` para un vhost que ya existe: lo hace
+  `arranque.sh`, en [rabbitmq/configmap.yaml](rabbitmq/configmap.yaml).
+- **Los clientes** usan el Service `rabbitmq`, que reparte entre los nodos listos. Si cae uno, se reconectan a otro: Spring AMQP, el
+  `connect_robust` de aio-pika y el consumidor de Multiplayer lo hacen solos.
+- **Nombres estables:** `rabbit@rabbitmq-N.rabbitmq-headless.insightfulgames.svc.cluster.local`. Los nodos se descubren por esa
+  lista fija y se aceptan entre sí por la cookie de Erlang del Secret `rabbitmq-erlang-cookie`. Los puertos 4369 y 25672 solo se
+  abren entre ellos.
+- **Si cae un nodo,** los otros dos siguen; las colas cuyo líder estaba allí eligen otro al instante. Al volver, el nodo se pone al
+  día solo. Su Pod no se mueve a otro PC, porque el volumen es local, y tampoco hace falta.
+- **Si un nodo pierde su volumen** (PC reemplazado, o se borran su PVC y su Pod): arranca vacío, espera a que responda otro nodo, le
+  pide que olvide su identidad anterior y se une como nuevo. Las colas le copian sus datos. Nunca arranca solo como un segundo
+  clúster, salvo `rabbitmq-0` la primera vez.
+- **Si se apagan los 3:** al encender, cada nodo espera hasta 5 minutos al último que se apagó, se reinicia y vuelve a esperar. Si
+  ese PC no va a volver, en uno de los nodos que esperan:
+  ```bash
+  kubectl $n exec rabbitmq-0 -- rabbitmqctl force_boot      # ese nodo arrancará sin esperar al que falta
+  kubectl $n delete pod rabbitmq-0
+  ```
+  El otro nodo se une a él. Cuando vuelva el PC que faltaba, su nodo se reincorpora solo.
+- **Un nodo aislado** de los otros dos (corte de Tailscale) se detiene (`pause_minority`) y vuelve solo cuando se recupera la red.
+- **Mantenimiento:** el PodDisruptionBudget solo deja drenar un nodo a la vez. Antes de detenerse, cada nodo espera hasta 90 s a que
+  ninguna cola quorum vaya a quedarse sin mayoría.
+- **Latencia:** un mensaje se confirma cuando lo tienen 2 nodos, así que cada publicación suma un viaje de ida y vuelta por Tailscale
+  entre PCs. Para el volumen de eventos de la aplicación es suficiente.
+- **Si ya estaba desplegado con 1 instancia,** no se actualiza en caliente: cambian el nombre del nodo y el tipo de las colas. Hay
+  que crear el Secret `rabbitmq-erlang-cookie` (`crear_secrets.py`), borrar el StatefulSet `rabbitmq` y el PVC `data-rabbitmq-0`, y
+  aplicar la etapa 1. Se pierden los mensajes que estuvieran en cola; los eventos que aún estén en el outbox de Auth y Game Logic se
+  publican después.
 
 ## 7. Qué se ha comprobado
 
@@ -127,3 +153,20 @@ cubre volúmenes, programación, NetworkPolicy ni caída de nodos.
 | MongoDB: `rs-init` forma el grupo, crea los usuarios y se puede repetir | Correcto |
 | MongoDB: sin la instancia 0, las escrituras siguen | Correcto |
 | Respaldo y restauración de los tres motores | Correcto ([RESPALDOS.md](RESPALDOS.md)) |
+
+**RabbitMQ** (2026-12-13), con 3 contenedores de la misma imagen en el nodo PC-C. Cada uno tenía su propia red, los nombres de
+Kubernetes y la configuración, la cookie y `arranque.sh` sacados de los manifiestos renderizados. Tampoco es Kubernetes: los
+reinicios del kubelet se hicieron a mano y no había NetworkPolicy.
+
+| Comprobación | Resultado |
+|---|---|
+| Arranque simultáneo desde cero | Un solo clúster de 3 en unos 3 min: `rabbitmq-0` espera 60 s y lo funda |
+| Colas declaradas como las aplicaciones (sin tipo, con TTL y *dead-letter*) | Quorum, con copia en los 3 nodos; redeclarar no falla |
+| Matar el nodo líder de una cola | Se sigue publicando y leyendo al instante; no se pierde ningún mensaje |
+| El nodo vuelve | Se pone al día solo, sin pérdida |
+| Matar los 3 y arrancarlos a la vez | Vuelven con los mensajes; uno falla una vez al arrancar y vuelve en el siguiente reinicio |
+| Matar los 3 y no volver el último que se apagó | Los otros dos esperan; con `force_boot` y un reinicio vuelven en segundos, con los mensajes |
+| Un nodo vuelve con el volumen vacío y los demás vivos | Se reincorpora solo en unos 45 s y recibe su copia de las colas |
+| Un nodo vacío arranca con los demás apagados | Espera, sin formar otro clúster; al volver los demás, se une |
+| Un nodo que arrancó solo | No queda listo: no recibe clientes |
+| Detener un nodo con otro ya caído | El `preStop` espera: ninguna cola se quedaría sin mayoría |
