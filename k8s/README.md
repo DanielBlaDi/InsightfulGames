@@ -33,6 +33,7 @@ pruebas de conectividad y de recuperación, riesgo de duplicación y capacidad.
 | `propuestas/acceso-equipo/rbac.yaml` | Cuenta limitada al namespace para el equipo (la aplica infraestructura) |
 | `pruebas/conectividad/` | Pods temporales para comprobar las NetworkPolicy |
 | `pruebas/ws_origen.py`, `pruebas/recuperacion_p1.sh` | Prueba del origen WebSocket del gateway y prueba P1 (borra un solo Pod del gateway o de Botcito de juego, en el contexto indicado, con un cliente que llama al Service) |
+| `PRUEBAS-3-NODOS.md` | Procedimiento de las pruebas en el clúster de tres nodos (preparado, sin ejecutar) |
 | `herramientas/k3s.ps1`, `herramientas/capacidad.py` | Consultas de solo lectura y cálculo de capacidad |
 
 Los Services conservan los nombres y puertos de Compose, así que las URLs que ya usan los componentes

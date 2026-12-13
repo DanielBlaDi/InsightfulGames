@@ -11,7 +11,8 @@ de infraestructura. Todo se hace desde Windows con PowerShell y `kubectl`; el co
 > ejecutado. Los tiempos y
 > comportamientos de las secciones 8 y 9 son **lo esperado**, no resultados medidos. Los manifiestos corresponden
 > al código de `fix/estabilizacion-pre-k3s` (correcciones M1 a M8 de `docs/auditoria/riesgos-pendientes.md`,
-> salvo la etiqueta de imagen, M4).
+> salvo la etiqueta de imagen, M4). El orden, los comandos y los criterios para el clúster de tres nodos están en
+> [PRUEBAS-3-NODOS.md](PRUEBAS-3-NODOS.md).
 
 Índice:
 1. Compatibilidad con K3s
@@ -376,6 +377,8 @@ Endpoints, y `validar_k8s.py` lo impide.
 ---
 
 ## 8. Pruebas de recuperación (diseño; **no ejecutadas**)
+
+El procedimiento paso a paso, con comandos y criterios de aprobación, está en [PRUEBAS-3-NODOS.md](PRUEBAS-3-NODOS.md).
 
 Reglas comunes:
 - Se ejecutan **a mano**, una acción cada vez, nunca en bucle. La única excepción es `k8s/pruebas/recuperacion_p1.sh`
