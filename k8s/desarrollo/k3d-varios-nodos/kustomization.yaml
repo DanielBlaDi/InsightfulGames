@@ -1,0 +1,47 @@
+# SOLO PARA DESARROLLO: laboratorio en un K3d local con tres nodos (un servidor y dos agentes añadidos con
+# "k3d node create"). No es la configuración de PC-A, PC-B y PC-C ni forma parte de ninguna etapa.
+#
+# Sirve para dos pruebas que no caben en un nodo: Game Logic con 3 réplicas sobre un mismo MongoDB, y la caída de un
+# nodo con el gateway web y Game Logic repartidos. Usa los manifiestos reales del gateway web y de Game Logic. Sustituye:
+#   - MongoDB: un solo miembro sin autenticación, fijado al nodo servidor para que la caída de un agente no se lo
+#     lleve. El Replica Set de tres miembros de k8s/mongo no cabe en el portátil y su conmutación es otra prueba (P6);
+#   - RabbitMQ: no se despliega. Game Logic solo publica, y los eventos esperan en el outbox;
+#   - valores locales: origen https://localhost:8443, imágenes :dev sin credencial del registro y salida del Pod de
+#     prueba hacia el gateway.
+# El Secret game-logic-secrets se crea a mano con valores de desarrollo (K3S.md, sección 12.4); no está en Git.
+#
+#   kubectl --context k3d-<clúster> apply -k k8s/desarrollo/k3d-varios-nodos
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: insightfulgames
+resources:
+  - ../../comun
+  - ../../api-gateway-web
+  - ../../game-logic
+  - mongo-desarrollo.yaml
+  - salida-pod-prueba.yaml
+patches:
+  - path: acceso-local.yaml
+  - target:
+      kind: Deployment
+    patch: |-
+      - op: remove
+        path: /spec/template/spec/imagePullSecrets
+  # Imágenes locales. Con "images:" no se pueden sustituir: Kustomize no reconoce nombres con marcadores <...>.
+  - target:
+      kind: Deployment
+      name: api-gateway-component
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/image
+        value: api-gateway-component:dev
+  - target:
+      kind: Deployment
+      name: game-logic-component
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/image
+        value: game-logic-component:dev
+      - op: replace
+        path: /spec/template/spec/initContainers/0/image
+        value: game-logic-component:dev

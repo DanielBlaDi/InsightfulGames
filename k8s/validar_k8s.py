@@ -538,7 +538,7 @@ def comprobar(r):
           and set(conf["pc-a.config.yaml"]["disable"]) == {"traefik", "servicelb"})
     check("Almacenamiento: sin storageClassName fija (decisión pendiente)", "storageClassName" not in texto)
     citados = {m for f in [*K8S.rglob("*.yaml"), *K8S.rglob("*.py"), *K8S.rglob("*.ps1"), *K8S.rglob("*.sh")]
-               for m in re.findall(r"\b[A-Z0-9]+\.md\b", f.read_text(encoding="utf-8-sig"))}
+               for m in re.findall(r"\b[A-Z0-9][A-Z0-9-]*\.md\b", f.read_text(encoding="utf-8-sig"))}  # admite PRUEBAS-3-NODOS.md
     check("Documentos: existen todos los que citan los manifiestos", all((K8S / m).is_file() for m in citados),
           sorted(m for m in citados if not (K8S / m).is_file()))
     return res, sorted(marcas)
