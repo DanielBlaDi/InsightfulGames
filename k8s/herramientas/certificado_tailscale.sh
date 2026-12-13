@@ -24,7 +24,6 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SCRIPT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
 morir() { echo "ERROR: $*" >&2; exit 1; }
 run() { if [ $SIMULAR = 1 ]; then printf '  [simulación] %s\n' "$*"; else "$@"; fi; }
@@ -74,15 +73,20 @@ if [ -z "$NOMBRE" ]; then
 fi
 [[ "$NOMBRE" =~ ^[a-z0-9-]+\.[a-z0-9-]+\.ts\.net$ ]] || morir "'$NOMBRE' no es un nombre MagicDNS completo"
 echo "  $NOMBRE"
-origen=$(sed -n 's/^ *WS_ALLOWED_ORIGINS: *//p' "$RAIZ/comun/acceso-configmap.yaml")
-case "$origen" in
-  "https://$NOMBRE:30443") echo "  Coincide con el origen público de comun/acceso-configmap.yaml." ;;
-  *PENDIENTE*) echo "  AVISO: comun/acceso-configmap.yaml aún tiene el marcador: completar_marcadores.py --nombre-pc-a $NOMBRE" ;;
-  *) morir "comun/acceso-configmap.yaml usa '$origen', no https://$NOMBRE:30443: el navegador rechazaría el tablero (4403)" ;;
-esac
+if [ $SIMULAR = 0 ]; then
+  origenes=$("${KUBECTL[@]}" -n "$NS" get configmap insightfulgames-acceso \
+    -o jsonpath='{.data.WS_ALLOWED_ORIGINS}{"\n"}{.data.CORS_ORIGINS}') \
+    || morir "despliega la etapa 0 renderizada antes de emitir el certificado"
+  esperado="https://$NOMBRE:30443"
+  [ "$origenes" = "$esperado"$'\n'"$esperado" ] \
+    || morir "WS_ALLOWED_ORIGINS y CORS_ORIGINS deben coincidir con $esperado en el ConfigMap desplegado"
+else
+  echo "  [simulación] verificar los orígenes en el ConfigMap desplegado."
+fi
 
 echo "== Certificado"
 tmp=$(mktemp -d); chmod 700 "$tmp"
+umask 077
 limpiar() {   # nunca falla a medias: la clave privada no debe quedar en disco
   for f in "$tmp/tls.key" "$tmp/tls.crt"; do
     [ -f "$f" ] || continue
@@ -97,24 +101,28 @@ if [ $SIMULAR = 0 ] && command -v openssl >/dev/null; then
 fi
 
 echo "== Secret $NS/waf-tls"
-"${KUBECTL[@]}" get namespace "$NS" >/dev/null 2>&1 || [ $SIMULAR = 1 ] || morir "no existe el namespace $NS: despliega antes la etapa 0"
 if [ $SIMULAR = 0 ]; then
-  actual=$("${KUBECTL[@]}" -n "$NS" get secret waf-tls -o jsonpath='{.data.tls\.crt}' 2>/dev/null | base64 -d 2>/dev/null | sha256sum)
-  if [ "$actual" = "$(sha256sum < "$tmp/tls.crt")" ]; then
+  actual=$("${KUBECTL[@]}" -n "$NS" get secret waf-tls --ignore-not-found -o jsonpath='{.data.tls\.crt}')
+  if [ -n "$actual" ] && [ "$(printf '%s' "$actual" | base64 -d | sha256sum)" = "$(sha256sum < "$tmp/tls.crt")" ]; then
     echo "  El Secret ya tiene este certificado: no se cambia nada ni se reinician los WAF."
     exit 0
   fi
 fi
 if [ $SIMULAR = 1 ]; then
-  echo "  [simulación] kubectl -n $NS create secret tls waf-tls --cert=<tmp>/tls.crt --key=<tmp>/tls.key --dry-run=client -o yaml | kubectl apply -f -"
+  echo "  [simulación] kubectl -n $NS create secret tls waf-tls --cert=<tmp>/tls.crt --key=<tmp>/tls.key --dry-run=client -o yaml | kubectl -n $NS apply -f -"
 else
   "${KUBECTL[@]}" -n "$NS" create secret tls waf-tls --cert="$tmp/tls.crt" --key="$tmp/tls.key" --dry-run=client -o yaml \
-    | "${KUBECTL[@]}" apply -f -
+    | "${KUBECTL[@]}" -n "$NS" apply -f -
 fi
 
 echo "== WAF (Nginx lee el certificado al arrancar)"
 for d in waf-web waf-mobile; do
-  if "${KUBECTL[@]}" -n "$NS" get deploy "$d" >/dev/null 2>&1; then
+  if [ $SIMULAR = 1 ]; then
+    echo "  [simulación] reiniciar $d si existe."
+    continue
+  fi
+  deployment=$("${KUBECTL[@]}" -n "$NS" get deploy "$d" --ignore-not-found -o name)
+  if [ -n "$deployment" ]; then
     run "${KUBECTL[@]}" -n "$NS" rollout restart "deploy/$d"
   else
     echo "  $d aún no está desplegado (etapa 5): tomará el certificado al crearse."
