@@ -1,0 +1,86 @@
+{
+  "ejecucion_utc": "20261213-215132",
+  "duracion_http_segundos": 90,
+  "estabilizacion_segundos": 15,
+  "ensayos_http_completados": 12,
+  "ensayos_con_salida_k6_cero": 12,
+  "ensayos_validos_segun_ejecutor": 12,
+  "ensayos_segun_enlace": {
+    "estable": 7,
+    "inestable": 5,
+    "desconocido": 0
+  },
+  "pares_completados": 6,
+  "pares_con_enlace_estable_en_ambos_brazos": 2,
+  "ensayos_de_tres_replicas_con_atribucion_a_las_tres": 5,
+  "ensayos_wss": 0,
+  "replicas_disponibles_al_restaurar": 3,
+  "endpoints_listos_al_restaurar": 3,
+  "plan_ejecutado": [
+    {
+      "modo": "reuse",
+      "solicitudes_por_segundo_ofrecidas": 10,
+      "replicas": 1
+    },
+    {
+      "modo": "reuse",
+      "solicitudes_por_segundo_ofrecidas": 10,
+      "replicas": 3
+    },
+    {
+      "modo": "reuse",
+      "solicitudes_por_segundo_ofrecidas": 10,
+      "replicas": 3
+    },
+    {
+      "modo": "reuse",
+      "solicitudes_por_segundo_ofrecidas": 10,
+      "replicas": 1
+    },
+    {
+      "modo": "reuse",
+      "solicitudes_por_segundo_ofrecidas": 30,
+      "replicas": 1
+    },
+    {
+      "modo": "reuse",
+      "solicitudes_por_segundo_ofrecidas": 30,
+      "replicas": 3
+    },
+    {
+      "modo": "reuse",
+      "solicitudes_por_segundo_ofrecidas": 30,
+      "replicas": 3
+    },
+    {
+      "modo": "reuse",
+      "solicitudes_por_segundo_ofrecidas": 30,
+      "replicas": 1
+    },
+    {
+      "modo": "fresh",
+      "solicitudes_por_segundo_ofrecidas": 10,
+      "replicas": 1
+    },
+    {
+      "modo": "fresh",
+      "solicitudes_por_segundo_ofrecidas": 10,
+      "replicas": 3
+    },
+    {
+      "modo": "fresh",
+      "solicitudes_por_segundo_ofrecidas": 10,
+      "replicas": 3
+    },
+    {
+      "modo": "fresh",
+      "solicitudes_por_segundo_ofrecidas": 10,
+      "replicas": 1
+    }
+  ],
+  "sha256_de_archivos_originales": {
+    "experiment.json": "134813dcd06d4831cb15b420a96967ef4c5a6f3d6f55cb582c0ec87a46a494ff",
+    "comparison.json": "d3c57dfa94fe0e0b75a7889d587979329b003077497fee00945f7bbcda0e44a1",
+    "restored.json": "10b864b56d906fdd84ded6d8a211f1053e3e9d216b76e0a3fc26e499df3dc400"
+  }
+}
