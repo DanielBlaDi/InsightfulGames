@@ -1,0 +1,49 @@
+# SOLO PARA DESARROLLO en un K3d local de un nodo. No es la configuración de PC-A, PC-B y PC-C ni forma parte de
+# ninguna etapa: el clúster de tres nodos usa k8s/etapas/ con los valores de PENDIENTES.md.
+#
+# Despliega lo que llega a Ready sin bases de datos ni RabbitMQ: comun/, el gateway web y Botcito (juego y análisis),
+# 9 Pods que caben en un nodo de 2 CPU. Sustituye solo valores locales:
+#   - origen público https://localhost:8443 en lugar de la IP de Tailscale de PC-A;
+#   - imágenes construidas en local con la etiqueta dev e importadas con "k3d image import", sin credencial de
+#     Docker Hub;
+#   - salida del Pod de prueba prueba-como-reverse-proxy-web hacia el gateway, que en el clúster real da la política
+#     de reverse-proxy-web (aquí no se despliega el proxy).
+#
+#   kubectl --context k3d-<clúster> apply -k k8s/desarrollo/k3d
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: insightfulgames
+resources:
+  - ../../comun
+  - ../../api-gateway-web
+  - ../../botcito
+  - salida-pod-prueba.yaml
+patches:
+  - path: acceso-local.yaml
+  - target:
+      kind: Deployment
+    patch: |-
+      - op: remove
+        path: /spec/template/spec/imagePullSecrets
+  # Imágenes locales. Con "images:" no se pueden sustituir: Kustomize no reconoce nombres con marcadores <...>.
+  - target:
+      kind: Deployment
+      name: api-gateway-component
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/image
+        value: api-gateway-component:dev
+  - target:
+      kind: Deployment
+      name: botcito-component
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/image
+        value: botcito-component:dev
+  - target:
+      kind: Deployment
+      name: botcito-analysis-component
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/image
+        value: botcito-analysis-component:dev

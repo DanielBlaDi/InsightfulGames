@@ -17,7 +17,8 @@ Comprueba:
                un ConfigMap está permitida; solo los WAF usan NodePort.
   Datos        3 copias de cada base, una por nodo y con su volumen; Service del principal; mongo-analysis igual a mongo;
                esquemas SQL iguales a los de database/.
-  Etapas       acumulativas, y la última idéntica a k8s/.
+  Etapas       acumulativas, y la última idéntica a k8s/. Cada carpeta aplicada sola deja todo en insightfulgames.
+  Desarrollo   k8s/desarrollo/k3d (K3d local) fuera de k8s/ y de las etapas, sin dejar sus valores en ellas.
   Respaldos    fuera de las etapas, suspendidos y con la imagen de su base.
   Marcadores   cada <PENDIENTE_...> está en PENDIENTES.md; ninguna IP escrita a mano.
 
@@ -495,6 +496,23 @@ def comprobar(r):
     check("Etapa 5-borde: idéntica a k8s/", r.get("etapas/5-borde") is not None and norm(r["etapas/5-borde"]) == norm(docs))
     for carpeta in sorted({a[0] for a in APPS.values()} | {"comun", "respaldos", "pruebas/conectividad"}):
         check(f"k8s/{carpeta}: se puede renderizar sola", r.get(carpeta) is not None)
+        # "kubectl apply -k k8s/<carpeta>" sin namespace: en la carpeta dejaría los objetos en el del contexto.
+        check(f"k8s/{carpeta}: aplicada sola, todo queda en el namespace insightfulgames",
+              r.get(carpeta) is not None and all(d["metadata"].get("namespace") == "insightfulgames"
+                                                 for d in r[carpeta] if d["kind"] != "Namespace"))
+
+    # Desarrollo en K3d local: separado de la configuración de los tres nodos
+    dev = r.get("desarrollo/k3d") or []
+    dev_cargas = {d["metadata"]["name"]: d for d in dev if d["kind"] == "Deployment"}
+    check("Desarrollo K3d: se renderiza con el gateway web y Botcito, imágenes locales :dev y sin credencial del registro",
+          set(dev_cargas) == {"api-gateway-component", "botcito-component", "botcito-analysis-component"}
+          and all(pod_spec(d)["containers"][0]["image"] == f"{n}:dev" and "imagePullSecrets" not in pod_spec(d)
+                  for n, d in dev_cargas.items()))
+    propios = {key(d) for d in dev if d["metadata"]["name"].startswith("desarrollo-")}
+    check("Desarrollo K3d: nada suyo en k8s/ ni en las etapas, y el origen local no llega a k8s/",
+          bool(propios) and not any(propios & {key(d) for d in (r.get(c) or [])}
+                                    for c in [".", *("etapas/" + e for e in ETAPAS)])
+          and "localhost" not in str(cms.get("insightfulgames-acceso", {}).get("data")))
 
     # Pods de prueba
     pr = r.get("pruebas/conectividad") or []
@@ -616,6 +634,11 @@ NEGATIVOS = [
     ("marcador sin explicar", lambda r: obj(r, "ConfigMap", "tutor-config")["data"].update(X="<PENDIENTE_INVENTADO>")),
     ("IP inventada", lambda r: obj(r, "ConfigMap", "insightfulgames-acceso")["data"].update(X="https://100.101.102.103:30443")),
     ("StorageClass fija", lambda r: carga(r, "mongo")["spec"]["volumeClaimTemplates"][0]["spec"].update(storageClassName="gp3")),
+    ("comun sin namespace", lambda r: [d["metadata"].pop("namespace", None) for d in r["comun"] if d["kind"] != "Namespace"]),
+    ("política de desarrollo en k8s/", lambda r: r["."].append(obj(r, "NetworkPolicy", "desarrollo-salida-pod-prueba",
+                                                                   "desarrollo/k3d"))),
+    ("desarrollo con la imagen de Docker Hub", lambda r: pod_spec(obj(r, "Deployment", "botcito-component",
+                                                                      "desarrollo/k3d"))["containers"][0].update(image="x")),
 ]
 
 
@@ -624,7 +647,7 @@ def main():
     ap.add_argument("--controles-negativos", action="store_true")
     ap.add_argument("--desplegable", action="store_true")
     args = ap.parse_args()
-    carpetas = [".", "comun", "respaldos", "pruebas/conectividad", *sorted({a[0] for a in APPS.values()}),
+    carpetas = [".", "comun", "respaldos", "pruebas/conectividad", "desarrollo/k3d", *sorted({a[0] for a in APPS.values()}),
                 *("etapas/" + e for e in ETAPAS)]
     r = {}
     for c in carpetas:
