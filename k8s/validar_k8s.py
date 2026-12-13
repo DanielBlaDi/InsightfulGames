@@ -27,7 +27,8 @@ Comprueba:
                WS_ALLOWED_ORIGINS del gateway y los dos hubs leído de un único ConfigMap compartido.
   Pendientes   se listan sin fallar: imágenes con etiqueta reutilizable (dev/latest) hasta fijar el commit (M4).
   Etapas       k8s/etapas/1..3 renderizan, son acumulativas, la 3 es idéntica a k8s/, cada configMapKeyRef se
-               resuelve dentro de su etapa, y cada componente se puede renderizar solo. Pods de prueba de conectividad sin privilegios y sin imitar a nadie con Service.
+               resuelve dentro de su etapa, y cada componente se puede renderizar solo y queda en el namespace
+               insightfulgames aunque se aplique sin etapa. Pods de prueba de conectividad sin privilegios y sin imitar a nadie con Service.
   K3s          sin características de otras distribuciones (Route, anotaciones de nube, LoadBalancer, Ingress,
                hostPath, privileged, storageClassName fija).
   Mongo RS     (propuestas/mongodb-replicaset, NO desplegada) StatefulSet de 3 miembros con antiafinidad obligatoria
@@ -403,6 +404,9 @@ def run_stage_checks(main_docs, rendered):
           last is not None and sorted(map(yaml.safe_dump, last)) == sorted(map(yaml.safe_dump, main_docs)))
     for c in COMPONENT_DIRS:
         check(f"k8s/{c} se puede renderizar solo", rendered.get(c) is not None)
+        outside = [key(d) for d in rendered.get(c) or []
+                   if d["kind"] != "Namespace" and d["metadata"].get("namespace") != "insightfulgames"]
+        check(f"k8s/{c} aplicado solo deja todo en el namespace insightfulgames", not outside, outside)
     probes = rendered.get("pruebas/conectividad") or []
     check("pruebas/conectividad: 3 Pods de prueba fuera de las etapas",
           len(probes) == 3 and all(d["kind"] == "Pod" for d in probes)
@@ -632,6 +636,8 @@ NEGATIVES = [
     ("etapas", "etapa 1 sin el ConfigMap del origen público", lambda r: r.__setitem__(
         "etapas/1-gateway-game-logic", [x for x in r["etapas/1-gateway-game-logic"]
                                         if x["metadata"]["name"] != WS_ORIGIN_CM])),
+    ("etapas", "comun sin namespace (ConfigMap en el namespace del contexto)", lambda r: [
+        x["metadata"].pop("namespace", None) for x in r["comun"] if x["kind"] == "ConfigMap"]),
     ("etapas", "un componente que no renderiza solo", lambda r: r.__setitem__("multiplayer", None)),
     ("etapas", "Pod de prueba que imita al gateway", lambda r: r["pruebas/conectividad"][0]["metadata"]["labels"]
      .update({"app.kubernetes.io/name": "api-gateway-component"})),
