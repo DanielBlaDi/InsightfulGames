@@ -1,0 +1,51 @@
+# 2026-12-12T19:51:17-05:00 P1 Botcito ronda 1: datos de la API y análisis del cliente
+Borrado de botcito-component-9fbc6786f-lnkrh: 19:47:37.449 hora local (00:47:37 UTC)
+$ kubectl get pod botcito-component-9fbc6786f-bfmgw (creación, arranque y Ready)
+creationTimestamp=2026-12-13T00:47:38Z
+startedAt=2026-12-13T00:47:42Z
+PodReadyToStartContainers=2026-12-13T00:47:43Z
+Initialized=2026-12-13T00:47:38Z
+Ready=2026-12-13T00:48:09Z
+ContainersReady=2026-12-13T00:48:09Z
+PodScheduled=2026-12-13T00:47:38Z
+
+$ kubectl get events (ReplicaSet y Pod nuevo)
+<nil>                  botcito-component-9fbc6786f-bfmgw             Scheduled           Successfully assigned insightfulgames/botcito-component-9fbc6786f-bfmgw to k3d-insightful-test-server-0
+<nil>                  botcito-component-9fbc6786f-lnkrh             Scheduled           Successfully assigned insightfulgames/botcito-component-9fbc6786f-lnkrh to k3d-insightful-test-server-0
+2026-12-13T00:14:05Z   botcito-component-9fbc6786f                   SuccessfulCreate    Created pod: botcito-component-9fbc6786f-p4nhd
+2026-12-13T00:14:05Z   botcito-component                             ScalingReplicaSet   Scaled up replica set botcito-component-9fbc6786f from 0 to 3
+2026-12-13T00:14:05Z   botcito-component-9fbc6786f                   SuccessfulCreate    Created pod: botcito-component-9fbc6786f-w7j55
+2026-12-13T00:14:05Z   botcito-component-9fbc6786f                   SuccessfulCreate    Created pod: botcito-component-9fbc6786f-lnkrh
+2026-12-13T00:14:11Z   botcito-component-9fbc6786f-lnkrh             Pulled              Container image "botcito-component:dev" already present on machine and can be accessed by the pod
+2026-12-13T00:14:12Z   botcito-component-9fbc6786f-lnkrh             Started             Container started
+2026-12-13T00:14:12Z   botcito-component-9fbc6786f-lnkrh             Created             Container created
+2026-12-13T00:14:45Z   botcito-component-9fbc6786f-lnkrh             Unhealthy           Startup probe failed: Get "http://10.42.0.11:8086/health": dial tcp 10.42.0.11:8086: connect: connection refused
+2026-12-13T00:32:36Z   botcito-component-9fbc6786f-lnkrh             Unhealthy           Liveness probe failed: Get "http://10.42.0.11:8086/health": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+2026-12-13T00:32:37Z   botcito-component-9fbc6786f-lnkrh             Unhealthy           Readiness probe failed: Get "http://10.42.0.11:8086/health": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+2026-12-13T00:47:37Z   botcito-component-9fbc6786f-lnkrh             Killing             Stopping container botcito
+2026-12-13T00:47:38Z   botcito-component-9fbc6786f                   SuccessfulCreate    Created pod: botcito-component-9fbc6786f-bfmgw
+2026-12-13T00:47:41Z   botcito-component-9fbc6786f-bfmgw             Pulled              Container image "botcito-component:dev" already present on machine and can be accessed by the pod
+2026-12-13T00:47:41Z   botcito-component-9fbc6786f-bfmgw             Created             Container created
+2026-12-13T00:47:42Z   botcito-component-9fbc6786f-bfmgw             Started             Container started
+2026-12-13T00:47:48Z   botcito-component-9fbc6786f-lnkrh             Unhealthy           Readiness probe failed: Get "http://10.42.0.11:8086/health": dial tcp 10.42.0.11:8086: connect: connection refused
+2026-12-13T00:48:01Z   botcito-component-9fbc6786f-bfmgw             Unhealthy           Startup probe failed: Get "http://10.42.0.25:8086/health": dial tcp 10.42.0.25:8086: connect: connection refused (Client.Timeout exceeded while awaiting headers)
+2026-12-13T00:48:06Z   botcito-component-9fbc6786f-bfmgw             Unhealthy           Startup probe failed: Get "http://10.42.0.25:8086/health": dial tcp 10.42.0.25:8086: connect: connection refused
+
+## Cliente (23-p1-botcito-ronda1-cliente.txt)
+Líneas: 53; /health con fallo: 0; /best-move con fallo: 1
+Nota: la última línea de 23-p1-botcito-ronda1-estado.txt (53 OK, 1 FALLO) cuenta la misma línea dos veces,
+porque contiene 'health OK' y 'jugada FALLO'. El recuento correcto es el de arriba; el script ya los separa.
+
+## Solicitudes POST /best-move por Pod en la ventana del cliente (00:47:35.9 a 00:48:48.2 UTC), según sus logs
+bfmgw: 10
+p4nhd: 24
+w7j55: 19
+Suma: 53, igual al número de líneas del cliente. El Pod borrado (lnkrh) ya no tiene logs; no recibió ninguna en la ventana.
+
+## Fallo: 504 en un Pod superviviente (p4nhd), timeout del motor (ENGINE_TIMEOUT_MS=2000)
+2026-12-13T00:48:00.850494814Z INFO:     10.42.0.20:44670 - "POST /best-move HTTP/1.1" 200 OK
+2026-12-13T00:48:05.219654839Z Timeout de Stockfish
+2026-12-13T00:48:05.219844020Z Traceback (most recent call last):
+2026-12-13T00:48:05.219939983Z TimeoutError
+2026-12-13T00:48:05.226894609Z INFO:     10.42.0.20:44678 - "POST /best-move HTTP/1.1" 504 Gateway Timeout
+2026-12-13T00:48:08.881705920Z INFO:     10.42.0.20:57348 - "POST /best-move HTTP/1.1" 200 OK

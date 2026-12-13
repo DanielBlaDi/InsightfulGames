@@ -9,7 +9,7 @@ Manifiestos para el clúster K3s de tres nodos del equipo, adaptados al código 
   miembros (D-1 en [`docs/auditoria/decisiones-tecnicas.md`](../docs/auditoria/decisiones-tecnicas.md)).
 
 En un K3d local de un nodo se han probado el API server (las 3 etapas), el gateway y Botcito con 3 réplicas, sus
-NetworkPolicy y la recuperación al borrar un Pod del gateway
+NetworkPolicy y la recuperación al borrar un Pod del gateway o de Botcito de juego
 ([evidencias](../docs/evidencias/fase2-k3d/README.md)). **Game Logic, los hubs y la recuperación tras la caída de
 un nodo no se han probado en ningún clúster.** No se despliegan MongoDB, RabbitMQ, el WAF, los reverse proxies, Auth, Profile/Stats,
 Tutor, timeout-worker, analysis-worker, el gateway móvil ni el frontend. Ningún Service se expone fuera del
@@ -32,7 +32,7 @@ pruebas de conectividad y de recuperación, riesgo de duplicación y capacidad.
 | `propuestas/mongodb-replicaset/` | Replica Set de MongoDB (no incluido en ninguna etapa) |
 | `propuestas/acceso-equipo/rbac.yaml` | Cuenta limitada al namespace para el equipo (la aplica infraestructura) |
 | `pruebas/conectividad/` | Pods temporales para comprobar las NetworkPolicy |
-| `pruebas/ws_origen.py`, `pruebas/recuperacion_p1.sh` | Prueba del origen WebSocket del gateway y prueba P1 (borra un solo Pod del gateway, en el contexto indicado) |
+| `pruebas/ws_origen.py`, `pruebas/recuperacion_p1.sh` | Prueba del origen WebSocket del gateway y prueba P1 (borra un solo Pod del gateway o de Botcito de juego, en el contexto indicado, con un cliente que llama al Service) |
 | `herramientas/k3s.ps1`, `herramientas/capacidad.py` | Consultas de solo lectura y cálculo de capacidad |
 
 Los Services conservan los nombres y puertos de Compose, así que las URLs que ya usan los componentes

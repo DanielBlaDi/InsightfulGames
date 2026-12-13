@@ -6,7 +6,7 @@ de infraestructura. Todo se hace desde Windows con PowerShell y `kubectl`; el co
 
 > **Estado.** En el clúster de tres nodos no se ha aplicado nada todavía. En un K3d local de un nodo (sección 12) se
 > ejecutaron el dry-run en el servidor de las tres etapas, el gateway y Botcito con 3 réplicas, las NetworkPolicy
-> entre esos Pods y la prueba P1 sobre el gateway. Evidencias en
+> entre esos Pods y la prueba P1 sobre el gateway y Botcito de juego. Evidencias en
 > [`docs/evidencias/fase2-k3d/`](../docs/evidencias/fase2-k3d/README.md). Ninguna prueba de caída de nodo se ha
 > ejecutado. Los tiempos y
 > comportamientos de las secciones 8 y 9 son **lo esperado**, no resultados medidos. Los manifiestos corresponden
@@ -378,7 +378,8 @@ Endpoints, y `validar_k8s.py` lo impide.
 ## 8. Pruebas de recuperación (diseño; **no ejecutadas**)
 
 Reglas comunes:
-- Se ejecutan **a mano**, una acción cada vez, nunca en bucle ni desde un script.
+- Se ejecutan **a mano**, una acción cada vez, nunca en bucle. La única excepción es `k8s/pruebas/recuperacion_p1.sh`
+  para P1: exige el contexto y borra un solo Pod por ejecución.
 - Antes de cada prueba se registra el estado con `Watch-IgEstado` en otra ventana; el CSV sirve de evidencia.
 - Se anota la hora exacta de la acción.
 - Solo se pasa a la siguiente prueba cuando todo vuelve a estar Ready.
@@ -592,6 +593,7 @@ Con 2 supervivientes, un miembro de MongoDB queda siempre `Pending`. Es lo esper
 | Origen WebSocket (`k8s/pruebas/ws_origen.py`) | El origen configurado se acepta (4401 sin sesión) y uno ajeno se rechaza (4403) |
 | NetworkPolicy entre Pods reales | Lo permitido llega y lo prohibido se rechaza; un Pod siempre puede llamarse a sí mismo |
 | P1 sobre el gateway, 4 rondas (`k8s/pruebas/recuperacion_p1.sh`) | Reemplazo Ready en 17,6-23,3 s; 0 fallos en 1.020 peticiones al Service |
+| P1 sobre Botcito de juego, 2 rondas, con `/health` y jugadas reales (`POST /best-move`) | Reemplazo Ready en 31-32 s; `/health` sin fallos en 109 peticiones; 1 de 109 jugadas con 504 por timeout del motor en una réplica superviviente, con la CPU del nodo saturada |
 | Defecto encontrado | `comun/` sin `namespace:`: corregido y cubierto por el validador |
 
 ### Verificable sin clúster (puedes repetirlo tú)
@@ -624,7 +626,8 @@ Con 2 supervivientes, un miembro de MongoDB queda siempre `Pending`. Es lo esper
    K3d pasó (sección 12), pero la versión de K3s del clúster puede ser otra.
 2. Despliegue de las etapas 1, 2 y 3 con sus criterios de paso.
 3. `Test-IgConectividad`: confirmar que K3s aplica las NetworkPolicy.
-4. Pruebas de recuperación P1 a P7 (y P3b) con su registro CSV. P1 solo está hecha sobre el gateway en un nodo.
+4. Pruebas de recuperación P1 a P7 (y P3b) con su registro CSV. P1 solo está hecha sobre el gateway y Botcito de
+   juego, en un nodo.
 5. Medición real de recursos (`Get-IgRecursos`) y ajuste de requests y limits.
 
 Hasta completar los puntos 4 y 5 no se puede afirmar que exista tolerancia a fallos.
@@ -710,19 +713,27 @@ python k8s\pruebas\ws_origen.py --url ws://127.0.0.1:18080 --permitido https://l
 ```bash
 kubectl --context k3d-insightful-test -n insightfulgames scale deploy/botcito-analysis-component --replicas=2   # ⚠ temporal
 kubectl --context k3d-insightful-test apply -k k8s/pruebas/conectividad                                      # ⚠ 3 Pods de 10m
-bash k8s/pruebas/recuperacion_p1.sh k3d-insightful-test <pod-del-gateway> 60 normal                          # ⚠
+bash k8s/pruebas/recuperacion_p1.sh k3d-insightful-test gateway <pod-del-gateway> 60 normal                  # ⚠
+bash k8s/pruebas/recuperacion_p1.sh k3d-insightful-test botcito <pod-de-botcito> 75 normal                   # ⚠
 kubectl --context k3d-insightful-test -n insightfulgames delete pod -l insightfulgames.io/prueba=conectividad # ⚠
 kubectl --context k3d-insightful-test apply -k k8s/botcito                                                    # ⚠ vuelve a 3
 ```
 Con las 9 réplicas de gateway y Botcito, el nodo de 2 CPU solo tiene libres los 100m que necesita el reemplazo. Los
 Pods cliente no caben sin bajar antes Botcito de análisis.
 
+Uso: `recuperacion_p1.sh <contexto> <gateway|botcito> <pod> [segundos] [normal|forzado]`. Para el gateway, el cliente
+es el Pod `prueba-como-reverse-proxy-web` y pide `/health`. Para Botcito, el cliente corre en un Pod del gateway y
+pide en cada vuelta `/health` y una jugada real (`POST /best-move`). En los dos casos llama al Service, no a un Pod
+concreto. El script comprueba que el Pod pertenece al componente indicado antes de borrarlo. Botcito tarda unos 30 s
+en volver a Ready, así que conviene darle 75 s o más.
+
 **Prueba P1 local a mano:**
 1. En una ventana, `Watch-IgEstado -Intervalo 2`.
 2. En otra, `Get-IgDistribucion` para elegir un Pod del gateway.
 3. Borrarlo con `kubectl --context $ctx -n insightfulgames delete pod <pod>` ⚠.
 4. Mientras se recrea, `/health` en bucle por `port-forward` a **otra** réplica no debería fallar
-   (`port-forward` se ata a un solo Pod, aunque se indique el Service).
+   (`port-forward` se ata a un solo Pod, aunque se indique el Service). Esta variante no mide lo que ve un cliente
+   del Service; para eso está el script.
 5. Repetir con un Pod de Botcito.
 
 Se mide lo mismo que en P1 (sección 8): segundos hasta volver a 3/3 Ready, y errores vistos por el cliente.

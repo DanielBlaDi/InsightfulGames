@@ -1,6 +1,6 @@
 # Evidencias de la fase 2: K3d local de un nodo
 
-Pruebas del 2026-12-12 (19:00 a 19:30, hora de Colombia, UTC-5) sobre la rama `feature/k8s-k3s`. **Lo probado es la
+Pruebas del 2026-12-12 (19:00 a 19:55, hora de Colombia, UTC-5) sobre la rama `feature/k8s-k3s`. **Lo probado es la
 recuperación de Pods dentro de un nodo. La supervivencia ante la caída de un computador sigue pendiente** del clúster
 de tres nodos.
 
@@ -26,6 +26,7 @@ comandos exactos. Las horas de `kubectl` y de los eventos están en UTC; las del
 | Ejecución de Pods | Gateway (1 y 3 réplicas), Botcito juego y análisis (3 + 3) | **Pasa**: 9 Pods Ready, 0 reinicios, sin `CrashLoopBackOff` ni `ImagePullBackOff`, todos sin root |
 | NetworkPolicy | Llamadas permitidas y prohibidas entre Pods reales | **Se aplican** (sección 2.3) |
 | Recuperación de Pods | P1 sobre el gateway: 4 rondas borrando un Pod | **Pasa**: el reemplazo vuelve a Ready en 17,6-23,3 s; **0 fallos en 1.020 peticiones** a través del Service |
+| Recuperación de Pods | P1 sobre Botcito de juego: 2 rondas borrando un Pod, con `/health` y jugadas reales | **Pasa con una observación**: Ready en 31-32 s; `/health` sin fallos en 109 peticiones; **1 de 109 jugadas devolvió 504** por timeout del motor en un Pod superviviente (sección 2.5) |
 | Recuperación de un nodo | P4, P5 y P7 | **Pendiente**: imposible con un nodo |
 | Game Logic, hubs, `/ready` con MongoDB | — | **No ejecutado**: requiere MongoDB y RabbitMQ |
 
@@ -115,6 +116,42 @@ porque su estado se actualiza con retraso (`*-estado.txt`).
   al 83-95 % y en uso hasta el 92 %, el arranque de Python compite con los otros 8 Pods. En nodos dedicados debería
   ser más corto; no está medido.
 
+### 2.5 Recuperación de Pods: P1 sobre Botcito de juego (`22` a `25`)
+
+**Montaje:**
+- **Cliente:** corre dentro de un Pod del gateway, el único origen que la NetworkPolicy deja llegar a Botcito, y
+  llama al **Service** `botcito-component:8086` cada 0,5 s aproximadamente:
+  - `GET /health`, con límite de 2 s;
+  - `POST /best-move` con una posición real (`1. e4`, nivel 1), con límite de 5 s. Es la misma llamada que hace el
+    gateway en `orchestration/engine.py`.
+- **Observador y acción:** como en 2.4, con `k8s/pruebas/recuperacion_p1.sh <contexto> botcito <pod> 75 <modo>`.
+- **Capacidad:** Botcito de análisis bajó temporalmente a 2 réplicas y volvió a 3 al terminar (`22`, `25`).
+- **Antes de empezar:** una jugada de prueba devolvió 200 (`c7c6`), con los 3 Pods en los endpoints (`22`).
+
+| Ronda | Borrado | Reemplazo creado | Contenedor iniciado | Reemplazo Ready | `/health` | Jugadas | Archivos |
+|---|---|---|---|---|---|---|---|
+| 1 | Normal | +1 s | +5 s | **+32 s** | 53 OK, 0 fallos | 52 OK, **1 con 504** | `23-*` |
+| 2 | Forzado | +3 s | +13 s | **+31 s** | 56 OK, 0 fallos | 56 OK, 0 fallos | `24-*` |
+
+Los tiempos salen de las marcas del API server, con resolución de 1 s (`*-api.txt`).
+
+**Observaciones:**
+- **El Service siguió atendiendo** con 2 endpoints listos mientras el reemplazo arrancaba y volvió a 3/3 en los dos
+  casos.
+- **Las peticiones se repartieron por el Service, no por un Pod fijo.** Según los logs de cada Pod, en la ronda 1 las
+  53 jugadas se reparten 24 / 19 / 10; esas 10 las atendió el reemplazo (`bfmgw`), la primera 8 s después de quedar
+  Ready. En la ronda 2 los Pods vivos registran 53 de las 56; las 3 restantes se atribuyen al Pod borrado, cuyos logs
+  ya no existen.
+- **El 504 de la ronda 1** lo devolvió `p4nhd`, una réplica que no se había tocado, a las 00:48:05 UTC. Ese Pod
+  registra `Timeout de Stockfish`: el motor superó `ENGINE_TIMEOUT_MS` (2 s) mientras el reemplazo arrancaba en el
+  mismo nodo de 2 CPU. No es un fallo de enrutamiento: `/health` respondió bien en esa misma línea. La jugada
+  siguiente, 3,6 s después, fue correcta.
+- **El arranque de Botcito tarda más que el del gateway:** de 18 a 27 s desde el inicio del contenedor hasta Ready,
+  porque tiene que levantar Stockfish con la CPU del nodo reservada al 95 %.
+- **Recuento corregido:** la última línea de `23-p1-botcito-ronda1-estado.txt` dice "53 líneas con OK, 1 con FALLO",
+  porque contaba dos veces la línea que tenía `/health` correcto y la jugada fallida. El recuento correcto está en
+  `23-p1-botcito-ronda1-api.txt`. El script ya separa los dos contadores; la ronda 2 usa el formato nuevo.
+
 ## 3. Defecto encontrado y corrección
 
 - **`k8s/comun/kustomization.yaml` no fijaba `namespace:`.** Aplicada sola (`kubectl apply -k k8s/comun`, paso
@@ -137,8 +174,11 @@ porque su estado se actualiza con retraso (`*-estado.txt`).
   - `/ready`, `SERVER_SHUTDOWN` y `runAsNonRoot` en esas imágenes solo están validados por el API server, no en
     ejecución.
 - **Sin metrics-server:** la memoria es la del contenedor del nodo (`docker stats`), no por Pod.
-- **P1 solo sobre el gateway.** En Botcito se comprobó el despliegue, pero no se borró ningún Pod.
-- **El cliente solo pide `/health`:** no mide peticiones largas ni WebSockets abiertos durante el borrado.
+- **P1 sobre el gateway y Botcito de juego, no sobre Botcito de análisis**, que comparte la imagen.
+- **Los clientes son ligeros:** en el gateway solo `/health`; en Botcito, una jugada cada 0,5 s aproximadamente. No
+  miden carga sostenida ni WebSockets abiertos durante el borrado.
+- **Un 504 con CPU saturada:** con un solo nodo de 2 CPU, el arranque de un Botcito puede retrasar las jugadas de las
+  otras réplicas (sección 2.5). En nodos separados el reemplazo no compite con ellas; está por medir.
 - **La etiqueta `dev` sigue pendiente (M4).**
 
 ## 5. Estado en que queda el clúster
@@ -152,9 +192,16 @@ Quedan desplegados, según el repositorio:
 Los Pods `prueba-replicacion` del namespace `default`, que no son de esta prueba, no se tocaron. Para retirarlo todo:
 `kubectl --context k3d-insightful-test delete -k k8s/comun` (borra el namespace, el Secret incluido).
 
-## 6. Cómo repetirlo
+## 6. Corrección de un registro
+
+`09-gateway-1-comprobaciones.txt` tenía un carácter escrito con la codificación de la consola de Windows (cp1252), en
+la línea del origen permitido ("sesión"). Se convirtió ese carácter a UTF-8 y se añadió una nota al final del archivo.
+El resultado registrado no cambia.
+
+## 7. Cómo repetirlo
 
 Están en K3S.md, sección 12:
 - los comandos de construcción e importación;
 - `k8s/pruebas/ws_origen.py`, para el origen WebSocket;
-- `k8s/pruebas/recuperacion_p1.sh`, para P1: exige el contexto explícito y borra un solo Pod.
+- `k8s/pruebas/recuperacion_p1.sh`, para P1 del gateway o de Botcito de juego: exige el contexto explícito y
+  borra un solo Pod.

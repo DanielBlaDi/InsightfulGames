@@ -1,0 +1,22 @@
+# 2026-12-12T19:47:04-05:00 Preparación de P1 sobre Botcito de juego (commit 8c7dbb08b1a1)
+$ kubectl config current-context
+k3d-insightful-test
+$ kubectl scale deploy/botcito-analysis-component --replicas=2   # TEMPORAL: libera 250m de CPU para el reemplazo
+deployment.apps/botcito-analysis-component scaled
+deployment "botcito-analysis-component" successfully rolled out
+Allocated resources:
+  (Total limits may be over 100 percent, i.e., overcommitted.)
+  Resource           Requests      Limits
+  --------           --------      ------
+  cpu                1900m (95%)   13500m (675%)
+  memory             1990Mi (50%)  4010Mi (102%)
+$ kubectl exec api-gateway-component-7dd4cbc7df-cwdf5 -- python: POST http://botcito-component:8086/best-move {fen tras 1.e4, level 1}
+200 {"uci":"c7c6","san":"c6","evaluation":{"type":"cp","value":-38},"move":"c7c6"}
+$ estado inicial de botcito-component
+NAME                                READY   STATUS    RESTARTS   AGE   IP           NODE                           NOMINATED NODE   READINESS GATES
+botcito-component-9fbc6786f-lnkrh   1/1     Running   0          33m   10.42.0.11   k3d-insightful-test-server-0   <none>           <none>
+botcito-component-9fbc6786f-p4nhd   1/1     Running   0          33m   10.42.0.12   k3d-insightful-test-server-0   <none>           <none>
+botcito-component-9fbc6786f-w7j55   1/1     Running   0          33m   10.42.0.13   k3d-insightful-test-server-0   <none>           <none>
+10.42.0.11 ready=true pod=botcito-component-9fbc6786f-lnkrh
+10.42.0.12 ready=true pod=botcito-component-9fbc6786f-p4nhd
+10.42.0.13 ready=true pod=botcito-component-9fbc6786f-w7j55

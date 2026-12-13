@@ -8,7 +8,7 @@ $ kubectl get endpointslices -l kubernetes.io/service-name=api-gateway-component
 $ curl -s -w ' HTTP %{http_code}' http://127.0.0.1:18080/health   (port-forward svc/api-gateway-component 18080:8080)
 {"status":"ok"} HTTP 200
 $ python k8s/pruebas/ws_origen.py --url ws://127.0.0.1:18080 --permitido https://localhost:8443
-OK   Origin https://localhost:8443 (origen permitido, sin sesi髇): cierre 4401, esperado 4401
+OK   Origin https://localhost:8443 (origen permitido, sin sesi贸n): cierre 4401, esperado 4401
 OK   Origin https://ajeno.invalid (origen ajeno): cierre 4403, esperado 4403
 exit=0
 $ kubectl get events --field-selector involvedObject.name=api-gateway-component-7dd4cbc7df-55g8s
@@ -41,3 +41,5 @@ INFO:     ('127.0.0.1', 50700) - "WebSocket /ws/games/5a52e95d-551a-4eda-8400-02
 2026-12-13 00:12:49,498 WARNING gateway.web: WebSocket rechazado: Origin no permitido
 INFO:     connection open
 INFO:     connection closed
+# Nota (2026-12-12): la l铆nea 11 se escribi贸 con la codificaci贸n de consola de Windows (cp1252) y mostraba "sesi\xf3n".
+# Se convirti贸 ese 煤nico car谩cter a UTF-8 ("sesi贸n"). El resto del contenido no cambi贸.

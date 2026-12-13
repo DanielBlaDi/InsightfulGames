@@ -1,0 +1,42 @@
+# 2026-12-12T19:53:09-05:00 Restauración tras P1 Botcito
+$ kubectl config current-context
+k3d-insightful-test
+$ kubectl apply -k k8s/botcito
+configmap/botcito-analysis-config unchanged
+configmap/botcito-config unchanged
+service/botcito-analysis-component unchanged
+service/botcito-component unchanged
+deployment.apps/botcito-analysis-component configured
+deployment.apps/botcito-component unchanged
+poddisruptionbudget.policy/botcito-analysis-component configured
+poddisruptionbudget.policy/botcito-component configured
+networkpolicy.networking.k8s.io/botcito-analysis-component-ingress unchanged
+networkpolicy.networking.k8s.io/botcito-component-ingress unchanged
+$ kubectl rollout status deploy/botcito-analysis-component
+Waiting for deployment "botcito-analysis-component" rollout to finish: 2 of 3 updated replicas are available...
+deployment "botcito-analysis-component" successfully rolled out
+$ kubectl get deploy,pods
+NAME                         READY   UP-TO-DATE   AVAILABLE   AGE
+api-gateway-component        3/3     3            3           41m
+botcito-analysis-component   3/3     3            3           35m
+botcito-component            3/3     3            3           39m
+NAME                                          READY   STATUS    RESTARTS   AGE    IP           NODE                           NOMINATED NODE   READINESS GATES
+api-gateway-component-7dd4cbc7df-cwdf5        1/1     Running   0          28m    10.42.0.20   k3d-insightful-test-server-0   <none>           <none>
+api-gateway-component-7dd4cbc7df-d2q4t        1/1     Running   0          30m    10.42.0.19   k3d-insightful-test-server-0   <none>           <none>
+api-gateway-component-7dd4cbc7df-z8rlb        1/1     Running   0          24m    10.42.0.23   k3d-insightful-test-server-0   <none>           <none>
+botcito-analysis-component-7d6bd95575-5pls6   1/1     Running   0          29s    10.42.0.27   k3d-insightful-test-server-0   <none>           <none>
+botcito-analysis-component-7d6bd95575-jvbzt   1/1     Running   0          22m    10.42.0.24   k3d-insightful-test-server-0   <none>           <none>
+botcito-analysis-component-7d6bd95575-plt2f   1/1     Running   0          35m    10.42.0.15   k3d-insightful-test-server-0   <none>           <none>
+botcito-component-9fbc6786f-7jjdn             1/1     Running   0          2m1s   10.42.0.26   k3d-insightful-test-server-0   <none>           <none>
+botcito-component-9fbc6786f-bfmgw             1/1     Running   0          6m3s   10.42.0.25   k3d-insightful-test-server-0   <none>           <none>
+botcito-component-9fbc6786f-w7j55             1/1     Running   0          39m    10.42.0.13   k3d-insightful-test-server-0   <none>           <none>
+$ kubectl describe node (Allocated resources)
+Allocated resources:
+  (Total limits may be over 100 percent, i.e., overcommitted.)
+  Resource           Requests      Limits
+  --------           --------      ------
+  cpu                1900m (95%)   13500m (675%)
+  memory             1990Mi (50%)  4010Mi (102%)
+  ephemeral-storage  0 (0%)        0 (0%)
+$ kubectl diff -k k8s/botcito
+exit=0 (0 = sin diferencias con los manifiestos)
