@@ -29,6 +29,7 @@ APP = {"mongo-credentials": "MONGO", "mongo-analysis-credentials": "MONGO_ANALYS
 # Estas claves se insertan en SQL o en archivos de configuración: solo se admiten caracteres que no exigen escapado.
 SIMPLES = {"MYSQL_REPLICATION_USER", "MYSQL_REPLICATION_PASSWORD", "POSTGRES_REPLICATION_USER",
            "POSTGRES_REPLICATION_PASSWORD"}
+MYSQL_SOURCE_PASSWORD_MAX = 32  # Límite de CHANGE REPLICATION SOURCE TO.
 
 
 def leer_env(rutas):
@@ -85,6 +86,8 @@ def main():
                     problemas.add(f"falta {m[1]}")
                 elif m[1] in SIMPLES and not re.fullmatch(r"[A-Za-z0-9_]+", v):
                     problemas.add(f"{m[1]}: solo letras, números y guion bajo")
+                elif m[1] == "MYSQL_REPLICATION_PASSWORD" and len(v) > MYSQL_SOURCE_PASSWORD_MAX:
+                    problemas.add(f"{m[1]}: máximo {MYSQL_SOURCE_PASSWORD_MAX} caracteres")
                 return quote(v, safe="") if es_url else v
             valores[clave] = re.sub(r"<([A-Z_]+)>", valor, plantilla)
         print(f"{nombre:32} {', '.join(valores)}")

@@ -95,8 +95,9 @@ spec:
             timeoutSeconds: 5
             failureThreshold: 60
           readinessProbe:
+            # Comprueba el esquema y el rol. En una réplica también comprueba los dos hilos.
             exec:
-              command: ["sh", "-c", 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqladmin ping -h 127.0.0.1 -u root --silent']
+              command: ["bash", "/scripts/readiness.sh"]
             periodSeconds: 10
             timeoutSeconds: 5
             failureThreshold: 3
@@ -125,8 +126,6 @@ spec:
           env:
             - name: PRINCIPAL
               value: mysql-0
-            - name: MYSQL_DATABASE
-              value: insightful_auth
             - name: MYSQL_ROOT_PASSWORD
               valueFrom:
                 secretKeyRef:

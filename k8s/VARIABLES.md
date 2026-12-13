@@ -52,7 +52,7 @@ Los certificados y el Secret `dockerhub` se crean aparte: [ACCESO.md](ACCESO.md)
 | `FRONTEND_HTTPS_PORT` | `8443` | **NodePort `30443`** | `waf/services.yaml`, `SSL_REDIRECT_PORT`, `PUBLIC_HTTPS_PORT` |
 | `MOBILE_HTTPS_PORT` | `8444` | **NodePort `30444`** | `waf/services.yaml`, `SSL_REDIRECT_PORT` |
 | `FRONTEND_PORT` | `80` | **NodePort `30080`** | `waf/services.yaml` |
-| `EDGE_TLS_DIR` | Carpeta de certificados | Secret `waf-tls` | [ACCESO.md](ACCESO.md#3-certificados) |
+| `EDGE_TLS_DIR` | Carpeta de certificados | Secret `waf-tls` | [ACCESO.md](ACCESO.md#certificados-y-orígenes) |
 | `INTERNAL_WEB_TLS_DIR`, `INTERNAL_MOBILE_TLS_DIR` | Carpetas de certificados | Secrets `reverse-proxy-web-tls`, `reverse-proxy-mobile-tls` | Igual |
 | `INTERNAL_CA_CERT` | `ca.crt` | ConfigMap `ca-interna` | Igual |
 | `WEB_TLS_DIR`, `MOBILE_TLS_DIR` | `./certs` | **No se migran** | `compose.yaml` no las usa |
@@ -72,13 +72,22 @@ el mismo nombre y valor. Los Services conservan los nombres de Compose, así que
 
 ## 3. Crear los Secrets
 
-**1. Definir las credenciales de replicación** en `.env.k3s`, junto al `.env`. Git ya lo ignora. Solo letras, números y guion bajo; este comando genera
-contraseñas válidas sin mostrarlas, y los nombres de usuario los eliges tú:
+**1. Definir las credenciales de replicación** en `.env.k3s`, junto al `.env`. Use letras, números y guion bajo. Para una instalación nueva, el bloque genera las contraseñas sin mostrarlas y conserva cualquier archivo existente.
 ```bash
-( umask 077
-  printf 'MYSQL_REPLICATION_USER=%s\nPOSTGRES_REPLICATION_USER=%s\n' '<usuario>' '<usuario>'
-  for v in MYSQL POSTGRES; do printf '%s_REPLICATION_PASSWORD=%s\n' $v "$(openssl rand -hex 24)"; done ) > .env.k3s
+(
+  set -o noclobber
+  umask 077
+  {
+    printf '%s\n' 'MYSQL_REPLICATION_USER=ig_mysql_repl' 'POSTGRES_REPLICATION_USER=ig_pg_repl'
+    printf 'MYSQL_REPLICATION_PASSWORD=%s\n' "$(openssl rand -hex 16)"
+    printf 'POSTGRES_REPLICATION_PASSWORD=%s\n' "$(openssl rand -hex 24)"
+  } > .env.k3s
+)
 ```
+
+MySQL admite un máximo de 32 caracteres para la contraseña de replicación. Para rotarla en un clúster existente, actualiza la
+cuenta en el principal, la clave correspondiente de `mysql-credentials` y `.env.k3s`. Las réplicas leen el Secret al iniciar;
+los canales ya configurados también guardan su contraseña en MySQL y se deben actualizar durante la rotación.
 
 **2. Comprobar, sin contactar el clúster.** Dice qué Secrets crearía y qué falta, sin mostrar valores:
 ```bash
@@ -87,7 +96,8 @@ python k8s/herramientas/crear_secrets.py --env .env --env .env.k3s
 
 **3. ⚠ Crearlos,** después de la etapa 0 y antes de la 1:
 ```bash
-python k8s/herramientas/crear_secrets.py --env .env --env .env.k3s --aplicar --contexto <contexto>
+python3 -B k8s/herramientas/crear_secrets.py --env .env --env .env.k3s \
+  --aplicar --contexto "$(kubectl config current-context)"
 ```
 Los valores van por la entrada estándar de `kubectl create`: no pasan por el disco, ni por la lista de procesos, ni por el historial. Si un Secret ya
 existe, falla y no lo toca.

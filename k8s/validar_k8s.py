@@ -461,6 +461,10 @@ def comprobar(r):
         check(f"{n}: el Service que usa la aplicación apunta solo a la instancia PRINCIPAL",
               principales == {servicios.get(n, {}).get("spec", {}).get("selector", {}).get("statefulset.kubernetes.io/pod-name")},
               principales)
+    mysql = pod_spec(cargas["mysql"])["containers"][0]
+    check("mysql: readiness comprueba el esquema y la replicación según el rol",
+          mysql.get("readinessProbe", {}).get("exec", {}).get("command") == ["bash", "/scripts/readiness.sh"]
+          and "readiness.sh" in cms.get("mysql-scripts", {}).get("data", {}))
     for n in ("mongo", "mongo-analysis"):
         check(f"{n}: sin Service con IP virtual (el driver debe conocer los tres miembros)", n not in servicios)
         m = pod_spec(cargas[n])["containers"][0]
@@ -678,6 +682,8 @@ NEGATIVOS = [
     ("2 miembros de MongoDB", lambda r: carga(r, "mongo")["spec"].update(replicas=2)),
     ("dos PostgreSQL en el mismo nodo", lambda r: podde(r, "postgres-profile").pop("affinity")),
     ("MySQL sin volumen", lambda r: carga(r, "mysql")["spec"].pop("volumeClaimTemplates")),
+    ("readiness de MySQL solo comprueba el proceso", lambda r: ctr(r, "mysql")["readinessProbe"]
+     ["exec"].update(command=["mysqladmin", "ping"])),
     ("el Service de MySQL reparte entre réplicas", lambda r: obj(r, "Service", "mysql")["spec"]["selector"]
      .pop("statefulset.kubernetes.io/pod-name")),
     ("PRINCIPAL distinta de la del Service", lambda r: obj(r, "Service", "postgres-profile")["spec"]["selector"].update(
