@@ -1,0 +1,38 @@
+# Base: todo cerrado, de entrada y de salida. Cada componente abre solo lo que necesita en su networkpolicy.yaml.
+# En Compose, private_api y private_back son redes "internal": los servicios tampoco salían a Internet.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: denegar-por-defecto
+  labels:
+    app.kubernetes.io/component: red
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+# Todos los Pods pueden resolver nombres (CoreDNS, en kube-system).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: permitir-dns
+  labels:
+    app.kubernetes.io/component: red
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53

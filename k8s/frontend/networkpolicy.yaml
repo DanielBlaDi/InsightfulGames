@@ -1,0 +1,45 @@
+# Al frontend solo llega reverse-proxy-web.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: frontend-component-ingress
+  labels:
+    app.kubernetes.io/name: frontend-component
+    app.kubernetes.io/component: frontend
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: frontend-component
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: reverse-proxy-web
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+# Solo sale hacia el gateway web, para las páginas con datos del servidor.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: frontend-component-egress
+  labels:
+    app.kubernetes.io/name: frontend-component
+    app.kubernetes.io/component: frontend
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: frontend-component
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-component
+      ports:
+        - protocol: TCP
+          port: 8080

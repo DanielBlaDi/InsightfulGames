@@ -3,6 +3,15 @@
 Fecha: 2026-12-12. Clasificados según cuándo hay que resolverlos. Detalle técnico en [preparacion-k3s.md](preparacion-k3s.md) y
 decisiones (D-n) en [decisiones-tecnicas.md](decisiones-tecnicas.md).
 
+> **Actualización al preparar la fase 2.** Hecho en los manifiestos, **sin probar en un clúster**: M1 a M3, M5 a M8, y N1 a N3, N5, N7 a N9.
+> - **M4:** la convención está lista; falta el commit (`<PENDIENTE_COMMIT>`).
+> - **N4:** la entrada está lista; falta el certificado público (A1).
+> - **N6:** los respaldos están escritos y desactivados. Faltan los horarios y la retención (A3, A4), y ensayar la restauración en el clúster.
+>
+> - **B1:** la rama ya está publicada en el remoto. Falta decidir el commit base (A6). **B3:** Docker Hub.
+>
+> Las secciones 3 y 4 siguen vigentes, y de la 1, B2 y B4. Lo que falta para desplegar: [k8s/PENDIENTES.md](../../k8s/PENDIENTES.md).
+
 ## 1. Bloqueantes para comenzar K3s
 
 **No se conoce ningún defecto de aplicación que impida empezar.** Lo que falta es externo al código:
@@ -93,7 +102,8 @@ Se cerraron por decisión del equipo. No están aprobadas.
 |---|---|---|---|
 | **Estadísticas o perfiles perdidos si PostgreSQL cae más que los reintentos.** Profile reintenta 5 veces, con 5 s de espera, y manda el evento a la `.dlq`, que nadie reprocesa. Con 21 s de caída se recuperó. El límite exacto no se midió | Media | Alto | F9 y F11; mientras, revisar las `.dlq` tras cada caída |
 | **Dos Multiplayer a la vez cierran partidas válidas** | Baja | Alto | Una réplica con `Recreate`; V9; F1 |
-| **Dos miembros de MongoDB con voto empeoran la disponibilidad** | Alta si se configura así | Alto | D-1, opción a) |
+| ~~Dos miembros de MongoDB con voto empeoran la disponibilidad~~ | — | — | Resuelto: tres miembros |
+| **PC-A es el único control plane, la única entrada y el destino de los respaldos** | Media | Alto | Aceptado en esta fase; copia de los Secrets fuera de los nodos |
 | **RabbitMQ es único** | Media | Medio | Los outbox retienen los eventos de Auth y Game Logic; F8 |
 | **Con `local-path`, la base cae con su nodo** | Media | Alto | Respaldos, réplica en otro nodo y promoción documentada |
 | **NetworkPolicy desactivada en el clúster** | Baja | Alto | Comprobarlo antes de desplegar: las llamadas internas no llevan autenticación |

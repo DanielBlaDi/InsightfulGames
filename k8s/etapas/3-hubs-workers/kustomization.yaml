@@ -1,0 +1,10 @@
+# ETAPA 3: etapa 2 + hubs WebSocket y workers (1 réplica cada uno).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: insightfulgames
+resources:
+  - ../2-dominio
+  - ../../single-player
+  - ../../multiplayer
+  - ../../timeout-worker
+  - ../../analysis-worker

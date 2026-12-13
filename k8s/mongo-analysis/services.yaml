@@ -1,0 +1,21 @@
+# Service headless: da a cada miembro un nombre DNS estable (mongo-analysis-N.mongo-analysis-headless) que se usa en la
+# configuración del Replica Set y en la cadena de conexión de Tutor y analysis-worker. No hay ClusterIP "mongo-analysis" a propósito: el
+# driver debe conocer los tres miembros y elegir el primario; una IP virtual que reparte conexiones lo rompería.
+# publishNotReadyAddresses: los miembros (y rs-init) se encuentran por DNS antes de que el Replica Set exista.
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongo-analysis-headless
+  labels:
+    app.kubernetes.io/name: mongo-analysis
+    app.kubernetes.io/component: analysis-db
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: mongo-analysis
+  ports:
+    - name: mongo
+      port: 27017
+      targetPort: mongo
+      protocol: TCP

@@ -24,3 +24,33 @@ spec:
       ports:
         - protocol: TCP
           port: 8083
+---
+# Solo sale hacia Game Logic y RabbitMQ.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: single-player-component-egress
+  labels:
+    app.kubernetes.io/name: single-player-component
+    app.kubernetes.io/component: single-player
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: single-player-component
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: game-logic-component
+      ports:
+        - protocol: TCP
+          port: 8082
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: rabbitmq
+      ports:
+        - protocol: TCP
+          port: 5672

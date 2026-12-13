@@ -1,0 +1,12 @@
+# Configuración del frontend (frontend/server/index.js). No usa ningún Secret.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frontend-config
+  labels:
+    app.kubernetes.io/name: frontend-component
+    app.kubernetes.io/component: frontend
+data:
+  API_GATEWAY_URL: http://api-gateway-component:8080
+  # El contenedor no es root: 8080 evita depender de que el nodo permita abrir puertos bajos. El Service sigue en el 80.
+  PORT: "8080"

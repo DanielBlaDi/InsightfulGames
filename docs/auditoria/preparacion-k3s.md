@@ -9,6 +9,10 @@ Los valores propios de K3s (`10.43.0.10` para el DNS, `10.42.0.0/16` para los Po
 confirmarlos. Las decisiones D-n están en [decisiones-tecnicas.md](decisiones-tecnicas.md) y los pendientes en
 [riesgos-pendientes.md](riesgos-pendientes.md).
 
+> **Este análisis es anterior a los manifiestos.** Los 22 servicios ya los tienen: el estado actual está en
+> [k8s/README.md](../../k8s/README.md) y en el [informe de preparación](../preparacion-fase2-k3s.md). Cambiaron después la topología de las bases
+> (1 + 2, secciones 2, 9, 10 y 12) y la entrada (NodePort, sección 8). Sigue vigente el resto, en especial las lecturas en réplicas (sección 12).
+
 ## 1. Resumen
 
 | Aspecto | Estado | Situación |

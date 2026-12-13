@@ -28,6 +28,7 @@ spec:
         insightfulgames.io/zone: private-api      # equivalente lógico de las redes private_api + private_back
     spec:
       automountServiceAccountToken: false       # el gateway no usa la API de Kubernetes
+      enableServiceLinks: false                  # sin variables *_PORT=tcp://... de los Services en el entorno
       # Reparto entre nodos: como mucho 1 réplica de diferencia entre dos nodos. ScheduleAnyway: si un nodo cae
       # o falta capacidad, el Pod se programa igual (disponibilidad antes que reparto perfecto).
       topologySpreadConstraints:
@@ -56,6 +57,16 @@ spec:
             - configMapRef:
                 name: api-gateway-web-config
           env:
+            - name: WS_ALLOWED_ORIGINS          # un único valor para el gateway y los dos hubs (comun/acceso-configmap.yaml)
+              valueFrom:
+                configMapKeyRef:
+                  name: insightfulgames-acceso
+                  key: WS_ALLOWED_ORIGINS
+            - name: CORS_ORIGINS
+              valueFrom:
+                configMapKeyRef:
+                  name: insightfulgames-acceso
+                  key: CORS_ORIGINS
             - name: JWT_SECRET                  # el mismo que Auth y el gateway móvil (Secret compartido)
               valueFrom:
                 secretKeyRef:

@@ -1,6 +1,10 @@
-# Transformaciones comunes que aplica cada componente (etiquetas e imágenes). Un único lugar para cambiar el
-# registro: los nodos de K3s usan containerd y no ven las imágenes locales de Docker, así que newName debe apuntar a
-# un registro accesible desde los 3 nodos (o importarse en cada nodo: ver K3S.md, "Imágenes").
+# Transformaciones comunes que aplica cada componente: etiquetas, imágenes propias y credencial del registro.
+# Único lugar donde se definen las 15 imágenes propias. Convención: docker.io/<espacio>/insightfulgames-<servicio>:<commit>
+#
+# PENDIENTE (k8s/IMAGENES.md):
+#   <PENDIENTE_ORGANIZACION_DOCKER_HUB>  espacio de Docker Hub; si no hay organización, <PENDIENTE_USUARIO_DOCKER_HUB>.
+#   <PENDIENTE_COMMIT>                   git rev-parse --short=12 HEAD del código construido. Nunca "dev" ni "latest".
+# Las 5 imágenes externas no se tocan: cada manifiesto las fija por digest, igual que compose.yaml.
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 
@@ -10,22 +14,59 @@ labels:
       app.kubernetes.io/managed-by: kustomize
     includeSelectors: false
 
+# Secret "dockerhub" (IMAGENES.md). Solo hace falta si los repositorios son privados; si no existe, se ignora.
+patches:
+  - target:
+      kind: Deployment
+    patch: |-
+      - op: add
+        path: /spec/template/spec/imagePullSecrets
+        value:
+          - name: dockerhub
+
 images:
+  - name: reverse-proxy-web
+    newName: docker.io/<PENDIENTE_ORGANIZACION_DOCKER_HUB>/insightfulgames-reverse-proxy-web
+    newTag: <PENDIENTE_COMMIT>
+  - name: reverse-proxy-mobile
+    newName: docker.io/<PENDIENTE_ORGANIZACION_DOCKER_HUB>/insightfulgames-reverse-proxy-mobile
+    newTag: <PENDIENTE_COMMIT>
+  - name: frontend
+    newName: docker.io/<PENDIENTE_ORGANIZACION_DOCKER_HUB>/insightfulgames-frontend
+    newTag: <PENDIENTE_COMMIT>
   - name: api-gateway-component
-    newName: api-gateway-component
-    newTag: dev
+    newName: docker.io/<PENDIENTE_ORGANIZACION_DOCKER_HUB>/insightfulgames-api-gateway-component
+    newTag: <PENDIENTE_COMMIT>
+  - name: api-gateway-mobile
+    newName: docker.io/<PENDIENTE_ORGANIZACION_DOCKER_HUB>/insightfulgames-api-gateway-mobile
+    newTag: <PENDIENTE_COMMIT>
+  - name: auth-component
+    newName: docker.io/<PENDIENTE_ORGANIZACION_DOCKER_HUB>/insightfulgames-auth-component
+    newTag: <PENDIENTE_COMMIT>
   - name: game-logic-component
-    newName: game-logic-component
-    newTag: dev
+    newName: docker.io/<PENDIENTE_ORGANIZACION_DOCKER_HUB>/insightfulgames-game-logic-component
+    newTag: <PENDIENTE_COMMIT>
   - name: single-player-component
-    newName: single-player-component
-    newTag: dev
+    newName: docker.io/<PENDIENTE_ORGANIZACION_DOCKER_HUB>/insightfulgames-single-player-component
+    newTag: <PENDIENTE_COMMIT>
   - name: multiplayer-component
-    newName: multiplayer-component
-    newTag: dev
+    newName: docker.io/<PENDIENTE_ORGANIZACION_DOCKER_HUB>/insightfulgames-multiplayer-component
+    newTag: <PENDIENTE_COMMIT>
+  - name: tutor-component
+    newName: docker.io/<PENDIENTE_ORGANIZACION_DOCKER_HUB>/insightfulgames-tutor-component
+    newTag: <PENDIENTE_COMMIT>
   - name: botcito-component
-    newName: botcito-component
-    newTag: dev
+    newName: docker.io/<PENDIENTE_ORGANIZACION_DOCKER_HUB>/insightfulgames-botcito-component
+    newTag: <PENDIENTE_COMMIT>
   - name: botcito-analysis-component
-    newName: botcito-analysis-component
-    newTag: dev
+    newName: docker.io/<PENDIENTE_ORGANIZACION_DOCKER_HUB>/insightfulgames-botcito-analysis-component
+    newTag: <PENDIENTE_COMMIT>
+  - name: profile-stats-component
+    newName: docker.io/<PENDIENTE_ORGANIZACION_DOCKER_HUB>/insightfulgames-profile-stats-component
+    newTag: <PENDIENTE_COMMIT>
+  - name: timeout-worker
+    newName: docker.io/<PENDIENTE_ORGANIZACION_DOCKER_HUB>/insightfulgames-timeout-worker
+    newTag: <PENDIENTE_COMMIT>
+  - name: analysis-worker
+    newName: docker.io/<PENDIENTE_ORGANIZACION_DOCKER_HUB>/insightfulgames-analysis-worker
+    newTag: <PENDIENTE_COMMIT>

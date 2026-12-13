@@ -1,0 +1,10 @@
+# timeout-worker: 1 réplica, sin Service ni Secrets. Necesita Game Logic.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: insightfulgames
+resources:
+  - configmap.yaml
+  - deployment.yaml
+  - networkpolicy.yaml
+components:
+  - ../transformaciones

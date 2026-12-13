@@ -1,219 +1,88 @@
-# Kubernetes (K3s): manifiestos de la aplicación
+# Kubernetes (K3s): manifiestos de InsightfulGames
 
-Manifiestos para el clúster K3s de tres nodos del equipo:
+Manifiestos de los **22 servicios** para un clúster K3s de tres nodos (PC-A, PC-B y PC-C) unidos por Tailscale.
 
-- **3 réplicas:** API Gateway web, Game Logic y Botcito (juego y análisis).
-- **1 réplica:** Single Player y Multiplayer. Guardan en memoria estado que no se comparte entre Pods (sección 5).
-- **Propuesta sin desplegar:** MongoDB Replica Set de 3 miembros en
-  [`propuestas/mongodb-replicaset/`](propuestas/mongodb-replicaset/README.md).
+**Estado: preparados y sin desplegar.** Solo se han validado de forma estática, y las bases y el borde además en contenedores sueltos. Nada se
+ha aplicado a un clúster. Quedan marcadores por completar y decisiones por aprobar: **[PENDIENTES.md](PENDIENTES.md)**.
 
-Solo se han validado de forma estática. **Ni las réplicas ni la recuperación tras la caída de un nodo se han
-probado en un clúster.** No se despliegan MongoDB, RabbitMQ, el WAF, los reverse proxies, Auth, Profile/Stats,
-Tutor, timeout-worker, analysis-worker, el gateway móvil ni el frontend. Ningún Service se expone fuera del
-clúster.
+## 1. Documentos
 
-El procedimiento operativo está en [K3S.md](K3S.md): despliegue por etapas, conexión desde PowerShell, consultas,
-pruebas de conectividad y de recuperación, riesgo de duplicación y capacidad.
-
-## 1. Archivos
-
-| Ruta | Contenido |
+| Documento | Para qué |
 |---|---|
-| `kustomization.yaml` | Configuración completa; equivale a `etapas/3-hubs-websocket` |
-| `comun/` | Namespace `insightfulgames` |
-| `transformaciones/` | Component de Kustomize: etiquetas comunes e imágenes (único sitio para cambiar el registro) |
-| `etapas/1-gateway-game-logic`, `2-botcito`, `3-hubs-websocket` | Despliegue incremental y acumulativo |
-| `api-gateway-web/`, `game-logic/`, `botcito/`, `single-player/`, `multiplayer/` | ConfigMap, Deployment, Service y NetworkPolicy de cada componente; PDB solo en los replicados. Cada carpeta se puede aplicar sola |
-| `secrets.example.yaml` | Claves de los Secrets, solo con marcadores `<...>`; no se aplica |
-| `validar_k8s.py` | Validación estática con controles negativos |
-| `propuestas/mongodb-replicaset/` | Replica Set de MongoDB (no incluido en ninguna etapa) |
-| `propuestas/acceso-equipo/rbac.yaml` | Cuenta limitada al namespace para el equipo (la aplica infraestructura) |
-| `pruebas/conectividad/` | Pods temporales para comprobar las NetworkPolicy |
-| `herramientas/k3s.ps1`, `herramientas/capacidad.py` | Consultas de solo lectura y cálculo de capacidad |
+| [PENDIENTES.md](PENDIENTES.md) | Marcadores, decisiones por aprobar e incompatibilidades |
+| [K3S.md](K3S.md) | Despliegue por etapas, consultas y pruebas |
+| [ACCESO.md](ACCESO.md) | Nodos, Tailscale, NodePort, cortafuegos, certificados y segmentación |
+| [VARIABLES.md](VARIABLES.md) | Destino de cada variable del `.env`, y cómo crear los Secrets |
+| [IMAGENES.md](IMAGENES.md) | Docker Hub: nombres, construcción, publicación y actualización |
+| [DATOS.md](DATOS.md) | Bases, RabbitMQ, almacenamiento y promoción de réplicas |
+| [RESPALDOS.md](RESPALDOS.md) | Respaldo y restauración |
 
-Los Services conservan los nombres y puertos de Compose, así que las URLs que ya usan los componentes
-(`GAME_LOGIC_URL`, `SINGLE_PLAYER_URL`, `MULTIPLAYER_URL`, `BOTCITO_URL`) no cambian:
-- `api-gateway-component:8080`
-- `game-logic-component:8082`
-- `single-player-component:8083`
-- `multiplayer-component:8084`
-- `botcito-component:8086`
-- `botcito-analysis-component:8091`
+El análisis previo y las decisiones están en [`docs/auditoria/`](../docs/auditoria/).
 
-`validar_k8s.py` comprueba que las variables de los ConfigMaps coinciden con `compose.yaml`.
+## 2. Archivos
 
-## 2. Componentes
+```
+k8s/
+├── kustomization.yaml      los 22 servicios; igual que etapas/5-borde
+├── comun/                  namespace, origen público y políticas de red por defecto
+├── transformaciones/       etiquetas, imágenes propias y credencial del registro
+├── <componente>/           una carpeta por componente; cada una se puede aplicar sola
+├── etapas/0-base … 5-borde despliegue incremental y acumulativo
+├── respaldos/              CronJob de las cuatro bases, desactivados y fuera de las etapas
+├── nodos/                  plantillas de configuración de K3s para PC-A, PC-B y PC-C
+├── pruebas/conectividad/   Pods temporales para comprobar las NetworkPolicy
+├── propuestas/             cuenta limitada para el equipo (RBAC)
+├── herramientas/           crear_secrets.py, capacidad.py, render.py y k3s.ps1 (consultas)
+├── secrets.example.yaml    claves de los Secrets, solo con marcadores
+└── validar_k8s.py          validación estática
+```
 
-### Replicados (gateway, Game Logic, Botcito)
+## 3. Servicios
 
-- **Reparto:** 3 réplicas con `topologySpreadConstraints` (`maxSkew: 1`, `kubernetes.io/hostname`,
-  `ScheduleAnyway`). Una réplica por nodo cuando es posible; si cae un nodo, se recrean en los otros dos. Al
-  volver el nodo no se reequilibran solas.
-- **Sondas:** `startupProbe` para el arranque, `readinessProbe` para sacar el Pod del Service y `livenessProbe`
-  (más tolerante que la readiness) para reiniciarlo.
-- **Actualizaciones:** `RollingUpdate` con `maxUnavailable: 0`, `preStop: sleep 5` y PDB `maxUnavailable: 1`.
+| Servicio | Carpeta | Recurso | Réplicas | Puerto del Pod | Etapa |
+|---|---|---|---|---|---|
+| `waf-web` | `waf` | Deployment, en PC-A | 1 | 8080, 8443 · **NodePort 30080, 30443** | 5 |
+| `waf-mobile` | `waf` | Deployment, en PC-A | 1 | 8443 · **NodePort 30444** | 5 |
+| `reverse-proxy-web`, `reverse-proxy-mobile` | `reverse-proxy` | Deployment | 1 | 8443 | 5 |
+| `frontend-component` | `frontend` | Deployment | 1 | 8080 (Service: 80) | 4 |
+| `api-gateway-component` | `api-gateway-web` | Deployment | **3** | 8080 | 4 |
+| `api-gateway-mobile` | `api-gateway-mobile` | Deployment | 1 | 8090 | 4 |
+| `auth-component` | `auth` | Deployment | 1 | 8081 | 2 |
+| `game-logic-component` | `game-logic` | Deployment | **3** | 8082 | 2 |
+| `single-player-component` | `single-player` | Deployment `Recreate` | 1 | 8083 | 3 |
+| `multiplayer-component` | `multiplayer` | Deployment `Recreate` | 1 | 8084 | 3 |
+| `tutor-component` | `tutor` | Deployment | 1 | 8085 | 2 |
+| `botcito-component` | `botcito` | Deployment | **3** | 8086 | 2 |
+| `botcito-analysis-component` | `botcito` | Deployment | **3** | 8091 | 2 |
+| `profile-stats-component` | `profile-stats` | Deployment | 1 | 8087 | 2 |
+| `timeout-worker` | `timeout-worker` | Deployment `Recreate`, sin Service | 1 | 8088 | 3 |
+| `analysis-worker` | `analysis-worker` | Deployment `Recreate`, sin Service | 1 | 8089 | 3 |
+| `rabbitmq` | `rabbitmq` | StatefulSet | 1 | 5672 | 1 |
+| `mongo`, `mongo-analysis` | Igual | StatefulSet | 1 + 2 | 27017 | 1 |
+| `mysql` | `mysql` | StatefulSet | 1 + 2 | 3306 | 1 |
+| `postgres-profile` | `postgres-profile` | StatefulSet | 1 + 2 | 5432 | 1 |
 
-**API Gateway web**
-- `JWT_SECRET` viene del Secret `insightful-jwt`: el mismo de Auth y del gateway móvil.
-- `/health` no consulta dependencias. Solo responde cuando el arranque ha validado `JWT_SECRET`, `JWT_ALGORITHM`
-  y `WS_ALLOWED_ORIGINS`.
-- Se ejecuta con uid 1001, sin escalada de privilegios ni capabilities.
-- `terminationGracePeriodSeconds: 45` cubre el `preStop` y la espera de sus tareas en segundo plano.
+Los nombres y puertos de los Services son los de Compose. En `compose.yaml` el frontend se llama `frontend`, y su contenedor, `frontend-component`.
 
-**Game Logic**
-- `MONGO_URL` y `RABBITMQ_URL` vienen del Secret `game-logic-secrets`. Las 3 réplicas usan el mismo MongoDB lógico
-  y no tienen volúmenes propios.
-- `/health` es estático (no hay Actuator). Al arrancar necesita MongoDB para crear índices, pero una caída
-  posterior de MongoDB no lo saca del Service.
-- El heap está limitado al 75 % del límite de memoria. La `startupProbe` da hasta 180 s.
+## 4. Criterios comunes
 
-**Botcito**
-- Una imagen con dos Deployments:
-  - `ENGINE_ROLE=game` en el 8086, para la jugada del bot que pide el gateway;
-  - `ENGINE_ROLE=analysis` en el 8091, para `analysis-worker`.
-- No guarda estado entre peticiones.
-- `/health` devuelve 503 si no queda ningún motor Stockfish sano.
-- Se ejecuta con uid 10001.
+- **Seguridad:** sin root, sin *capabilities*, sin token de la API. Red cerrada por defecto, de entrada y de salida.
+- **3 réplicas** (gateway web, Game Logic y Botcito): una por nodo cuando es posible, actualización sin bajar réplicas y PDB.
+- **Single Player y Multiplayer, 1 réplica:** guardan en memoria quién está conectado. Con dos, se pierden avisos o se cierran partidas válidas
+  ([detalle](../docs/auditoria/estado-memoria-escalabilidad.md)). `Recreate` evita que coincidan dos en una actualización, y se
+  reprograman a los 30 s si cae su nodo.
+- **Los demás, 1 réplica.** En los workers, `Recreate` evita trabajo repetido. Auth publicaría eventos duplicados con más (F5).
+- **Sondas:** la liveness comprueba el proceso. La readiness comprueba también la base en Auth, Profile y Game Logic. En Tutor y Analysis
+  Worker `/health` depende de MongoDB, así que su liveness es una conexión TCP: si no, se reiniciarían al caer la base.
+- **Arranque:** Auth, Profile y Game Logic esperan a su base en un `initContainer`.
+- **Recursos:** valores iniciales a partir del consumo en reposo. Los totales están en [K3S.md](K3S.md), sección 10.
 
-### Hubs WebSocket (Single Player, Multiplayer)
+## 5. Validar
 
-- **Despliegue:** 1 réplica con estrategia `Recreate`, para que nunca haya dos hubs repartiendo conexiones en una
-  actualización.
-- **Tolerations** `not-ready`/`unreachable` de 30 s, en lugar de 300 s, para recrear antes el Pod si cae su nodo.
-  Si el nodo queda aislado pero vivo, pueden coexistir dos hubs (K3S.md, sección 9).
-- **Sin PDB y sin `topologySpreadConstraints`:** con una sola réplica no aportan nada, y el PDB bloquearía el
-  drenado del nodo.
+```bash
+pip install pyyaml
+python k8s/validar_k8s.py --controles-negativos
+```
 
-**Single Player**
-- `RABBITMQ_URL` viene del Secret `single-player-secrets`.
-- Guarda en memoria las sesiones de `GameChannels`; la partida está en Game Logic.
-- La imagen se ejecuta como root.
-
-**Multiplayer**
-- `RABBITMQ_URL` viene del Secret `multiplayer-secrets`.
-- `RECONNECT_WINDOW_SECONDS` está fijado en `"30"` (el valor por defecto del código); debe coincidir con el `.env`
-  del equipo.
-- Guarda en memoria las sesiones, la relación `matchId → gameId`, los eventos procesados y los temporizadores de
-  reconexión (`time.AfterFunc`).
-- `terminationGracePeriodSeconds: 20` cubre sus 10 s de apagado ordenado.
-- No usa `runAsNonRoot`: el usuario de la imagen no tiene UID numérico.
-
-### Recursos (valores iniciales, sin medir)
-
-| Componente | requests CPU / memoria | limits CPU / memoria |
-|---|---|---|
-| api-gateway-component | 100m / 128Mi | 500m / 256Mi |
-| game-logic-component | 250m / 512Mi | 1 / 768Mi |
-| single-player-component | 200m / 384Mi | 1 / 640Mi |
-| multiplayer-component | 100m / 64Mi | 500m / 256Mi |
-| botcito-component, botcito-analysis-component | 250m / 192Mi | 2 / 512Mi |
-
-Los totales por etapa, con 3 nodos y con 2 supervivientes, están en K3S.md, sección 10.
-
-## 3. Dependencias
-
-### Para arrancar (revisado en el código de cada componente)
-
-| Componente | Necesita para llegar a Ready | Necesita para funcionar |
-|---|---|---|
-| API Gateway web | Secret `insightful-jwt` (≥ 32 bytes) | Auth, Profile, Tutor, Game Logic, Botcito y los hubs (sin ellos, sus rutas responden 503) |
-| Game Logic | Secret `game-logic-secrets` y **MongoDB alcanzable** (índices al arrancar). RabbitMQ no bloquea el arranque | MongoDB; RabbitMQ para `game.finished` |
-| Botcito | Nada externo | Nada externo |
-| Single Player | Secret `single-player-secrets`. El listener de RabbitMQ reintenta (esperado, sin verificar) | Game Logic y RabbitMQ |
-| Multiplayer | Secret `multiplayer-secrets` con `RABBITMQ_URL` no vacío. El consumidor reintenta cada 5 s | Game Logic y RabbitMQ |
-
-### Secrets
-
-Ninguno está en `kustomization.yaml`. Se crean con los valores del `.env` (comandos en K3S.md, sección 5.2). Si
-falta uno, el Pod queda en `CreateContainerConfigError`.
-
-| Secret | Claves | Lo usa |
-|---|---|---|
-| `insightful-jwt` | `JWT_SECRET` | gateway |
-| `game-logic-secrets` | `MONGO_URL`, `RABBITMQ_URL` | Game Logic |
-| `single-player-secrets` | `RABBITMQ_URL` | Single Player |
-| `multiplayer-secrets` | `RABBITMQ_URL` | Multiplayer |
-
-`.gitignore` excluye `k8s/**/secrets.yaml`, `k8s/**/*.secret.yaml` y `k8s/**/keyfile`.
-
-### Segmentación (NetworkPolicy de entrada)
-
-Cada servicio solo acepta, en su puerto, a quienes lo llaman en Compose. Las etiquetas `app.kubernetes.io/name`
-de los componentes que se migren después deben coincidir con su nombre en Compose.
-
-| Servicio | Llamadores permitidos |
-|---|---|
-| gateway web | `reverse-proxy-web` |
-| Game Logic | los dos gateways, Single Player, Multiplayer, timeout-worker y analysis-worker |
-| Single Player | los dos gateways |
-| Multiplayer y Botcito de juego | gateway web |
-| Botcito de análisis | analysis-worker |
-
-La entrada sigue siendo cliente → WAF → reverse proxy → gateway. Mientras el WAF y el proxy no se migren, solo
-se llega al gateway con `kubectl port-forward`.
-
-### Externas e infraestructura
-
-- MongoDB y RabbitMQ: no se despliegan aquí.
-- Registro de imágenes accesible desde los 3 nodos.
-- NetworkPolicy activa en K3s.
-
-La lista completa de lo que debe aportar infraestructura está en K3S.md, sección 11.
-
-### Relación con Compose
-
-El Hot Spare de Compose (trabajo en una rama aparte) añade un gateway web de respaldo, `api-gateway-component-b`.
-En Kubernetes no existe ese segundo servicio: las 3 réplicas están activas detrás del Service
-`api-gateway-component`. Cuando se migre `reverse-proxy-web`, su `upstream` debe apuntar solo a ese Service (o a
-uno *headless*), y cualquier IP fija de Compose tendrá que pasar a un Service.
-
-## 4. Pendientes de código (otros responsables)
-
-**Game Logic**
-1. Las actualizaciones usan `expectedVersion` con "leer, comparar y guardar", sin `@Version` ni actualización
-   condicional. Con varias réplicas (y sin los `GameLocks` por Pod del gateway), dos jugadas pueden pisarse.
-2. `creationKey` y `matchId` tienen índice parcial **no único**: dos reintentos simultáneos pueden crear dos
-   partidas.
-3. `FinishedEventRelay` (`@Scheduled`) corre en cada réplica y puede publicar `game.finished` duplicados.
-   Profile/Stats deduplica; falta confirmarlo en Single Player y Multiplayer.
-4. La readiness no comprueba MongoDB.
-5. La imagen se ejecuta como root.
-
-**Single Player:** los avisos (`/internal/single-player/games/{id}/publish`) solo llegan a las sesiones del Pod
-local, y `single-player.game-finished` es una cola compartida. Para replicarlo hace falta repartir entre Pods
-(*fanout* o pub/sub) o enrutar por `gameId`.
-
-**Multiplayer:**
-- La presencia y los temporizadores de reconexión están en memoria. Hace falta un almacén compartido o un dueño
-  por partida.
-- Para que un abandono se aplique aunque caiga el Pod, el plazo de reconexión debe persistirse.
-- `multiplayer.game-finished` es una cola compartida.
-- La imagen necesita un UID numérico.
-- `WS_ALLOWED_ORIGINS` está vacío, lo que el código interpreta como "cualquier origen".
-
-**Gateway:**
-- Las `BackgroundTasks` y los WebSocket quedan atados a su Pod.
-- Un rate limiter en memoria (como el de la rama `service-discovery`) multiplicaría su límite por el número de
-  réplicas.
-
-**Throttling (Game Logic):** sus contadores de Resilience4j también son por réplica.
-
-## 5. Matriz de replicación
-
-| Componente | Réplicas | ¿Listo? | Bloqueo técnico | Coordinación |
-|---|---|---|---|---|
-| API Gateway web | 3 | Sí, para HTTP | Estado por Pod (sección 4) | Load Balancer / rate limiting; infraestructura (proxy, WAF) |
-| Game Logic | 3 | Con riesgos | Puntos 1 a 4 de Game Logic | Responsable de Game Logic |
-| Botcito (juego y análisis) | 3 | Sí | — | `analysis-worker` aún no migrado |
-| Single Player | 1 | No | Avisos y cola por Pod | Responsable de Single Player |
-| Multiplayer | 1 | No | Presencia y temporizadores en memoria | Responsable de Multiplayer; timeout-worker / Game Logic |
-| MongoDB | Fuera de `k8s/` | Propuesta de Replica Set sin desplegar | Inicialización nunca ejecutada | Infraestructura; responsable de Game Logic (`MONGO_URL`) |
-| RabbitMQ | Fuera de `k8s/` | No analizado | Punto único de fallo | Infraestructura |
-
-**Si cae un nodo durante una partida (esperado, sin probar):**
-- **Componentes replicados:** siguen atendiendo con las otras réplicas.
-- **Single Player:** se recrea en otro nodo; al reconectar, el hub envía el estado de Game Logic y el gateway
-  reanuda al bot. El reloj sigue corriendo mientras tanto.
-- **Multiplayer:** se recrea igual, pero los abandonos pendientes se pierden.
-- **MongoDB (hoy, un solo proceso):** si cae su nodo, ninguna partida puede guardar jugadas. Es la primera
-  dependencia que hay que resolver.
+Usa `kubectl kustomize` si `kubectl` está instalado. Si no, un renderizador en Python que solo admite lo que usan estos archivos:
+**antes de desplegar hay que repetirlo con `kubectl`.**

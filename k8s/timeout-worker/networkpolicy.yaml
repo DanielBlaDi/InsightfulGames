@@ -1,0 +1,22 @@
+# Solo sale hacia Game Logic. La entrada la cierra la política por defecto (comun/): nadie lo llama.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: timeout-worker-egress
+  labels:
+    app.kubernetes.io/name: timeout-worker
+    app.kubernetes.io/component: timeout-worker
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: timeout-worker
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: game-logic-component
+      ports:
+        - protocol: TCP
+          port: 8082

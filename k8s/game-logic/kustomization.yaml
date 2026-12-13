@@ -1,4 +1,4 @@
-# Game Logic: 3 réplicas. Necesita el Secret game-logic-secrets y un MongoDB alcanzable para llegar a Ready.
+# Game Logic: 3 réplicas. Necesita el Secret game-logic-secrets y MongoDB (k8s/mongo) para llegar a Ready.
 # Se puede aplicar solo:  kubectl apply -k k8s/game-logic   (el namespace debe existir: k8s/comun)
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization

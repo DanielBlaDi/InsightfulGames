@@ -1,0 +1,17 @@
+# Service interno de Auth: mismo nombre y puerto que AUTH_URL de los gateways.
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth-component
+  labels:
+    app.kubernetes.io/name: auth-component
+    app.kubernetes.io/component: auth
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: auth-component
+  ports:
+    - name: http
+      port: 8081
+      targetPort: http
+      protocol: TCP

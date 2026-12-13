@@ -1,0 +1,12 @@
+# WAF web y móvil: 1 réplica cada uno, en PC-A. Necesitan el Secret waf-tls, el ConfigMap ca-interna (se crean aparte,
+# k8s/ACCESO.md) y los Services de los reverse proxies.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: insightfulgames
+resources:
+  - configmap.yaml
+  - deployment.yaml
+  - services.yaml
+  - networkpolicy.yaml
+components:
+  - ../transformaciones

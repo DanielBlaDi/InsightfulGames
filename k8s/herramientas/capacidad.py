@@ -1,36 +1,36 @@
 """Comprueba si los requests de los manifiestos caben en el clúster K3s con 3 nodos y con 2 nodos supervivientes.
 
-Solo lee: renderiza los manifiestos con `kubectl kustomize` (sin contactar el clúster) y, opcionalmente, un archivo
-JSON con los nodos reales obtenido antes con un comando de lectura.
+Solo lee: renderiza los manifiestos (render.py, sin contactar el clúster) y, opcionalmente, un archivo JSON con los nodos
+reales obtenido antes con un comando de lectura.
 
-    python k8s/herramientas/capacidad.py --nodo 2,4Gi --nodo 2,4Gi --nodo 2,4Gi
-    python k8s/herramientas/capacidad.py --nodo 4,8Gi --nodo 2,4Gi --nodo 2,4Gi --etapa 2-botcito --con-mongo
+    python k8s/herramientas/capacidad.py --nodo 4,8Gi --nodo 4,8Gi --nodo 4,8Gi
+    python k8s/herramientas/capacidad.py --nodo 4,16Gi --nodo 4,8Gi --nodo 4,8Gi --etapa 1-datos
     kubectl get nodes -o json > nodos.json        # lectura; fuera del repositorio
-    python k8s/herramientas/capacidad.py --nodos-json nodos.json --con-mongo
+    python k8s/herramientas/capacidad.py --nodos-json nodos.json
 
 Modelo (aproximado, no sustituye a la prueba real):
   - Cuenta los requests de todos los contenedores de cada Pod (el scheduler solo mira requests; los limits se
     informan para ver la sobreasignación).
   - A la capacidad de cada nodo se le resta una reserva para K3s y los Pods de kube-system (--reserva). Por
-    defecto 400m de CPU y 900Mi de memoria por nodo: estimación para un nodo K3s con CoreDNS, metrics-server,
-    Traefik y local-path-provisioner. Con --nodos-json se usa "allocatable" (K3s no reserva nada por defecto, así
+    defecto 400m de CPU y 900Mi de memoria por nodo: estimación para un nodo K3s con CoreDNS, metrics-server y
+    local-path-provisioner. Con --nodos-json se usa "allocatable" (K3s no reserva nada por defecto, así
     que allocatable ≈ capacidad) y también se resta la reserva.
-  - Coloca los Pods de mayor a menor en el nodo con más hueco. La antiafinidad obligatoria de MongoDB impide dos
-    miembros en el mismo nodo; las demás réplicas pueden compartir nodo (topologySpread con ScheduleAnyway).
+  - Coloca los Pods de mayor a menor en el nodo con más hueco. La antiafinidad obligatoria de las bases impide dos
+    copias en el mismo nodo; las demás réplicas pueden compartir nodo (topologySpread con ScheduleAnyway).
   - Escenario de fallo: se quita cada nodo por turnos y se recolocan TODOS los Pods en los dos restantes.
+  - No modela los volúmenes locales ni las etiquetas de PC-A: con local-path una base no cambia de nodo, y si cae PC-A
+    los WAF no pueden moverse.
 """
 
 import argparse
 import json
-import shutil
-import subprocess
 import sys
 from pathlib import Path
 
-import yaml
+from render import RenderError, render
 
 K8S = Path(__file__).resolve().parents[1]
-MONGO = K8S / "propuestas" / "mongodb-replicaset"
+ETAPAS = sorted(p.name for p in (K8S / "etapas").iterdir() if p.is_dir())
 
 
 def cpu(v):
@@ -49,15 +49,6 @@ def mem(v):
 
 def mib(b):
     return f"{b / 2**20:,.0f}Mi"
-
-
-def render(path):
-    if not shutil.which("kubectl"):
-        sys.exit("Se necesita kubectl (solo para `kubectl kustomize`, sin clúster).")
-    r = subprocess.run(["kubectl", "kustomize", str(path)], capture_output=True, text=True, encoding="utf-8")
-    if r.returncode != 0:
-        sys.exit(r.stderr)
-    return [d for d in yaml.safe_load_all(r.stdout) if d]
 
 
 def pods_of(docs):
@@ -103,18 +94,19 @@ def place(pods, nodes):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--etapa", default=None, help="1-gateway-game-logic, 2-botcito o 3-hubs-websocket (por defecto, k8s/ completo)")
-    ap.add_argument("--con-mongo", action="store_true", help="incluir la propuesta de MongoDB Replica Set")
-    ap.add_argument("--nodo", action="append", default=[], help="CPU,MEMORIA de un nodo, p. ej. 2,4Gi (repetir por nodo)")
+    ap.add_argument("--etapa", default=None, choices=ETAPAS, help="por defecto, k8s/ completo")
+    ap.add_argument("--nodo", action="append", default=[], help="CPU,MEMORIA de un nodo, p. ej. 4,8Gi (repetir por nodo)")
     ap.add_argument("--nodos-json", help="salida de `kubectl get nodes -o json` (usa status.allocatable)")
     ap.add_argument("--reserva", default="400m,900Mi", help="reserva por nodo para K3s y kube-system (CPU,MEMORIA)")
     a = ap.parse_args()
 
     path = K8S / "etapas" / a.etapa if a.etapa else K8S
-    docs = render(path) + (render(MONGO) if a.con_mongo else [])
-    pods = pods_of(docs)
+    try:
+        pods = pods_of(render(path))
+    except RenderError as e:
+        sys.exit(str(e))
 
-    print(f"Manifiestos: {path.relative_to(K8S.parent)}" + (" + propuesta MongoDB" if a.con_mongo else ""))
+    print(f"Manifiestos: {path.relative_to(K8S.parent)}")
     print(f"\n{'Componente':32} {'Pods':>4} {'req CPU':>8} {'req mem':>9} {'lim CPU':>8} {'lim mem':>9}")
     comps = {}
     for p in pods:
@@ -160,13 +152,13 @@ def main():
             used_c = ns[n][0] - free[n][0]
             used_m = ns[n][1] - free[n][1]
             print(f"  {n:24} {len(where[n]):>2} Pods  CPU {used_c:5.2f}/{ns[n][0]:.2f}  mem {mib(used_m):>8}/{mib(ns[n][1])}")
-        mongo_pending = [p for p in pending if p[6]]
+        bases = [p for p in pending if p[6]]
         other = [p for p in pending if not p[6]]
-        if mongo_pending and len(ns) < 3:
-            print(f"  ESPERADO: {len(mongo_pending)} miembro(s) de MongoDB Pending (antiafinidad: un miembro por nodo).")
-        if other or (mongo_pending and len(ns) >= 3):
+        if bases and len(ns) < 3:
+            print(f"  ESPERADO: {len(bases)} copia(s) de bases Pending (antiafinidad: una por nodo).")
+        if other or (bases and len(ns) >= 3):
             ok = False
-            print("  NO CABE: Pending -> " + ", ".join(p[0] for p in other + (mongo_pending if len(ns) >= 3 else [])))
+            print("  NO CABE: Pending -> " + ", ".join(p[0] for p in other + (bases if len(ns) >= 3 else [])))
         else:
             print("  Cabe (según requests).")
 

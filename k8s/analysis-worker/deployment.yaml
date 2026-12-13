@@ -1,0 +1,86 @@
+# analysis-worker: 1 réplica. Analiza partidas con Botcito análisis y guarda el resultado en MongoDB Analysis.
+# Sin Service: nadie lo llama. Recreate: al actualizar no conviven dos procesos.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: analysis-worker
+  labels:
+    app.kubernetes.io/name: analysis-worker
+    app.kubernetes.io/component: analysis-worker
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: analysis-worker
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: analysis-worker
+        app.kubernetes.io/component: analysis-worker
+        app.kubernetes.io/part-of: insightfulgames
+        insightfulgames.io/zone: private-back
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: analysis-worker
+          image: analysis-worker:dev
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8089
+          envFrom:
+            - configMapRef:
+                name: analysis-worker-config
+          env:
+            - name: MONGO_ANALYSIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: analysis-worker-secrets
+                  key: MONGO_ANALYSIS_URL
+            - name: RABBITMQ_URL
+              valueFrom:
+                secretKeyRef:
+                  name: analysis-worker-secrets
+                  key: RABBITMQ_URL
+          resources:
+            requests:
+              cpu: 100m
+              memory: 96Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          # /health consulta MongoDB Analysis: sirve de readiness. Como liveness reiniciaría el Pod en cadena al caer la base,
+          # así que startup y liveness solo comprueban que el proceso acepta conexiones.
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 3
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 4
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]

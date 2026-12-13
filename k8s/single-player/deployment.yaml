@@ -36,6 +36,7 @@ spec:
         insightfulgames.io/zone: private-back
     spec:
       automountServiceAccountToken: false
+      enableServiceLinks: false                  # sin variables *_PORT=tcp://... de los Services en el entorno
       # Caída de nodo: por defecto Kubernetes espera 300 s antes de desalojar los Pods de un nodo no disponible.
       # Para el único hub se reduce a 30 s para que la réplica se recree antes en otro nodo.
       # RIESGO (K3S.md, "Tolerancias y duplicación"): si el nodo queda aislado del plano de control pero sigue vivo,
@@ -52,9 +53,11 @@ spec:
           tolerationSeconds: 30
       terminationGracePeriodSeconds: 30
       securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001                          # USER 10001:10001 de backend/GameService/Dockerfile
+        runAsGroup: 10001
         seccompProfile:
           type: RuntimeDefault
-        # La imagen eclipse-temurin:21-jre se ejecuta como root (backend/GameService/Dockerfile sin USER): pendiente.
       containers:
         - name: single-player
           image: single-player-component:dev
@@ -66,6 +69,11 @@ spec:
             - configMapRef:
                 name: single-player-config
           env:
+            - name: WS_ALLOWED_ORIGINS          # un único valor para el gateway y los dos hubs (comun/acceso-configmap.yaml)
+              valueFrom:
+                configMapKeyRef:
+                  name: insightfulgames-acceso
+                  key: WS_ALLOWED_ORIGINS
             - name: RABBITMQ_URL
               valueFrom:
                 secretKeyRef:
@@ -102,3 +110,5 @@ spec:
             failureThreshold: 3
           securityContext:
             allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]

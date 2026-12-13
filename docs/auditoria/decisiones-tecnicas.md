@@ -2,6 +2,9 @@
 
 Fecha: 2026-12-12. Las decisiones **acordadas** las fijó el equipo. Las **pendientes** llevan una recomendación, pero no están tomadas.
 
+> **Actualización al preparar la fase 2.** El equipo cambió la topología de las bases a **1 principal + 2 réplicas** y cerró varias
+> decisiones; la sección 2 indica el estado de cada una. Lo que sigue abierto está en [k8s/PENDIENTES.md](../../k8s/PENDIENTES.md).
+
 ## 1. Decisiones acordadas
 
 ### Réplicas de aplicación
@@ -22,12 +25,12 @@ Son objetivos arquitectónicos. Ninguno está demostrado en Kubernetes.
 
 | Base | Topología acordada | Conmutación automática |
 |---|---|---|
-| MongoDB | Primario + secundario | **No** (D-1) |
-| MongoDB Analysis | Primario + secundario | **No** (D-1) |
-| MySQL | Primario + réplica de lectura | No |
-| PostgreSQL | Primario + réplica de lectura | No |
+| MongoDB | Primario + 2 secundarios | Sí, con mayoría de 2 |
+| MongoDB Analysis | Primario + 2 secundarios | Sí, con mayoría de 2 |
+| MySQL | Principal + 2 réplicas | No: promoción manual |
+| PostgreSQL | Principal + 2 réplicas | No: promoción manual |
 
-En esta etapa se diseña y no se implementa. Diseño en [preparacion-k3s.md](preparacion-k3s.md), sección 12.
+Sustituye a la topología anterior de dos instancias. Manifiestos y procedimientos en [k8s/DATOS.md](../../k8s/DATOS.md).
 
 ### Alcance y método
 
@@ -47,6 +50,21 @@ En esta etapa se diseña y no se implementa. Diseño en [preparacion-k3s.md](pre
 | Imágenes externas fijadas por digest | Construcciones repetibles |
 
 ## 2. Decisiones pendientes
+
+| Decisión | Estado |
+|---|---|
+| D-1 Votos de MongoDB | **Resuelta:** tres miembros con voto (opción c) |
+| D-2 Uso de las réplicas | **Resuelta:** todo al principal; las lecturas, progresivamente |
+| D-3 Multiplayer en un nodo aislado | Abierta, para la fase 3. Los manifiestos usan la opción a) |
+| D-4 Entrada | **Resuelta, distinta de la recomendación:** NodePort en PC-A, solo por Tailscale, sin ServiceLB ni Traefik |
+| D-5 Certificado público | **Abierta:** A1. Sin DNS público |
+| D-6 Almacenamiento | **Abierta:** A2 |
+| D-7 Datos existentes | **Resuelta:** bases vacías |
+| D-8 Imágenes | **Resuelta:** Docker Hub. Falta la cuenta, y si son públicas o privadas (A5) |
+| D-9 Commit base | **Abierta:** A6 |
+| D-10 Clúster | **Resuelta:** PC-A (control plane y worker), PC-B y PC-C. El tamaño se comprobará en los equipos |
+
+El texto siguiente es el análisis original.
 
 Las marcadas con ● hacen falta antes de empezar. Las demás, antes de la etapa indicada.
 
