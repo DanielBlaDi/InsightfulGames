@@ -11,5 +11,5 @@ metadata:
   labels:
     app.kubernetes.io/component: acceso
 data:
-  WS_ALLOWED_ORIGINS: https://<PENDIENTE_NOMBRE_MAGICDNS_PC_A>:30443
-  CORS_ORIGINS: https://<PENDIENTE_NOMBRE_MAGICDNS_PC_A>:30443
+  WS_ALLOWED_ORIGINS: https://pc-a.tail598453.ts.net:30443
+  CORS_ORIGINS: https://pc-a.tail598453.ts.net:30443

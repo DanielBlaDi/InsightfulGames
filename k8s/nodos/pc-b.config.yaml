@@ -2,8 +2,8 @@
 # El token del clúster NO va aquí: se pasa en K3S_TOKEN_FILE al instalar (k8s/ACCESO.md).
 # PENDIENTE: las IP de Tailscale de PC-A y PC-B (tailscale ip -4).
 node-name: pc-b
-server: https://<PENDIENTE_IP_TAILSCALE_PC_A>:6443
-node-ip: <PENDIENTE_IP_TAILSCALE_PC_B>
+server: https://100.87.122.35:6443
+node-ip: 100.105.0.28
 flannel-iface: tailscale0
 kube-proxy-arg:
   - nodeport-addresses=100.64.0.0/10

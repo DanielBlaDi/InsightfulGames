@@ -1,10 +1,10 @@
 # PLANTILLA de /etc/rancher/k3s/config.yaml en PC-A (control plane y worker). Se copia a mano al instalar; no se aplica con kubectl.
 # PENDIENTE: la IP de Tailscale de PC-A (tailscale ip -4).
 node-name: pc-a
-node-ip: <PENDIENTE_IP_TAILSCALE_PC_A>
-advertise-address: <PENDIENTE_IP_TAILSCALE_PC_A>
+node-ip: 100.87.122.35
+advertise-address: 100.87.122.35
 tls-san:
-  - <PENDIENTE_IP_TAILSCALE_PC_A>
+  - 100.87.122.35
 flannel-iface: tailscale0                     # la red entre Pods viaja por Tailscale
 disable:                                      # no autorizados: publicarían puertos en todas las interfaces
   - traefik
