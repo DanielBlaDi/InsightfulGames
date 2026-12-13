@@ -6,7 +6,8 @@
 > manifiestos y del código, no de mediciones.
 
 Complementa las secciones 7 a 9 de [K3S.md](K3S.md): aquí está el orden de ejecución, los comandos y el criterio de
-aprobación de cada prueba. Las reglas comunes de la sección 8 de K3S.md siguen valiendo:
+aprobación de cada prueba. Se escribió para la configuración completa de `k8s/` (22 servicios, etapas `0-base` a
+`5-borde`), con MongoDB como Replica Set de tres miembros dentro del clúster. Las reglas comunes de la sección 8 de K3S.md siguen valiendo:
 - una acción cada vez;
 - registro con `Watch-IgEstado` durante toda la prueba;
 - aborto si algo no se recupera en 10 minutos.
@@ -19,10 +20,11 @@ aprobación de cada prueba. Las reglas comunes de la sección 8 de K3S.md siguen
 |---|---|---|
 | 3 nodos `Ready`, con la topología conocida (servidor y agentes) | Infraestructura | `Get-IgNodos` |
 | NetworkPolicy activa (K3s sin `--disable-network-policy`) | Infraestructura | `Test-IgConectividad` (K3S.md, sección 7) |
-| Imágenes disponibles en los 3 nodos, en un registro o importadas en cada uno | Infraestructura | Ningún Pod en `ErrImagePull` |
-| Etiqueta de imagen definitiva en `k8s/transformaciones` (M4) | Equipo | `validar_k8s.py` sin pendientes M4 |
-| MongoDB y RabbitMQ accesibles desde los Pods, con sus Secrets creados | Infraestructura | Game Logic `Ready` (usa `/ready`) |
-| Etapas 1, 2 y 3 desplegadas y `Ready` | Equipo | `Wait-IgRollout -Etapa <etapa>` |
+| Imágenes publicadas en Docker Hub (k8s/IMAGENES.md) | Equipo | Ningún Pod en `ErrImagePull` |
+| Sin marcadores `<PENDIENTE_...>` (IP de Tailscale, cuenta de Docker Hub, commit) | Equipo e infraestructura | `python k8s/validar_k8s.py --desplegable` |
+| Secrets creados con `herramientas/crear_secrets.py` (k8s/VARIABLES.md) | Equipo | Ningún Pod en `CreateContainerConfigError` |
+| Etapa `1-datos` con los Replica Set formados y las réplicas de MySQL y PostgreSQL al día | Equipo | Criterios de la etapa 1 en K3S.md, sección 5.3 |
+| Etapas `0-base` a `5-borde` desplegadas y `Ready` | Equipo | `Wait-IgRollout -Etapa <etapa>` |
 | Acceso a las máquinas para P4, P5 y P7 | Infraestructura | Persona designada y presente durante la prueba |
 | Ventana acordada: las pruebas de nodo cortan el servicio a otros compañeros | Equipo e infraestructura | Aviso previo |
 
@@ -60,6 +62,7 @@ El tráfico tiene que pasar por los **Services**, desde un Pod que la NetworkPol
 un único Pod y entra por el kubelet, sin pasar por la política, así que no sirve para medir la recuperación.
 
 - **Gateway:** desde el Pod de prueba `prueba-como-reverse-proxy-web` (`kubectl apply -k k8s/pruebas/conectividad`).
+  En la configuración completa, la política `reverse-proxy-web-egress` le permite salir hacia el gateway.
 - **Botcito:** desde un Pod del gateway, el único origen permitido.
 - **Las dos cosas a la vez:** `k8s/pruebas/recuperacion_p1.sh` (Git Bash). Exige el contexto, monta el cliente,
   borra un solo Pod y registra réplicas y endpoints:
@@ -97,7 +100,7 @@ un único Pod y entra por el kubelet, sin pasar por la política, así que no si
 - **Comandos:**
   ```powershell
   Get-IgDistribucion; Get-IgSondas                     # /ready y /health de game-logic-component
-  # MONGO_URL de las tres réplicas apunta al mismo destino (se compara sin imprimir el valor):
+  # MONGO_URL de las tres réplicas sale del mismo Secret, con la URL del Replica Set (se compara sin imprimir el valor):
   kubectl --context insightful-k3s -n insightfulgames get deploy game-logic-component `
     -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name=="MONGO_URL")].valueFrom.secretKeyRef}'
   ```
@@ -188,7 +191,10 @@ un único Pod y entra por el kubelet, sin pasar por la política, así que no si
 - **Requisitos:**
   - pruebas 1 a 4 aprobadas;
   - infraestructura presente;
-  - elegir un nodo **agente**, para no perder el plano de control si hay un solo servidor;
+  - elegir un nodo **agente**, para no perder el plano de control si hay un solo servidor (PC-A es el servidor);
+  - anotar qué copia de cada base tiene el nodo. Si tiene la **principal de MySQL o de PostgreSQL**, Auth o Profile
+    no podrán escribir hasta una promoción manual (k8s/DATOS.md, sección 5). Conviene elegir primero un nodo sin
+    principales y repetir después, si se acuerda, con el de una principal;
   - si es posible, el nodo con un hub, para combinarla con la prueba 6.
 - **Comandos:**
   1. `Get-IgDistribucion` y `Get-IgEndpoints`: anotar qué Pods tiene el nodo.
@@ -204,6 +210,9 @@ un único Pod y entra por el kubelet, sin pasar por la política, así que no si
   - gateway, Game Logic y Botcito atienden con 2 réplicas;
   - las réplicas perdidas se recrean a los 300 s, la tolerancia por defecto;
   - los hubs se recrean en otro nodo a los 30 s;
+  - si el nodo tenía el primario de MongoDB, los otros dos miembros eligen uno nuevo y Game Logic sigue escribiendo
+    tras la elección;
+  - los miembros de las bases del nodo caído no se recrean en otro nodo: su volumen está en ese disco;
   - al volver el nodo, Kubernetes no reequilibra solo.
 - **Evidencia:** CSV, horas de cada transición, salidas del cliente y eventos.
 - **Aprueba si:** ningún componente replicado se queda sin endpoints listos; los clientes de gateway y Botcito no
@@ -257,13 +266,21 @@ Se ejecuta dentro de las pruebas 4 (Game Logic), 5 y 6.
 
 - **Objetivo:** si MongoDB deja de responder, Game Logic sale del Service sin reiniciarse y vuelve sola al recuperarse
   MongoDB.
-- **Requisito:** MongoDB lo gestiona infraestructura y la prueba se acuerda con ellos; detenerlo afecta a todo el
-  equipo.
+- **Requisito:** se acuerda con el equipo. Se corta solo el acceso de Game Logic a MongoDB, sin detener el Replica Set
+  ni tocar el StatefulSet ni sus volúmenes.
 - **Comandos:**
   1. `Watch-IgEstado` y el bucle de la prueba 2.
-  2. Infraestructura detiene MongoDB, o corta el acceso de los Pods a su puerto ⚠. Se anota la hora.
+  2. Quitar la salida de Game Logic hacia MongoDB ⚠. Se anota la hora. Con la denegación por defecto de `comun/`,
+     sin esa regla Game Logic no llega a MongoDB, y el resto de servicios no se ve afectado:
+     ```powershell
+     kubectl --context insightful-k3s -n insightfulgames delete networkpolicy game-logic-component-egress   # ⚠
+     ```
+     Esa política también da la salida hacia RabbitMQ; durante la prueba los eventos esperan en el outbox.
+     El cortafuegos puede mantener las conexiones ya abiertas del driver (seguimiento de conexiones). Si `/ready` no
+     falla en 1-2 minutos, se anota y se para la prueba; la alternativa, detener el Replica Set, se decide antes con el
+     equipo porque afecta a todos.
   3. Cada 15 s: `Get-IgSondas`, `Get-IgEndpoints`.
-  4. Tras 2-3 minutos, infraestructura restablece MongoDB.
+  4. Tras 2-3 minutos, restablecerla: `kubectl --context insightful-k3s apply -k k8s/game-logic` ⚠.
 - **Esperado:**
   - `/ready` falla en las 3 réplicas: `Ready=False` y fuera de los endpoints, con **0 reinicios**, porque la liveness
     usa `/health`;
@@ -289,7 +306,7 @@ Se ejecuta dentro de las pruebas 4 (Game Logic), 5 y 6.
 | 5 | Pérdida de un nodo | Ningún Service replicado sin endpoints; hubs recreados | Sí |
 | 6 | Hubs con 1 réplica | El hub vuelve solo; nunca dos a la vez | No |
 | 7 | Reconexión y jugadas | Estado tras reconectar igual al confirmado | No (sí si se combina con 5) |
-| 8 | MongoDB sin respuesta | 0 reinicios; vuelta a Ready sin intervención | Sí |
+| 8 | MongoDB sin respuesta | 0 reinicios; vuelta a Ready sin intervención | No: se corta la red de Game Logic, no la base |
 
 Los resultados se documentan en `docs/evidencias/fase3-k3s/README.md` con el mismo formato que la fase 2: lo esperado,
 lo observado y el archivo de evidencia. Una prueba no ejecutada se deja como **pendiente**.

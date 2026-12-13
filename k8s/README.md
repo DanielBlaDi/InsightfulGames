@@ -3,7 +3,10 @@
 Manifiestos de los **22 servicios** para un clúster K3s de tres nodos (PC-A, PC-B y PC-C) unidos por Tailscale.
 
 **Estado: preparados y sin desplegar.** Solo se han validado de forma estática, y las bases y el borde además en contenedores sueltos. Nada se
-ha aplicado a un clúster. Quedan marcadores por completar y decisiones por aprobar: **[PENDIENTES.md](PENDIENTES.md)**.
+ha aplicado al clúster de tres nodos. Quedan marcadores por completar y decisiones por aprobar: **[PENDIENTES.md](PENDIENTES.md)**.
+
+En un K3d local de un nodo se probaron antes de esta reorganización el gateway web y Botcito, sus NetworkPolicy y la recuperación al
+borrar un Pod ([evidencias](../docs/evidencias/fase2-k3d/README.md)). Esas pruebas no cubren la configuración completa.
 
 ## 1. Documentos
 
@@ -16,6 +19,8 @@ ha aplicado a un clúster. Quedan marcadores por completar y decisiones por apro
 | [IMAGENES.md](IMAGENES.md) | Docker Hub: nombres, construcción, publicación y actualización |
 | [DATOS.md](DATOS.md) | Bases, RabbitMQ, almacenamiento y promoción de réplicas |
 | [RESPALDOS.md](RESPALDOS.md) | Respaldo y restauración |
+| [PRUEBAS-3-NODOS.md](PRUEBAS-3-NODOS.md) | Procedimiento de las pruebas en el clúster de tres nodos (preparado, sin ejecutar) |
+| [`docs/evidencias/fase2-k3d/`](../docs/evidencias/fase2-k3d/README.md) | Resultados de las pruebas en K3d local |
 
 El análisis previo y las decisiones están en [`docs/auditoria/`](../docs/auditoria/).
 
@@ -31,6 +36,9 @@ k8s/
 ├── respaldos/              CronJob de las cuatro bases, desactivados y fuera de las etapas
 ├── nodos/                  plantillas de configuración de K3s para PC-A, PC-B y PC-C
 ├── pruebas/conectividad/   Pods temporales para comprobar las NetworkPolicy
+├── pruebas/ws_origen.py    comprueba el origen WebSocket del gateway web
+├── pruebas/recuperacion_p1.sh  prueba P1: borra un Pod del gateway web o de Botcito y mide desde el Service
+├── desarrollo/k3d/         solo para un K3d local: comun, gateway web y Botcito con valores locales (K3S.md, sección 12)
 ├── propuestas/             cuenta limitada para el equipo (RBAC)
 ├── herramientas/           crear_secrets.py, capacidad.py, render.py y k3s.ps1 (consultas)
 ├── secrets.example.yaml    claves de los Secrets, solo con marcadores
