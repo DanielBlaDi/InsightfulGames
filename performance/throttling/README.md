@@ -72,6 +72,8 @@ Si cambia umbrales después de instalar la imagen, aplique el ConfigMap y ejecut
 
 El [ejecutor](run.py) alterna desactivado, activado, activado y desactivado por operación. Mantiene una tasa de llegada fija e igual en ambos brazos. Con los valores predeterminados propone 120 creaciones/min durante 90 s y 240 jugadas/min durante 60 s por ensayo. La creación entra por el WAF web con cookie. La jugada entra por el WAF móvil con Bearer, sobre una partida local privada sin reloj, en versión 0 y con la misma jugada legal `e2e4`. El ejecutor prepara todas las partidas de movimiento con el limitador apagado y asigna una partida única a cada intento. k6 reutiliza conexiones y no reintenta las acciones. [Tasa de llegada constante en k6](https://grafana.com/docs/k6/latest/using-k6/scenarios/executors/constant-arrival-rate/)
 
+Use una sesión por cuenta sintética y repita la opción `--session`. La tasa de creación implica un mínimo de 30 cuentas para 120/min o tres para 12/min. El ejecutor reparte las solicitudes entre cuentas y conserva un margen frente a la cuota de seguridad. Cada jugada usa la cuenta propietaria de la partida preparada. Renueve las sesiones antes de iniciar un ensayo largo.
+
 ```bash
 # Mostrar el plan sin credenciales ni conexión al clúster.
 python3 -B performance/throttling/run.py
@@ -79,17 +81,22 @@ python3 -B performance/throttling/run.py
 # Ejecutar solo en el laboratorio preparado.
 umask 077
 IG_SESSION=$(mktemp -d)
-trap 'rm -f -- "$IG_SESSION/session.json"; rmdir -- "$IG_SESSION"' EXIT
-python3 -B performance/load-balancer/session.py --origin "$IG_ORIGIN" --output "$IG_SESSION/session.json"
+trap 'rm -f -- "$IG_SESSION"/session-*.json; rmdir -- "$IG_SESSION"' EXIT
+IG_SESSIONS=()
+for i in $(seq 1 30); do
+  python3 -B performance/load-balancer/session.py --origin "$IG_ORIGIN" \
+    --output "$IG_SESSION/session-$i.json" || break
+  IG_SESSIONS+=(--session "$IG_SESSION/session-$i.json")
+done
 
 # Control de tráfico bajo, para verificar admisión con el interruptor activo.
 python3 -B performance/throttling/run.py --execute --test-context "$IG_LAB" \
-  --origin "$IG_ORIGIN" --peer-ip "$IG_PEER_IP" --session "$IG_SESSION/session.json" \
+  --origin "$IG_ORIGIN" --peer-ip "$IG_PEER_IP" "${IG_SESSIONS[@]}" \
   --image "$IG_LOGIC_IMAGE" --creation-rate 12 --movement-rate 30
 
 # Crear una sesión nueva si la anterior está próxima a vencer.
 python3 -B performance/throttling/run.py --execute --test-context "$IG_LAB" \
-  --origin "$IG_ORIGIN" --peer-ip "$IG_PEER_IP" --session "$IG_SESSION/session.json" \
+  --origin "$IG_ORIGIN" --peer-ip "$IG_PEER_IP" "${IG_SESSIONS[@]}" \
   --image "$IG_LOGIC_IMAGE"
 ```
 

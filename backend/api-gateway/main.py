@@ -33,6 +33,7 @@ from orchestration import (
     analyses,
     logic,
     multiplayer,
+    rate_limit,
     single_player,
     upstream,
     ws_session,
@@ -150,6 +151,9 @@ async def gateway_error_handler(_: Request, exc: GatewayError):
     return error_response(exc.status, exc.code, exc.message)
 
 
+app.add_exception_handler(rate_limit.RateLimitExceeded, rate_limit.rate_limit_error_handler)
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_error_handler(_: Request, __: RequestValidationError):
     return error_response(400, "VALIDATION_ERROR", "Campos faltantes o con formato inválido")
@@ -210,6 +214,7 @@ def current_user(request: Request) -> str:
     user_id = user_from_token(token)
     if user_id is None:
         raise GatewayError(401, "UNAUTHORIZED", "Sesión ausente, inválida o vencida")
+    request.state.auth_token = token
     return user_id
 
 
@@ -393,6 +398,7 @@ async def delete_account(request: Request, user_id: str = Depends(current_user))
 
 @app.post("/games")
 async def create_game(request: Request, user_id: str = Depends(current_user)):
+    await rate_limit.enforce(request, UPSTREAMS["auth"], "create-game")
     state = await single_player.create(_ctx(request), user_id, await request.body())
     return JSONResponse(status_code=201, content=state)
 
@@ -441,6 +447,7 @@ async def export_game_pgn(game_id: str, request: Request, user_id: str = Depends
 
 @app.post("/games/import")
 async def import_game_pgn(request: Request, user_id: str = Depends(current_user)):
+    await rate_limit.enforce(request, UPSTREAMS["auth"], "import-pgn")
     raw = bytearray()
     async for chunk in request.stream():
         if len(raw) + len(chunk) > 6 * pgn.PGN_MAX_BYTES + 1024:
@@ -546,6 +553,7 @@ async def match_visibility(match_id: str, request: Request, user_id: str = Depen
 
 @app.post("/tutor/analyses")
 async def create_analysis(request: Request, user_id: str = Depends(current_user)):
+    await rate_limit.enforce(request, UPSTREAMS["auth"], "create-analysis")
     # El gateway lee la partida en Game Logic y comprueba la visibilidad: el Tutor no llama a nadie
     response = await analyses.create(
         request.app.state.client, UPSTREAMS, user_id, await request.body(), timeout=HTTP_TIMEOUT

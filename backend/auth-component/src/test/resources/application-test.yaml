@@ -8,7 +8,7 @@ spring:
   sql:
     init:
       mode: always
-      schema-locations: file:../../database/auth/01-init.sql, classpath:db/outbox.sql
+      schema-locations: file:../../database/auth/01-init.sql, classpath:db/outbox.sql, classpath:db/request-quota.sql
 
 JWT_SECRET: secreto-de-prueba-con-al-menos-32-bytes-0123456789
 

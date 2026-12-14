@@ -9,6 +9,7 @@
 | Descubrimiento de servicios | Se verificaron la configuración nativa de Game Logic y el contrato de error de ambos gateways. Queda pendiente medir los tiempos de alta y retirada en K3s. [Protocolo](service-discovery.md) |
 | Circuit Breaker | Se verificaron los estados, los plazos y el aislamiento entre servicios en pruebas automatizadas. Queda pendiente probar la recuperación por réplica en K3s. [Protocolo](circuit-breaker.md) |
 | Interoperabilidad PGN | Se verificaron ida y vuelta, permisos e importación idempotente en pruebas locales. Quedan pendientes la aceptación detrás del WAF y el recorrido completo del Tutor en K3s. [Protocolo](pgn.md) |
+| Cuota autenticada | Se verificaron cinco admisiones concurrentes en MySQL 8.4, identidad JWT, aislamiento de los cupos y fallo cerrado. Queda pendiente comprobar ambos canales y tres réplicas web en K3s. [Protocolo](security.md#regresión-del-prototipo-3) |
 
 ## Recuperación del gateway web
 

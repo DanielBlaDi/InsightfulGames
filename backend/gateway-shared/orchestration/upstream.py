@@ -30,6 +30,7 @@ async def call(
     json: Any = None,
     headers: dict[str, str] | None = None,
     timeout: float,
+    circuit_key: str | None = None,
 ) -> httpx.Response:
     """Llama a {base_url}/internal/{service}{path}.
 
@@ -49,10 +50,10 @@ async def call(
     elif content is not None:
         kwargs["content"] = content
 
-    circuit = breaker.registry.get(service)
+    circuit = breaker.registry.get(circuit_key or service)
     permit = circuit.acquire()
     if permit is None:
-        logger.info("circuito abierto para %s", service)
+        logger.info("circuito abierto para %s", circuit.name)
         raise CircuitOpen()
 
     failed = None

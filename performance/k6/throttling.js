@@ -31,6 +31,7 @@ export const options = {
   summaryTrendStats: ['count', 'min', 'med', 'p(95)', 'p(99)', 'max'],
   thresholds: {
     'throttling_requests{outcome:unexpected}': ['count==0'],
+    'throttling_requests{outcome:security_limited}': ['count==0'],
     'throttling_elapsed_ms{outcome:accepted}': ['max<500'],
     'throttling_elapsed_ms{outcome:limited}': ['max<500'],
     dropped_iterations: ['count==0'],
@@ -41,22 +42,24 @@ export function setup() {
   if (!creating && (workload !== 'movement' || games.length !== rate * duration / 60)) {
     throw new Error('Movement requires one fresh game per offered iteration');
   }
-  if (typeof session.token !== 'string' || !session.token) {
-    throw new Error('A private benchmark session is required');
+  if (!Array.isArray(session) || session.length === 0 || session.some((token) => typeof token !== 'string' || !token)) {
+    throw new Error('Private benchmark sessions are required');
   }
 }
 
 export default function () {
-  const game = games[exec.scenario.iterationInTest];
-  const path = creating ? route : '/games/' + game + '/moves';
+  const index = exec.scenario.iterationInTest;
+  const game = games[index];
+  const path = creating ? route : '/games/' + game.id + '/moves';
   const tags = { name: 'POST ' + route };
-  const auth = creating ? conCookie(session.token, tags) : conBearer(session.token, tags);
+  const auth = creating ? conCookie(session[index % session.length], tags) : conBearer(session[game.owner], tags);
   const start = exec.instance.currentTestRunDuration;
   const res = http.post(origin + path, payload, { ...auth, timeout: timeout + 's' });
   const duration = exec.instance.currentTestRunDuration - start;
+  const code = res.status === 429 ? leerJson(res, 'error.code') : undefined;
   const outcome = res.status === (creating ? 201 : 200) ? 'accepted'
-    : res.status === 429 && leerJson(res, 'error.code') === 'TOO_MANY_REQUESTS' ? 'limited'
-    : 'unexpected';
+    : code === 'TOO_MANY_REQUESTS' ? 'limited'
+    : code === 'RATE_LIMIT_EXCEEDED' ? 'security_limited' : 'unexpected';
   results.add(1, { outcome });
   elapsed.add(duration, { outcome });
 }

@@ -29,7 +29,7 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from orchestration import single_player, upstream
+from orchestration import rate_limit, single_player, upstream
 from orchestration.context import BackgroundTasks, Ctx, GameLocks
 from orchestration.errors import GatewayError as FlowGatewayError
 from orchestration.errors import UpstreamTimeout as FlowUpstreamTimeout
@@ -142,6 +142,9 @@ async def flow_error_handler(_: Request, exc: FlowGatewayError):
     return error_response(exc.status, exc.code, exc.message)
 
 
+app.add_exception_handler(rate_limit.RateLimitExceeded, rate_limit.rate_limit_error_handler)
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_error_handler(request: Request, _: RequestValidationError):
     logger.info("Validación fallida: %s", request.url.path)
@@ -206,6 +209,7 @@ def current_user(request: Request) -> str:
     # sub va dentro de rutas internas: solo se acepta un UUID.
     if not isinstance(sub, str) or not UUID_RE.match(sub):
         raise unauthorized
+    request.state.auth_token = token.strip()
     return sub
 
 
@@ -545,6 +549,7 @@ def _game_not_found() -> JSONResponse:
 @app.post("/games")
 async def create_game(request: Request, user_id: str = Depends(current_user)):
     """Crea una partida local (los dos colores para el usuario). La app no crea vs_bot ni multiplayer."""
+    await rate_limit.enforce(request, UPSTREAMS["auth"], "create-game")
     raw = await request.body()
     body = _json_body(raw)
     if isinstance(body, dict) and body.get("mode") != "local":

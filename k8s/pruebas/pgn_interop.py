@@ -1,6 +1,7 @@
 """Verifica el intercambio PGN detrás del WAF web en un clúster de laboratorio."""
 
 import argparse
+from collections import deque
 from datetime import datetime, timezone
 import io
 import json
@@ -44,6 +45,15 @@ def confirm_lab(context, origin):
 
 
 def run(owner, other, evidence):
+    requests = deque()
+
+    def import_pgn(payload, headers=None):
+        # La prueba verifica el formato, con cuatro solicitudes por ventana para la misma cuenta.
+        if len(requests) == 4:
+            sleep(max(0, 65 - (monotonic() - requests.popleft())))
+        requests.append(monotonic())
+        return owner.post("/games/import", json=payload, headers=headers)
+
     def record(name, ok, **extra):
         evidence.append({"prueba": name, "ok": ok, **extra})
 
@@ -62,7 +72,7 @@ def run(owner, other, evidence):
         original = chess.pgn.read_game(io.StringIO(text))
         payload = {"pgn": text}
         idem = {"Idempotency-Key": str(uuid4())}
-        response = owner.post("/games/import", json=payload, headers=idem)
+        response = import_pgn(payload, idem)
         record(file.name, response.status_code == 201, status=response.status_code)
         if response.status_code == 201:
             game = response.json()
@@ -79,10 +89,9 @@ def run(owner, other, evidence):
                        and original.end().board().fen() == exported.end().board().fen())
             record(f"ida_vuelta/{file.name}", bool(aligned and game["status"] == "finished" and game["mode"] == "imported"
                    and chess.Board(game["fen"]).fen() == original.end().board().fen()), status=actual.status_code)
-            replay = owner.post("/games/import", json=payload, headers=idem)
+            replay = import_pgn(payload, idem)
             record(f"idempotencia/{file.name}", replay.status_code == 200
                    and replay.json().get("gameId") == game_id, status=replay.status_code)
-        sleep(3.2)
 
     history = snapshot("/games?limit=20")
     for name, pgn in (
@@ -90,7 +99,7 @@ def run(owner, other, evidence):
         ("sin_resultado_final", '[Result "1-0"]\n\n1. e4'),
         ("resultado_contradictorio", '[Result "0-1"]\n\n1. e4 1-0'),
     ):
-        bad = owner.post("/games/import", json={"pgn": pgn})
+        bad = import_pgn({"pgn": pgn})
         record(name, bad.status_code == 400 and bad.json().get("error", {}).get("code") == "VALIDATION_ERROR",
                status=bad.status_code)
     record("historial_tras_rechazo", history is not None and history == snapshot("/games?limit=20"))

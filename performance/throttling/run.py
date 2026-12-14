@@ -2,6 +2,7 @@
 """Run the throttling comparison on a designated Kubernetes lab, or print its plan offline."""
 
 import argparse
+from base64 import urlsafe_b64decode
 from collections import Counter
 from datetime import datetime, timezone
 from http.client import HTTPSConnection
@@ -38,28 +39,56 @@ def write_json(path, data):
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
-def seed_games(origin, token, count):
+def read_sessions(paths, creation_rate):
+    tokens = {}
+    for name in paths:
+        path = name.resolve()
+        if path.is_relative_to(ROOT) or stat.S_IMODE(path.stat().st_mode) != 0o600:
+            raise SystemExit("Use private session files outside the repository with mode 0600")
+        token = json.loads(path.read_text(encoding="utf-8"))["token"]
+        if not isinstance(token, str) or not re.fullmatch(r"[\w-]+\.[\w-]+\.[\w-]+", token, re.ASCII):
+            raise SystemExit("Invalid benchmark session")
+        claims = token.split(".")[1]
+        try:
+            subject = UUID(str(json.loads(urlsafe_b64decode(claims + "=" * (-len(claims) % 4)))["sub"]))
+        except (ValueError, KeyError, TypeError) as error:
+            raise SystemExit("Invalid benchmark subject") from error
+        if subject in tokens:
+            raise SystemExit("Use a separate test account for each session")
+        tokens[subject] = token
+    # Reparte la carga entre cuentas de prueba. Una cuenta ofrece como máximo cuatro creaciones por minuto.
+    required = (creation_rate + 3) // 4
+    if len(tokens) < required:
+        raise SystemExit(f"The offered creation rate requires at least {required} distinct test accounts")
+    return list(tokens.values())
+
+
+def seed_games(origin, tokens, count):
     # Cada solicitud medida mueve sobre una partida distinta en su versión inicial.
     endpoint = urlsplit(origin)
     connection = HTTPSConnection(endpoint.hostname, 30444, timeout=15)
-    ids = []
+    games = []
+    interval = 60 / (4 * len(tokens))
     try:
-        for _ in range(count):
+        for i in range(count):
+            started = time.monotonic()
+            owner = i % len(tokens)
             connection.request("POST", "/games",
                                body='{"mode":"local","visibility":"private","timeControl":null}',
-                               headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+                               headers={"Authorization": f"Bearer {tokens[owner]}", "Content-Type": "application/json"})
             response = connection.getresponse()
             if response.status != 201:
                 raise SystemExit(f"Movement fixture creation failed with HTTP {response.status}")
             state = json.load(response)
             if (state.get("version"), state.get("status"), state.get("timeControl")) != (0, "in_progress", None):
                 raise SystemExit("Movement fixtures must be active untimed games at version 0")
-            ids.append(str(UUID(state["gameId"])))
+            games.append({"id": str(UUID(state["gameId"])), "owner": owner})
+            time.sleep(max(0, interval - (time.monotonic() - started)))
     finally:
         connection.close()
-    if len(set(ids)) != count:
+    if len({game["id"] for game in games}) != count:
         raise SystemExit("Movement fixture returned duplicate games")
-    return ids
+    return games
 
 
 def snapshot(kube):
@@ -88,11 +117,11 @@ def placement(inventory):
     return Counter(pod["node"] for pod in inventory[LOGIC])
 
 
-def trial(args, run, kube_prefix, directory, fixture, settings):
+def trial(args, run, kube_prefix, directory, fixture, settings, sessions):
     name, mode, rate, duration = run
     paths = {suffix: directory / f"{name}.{suffix}" for suffix in ("samples.ndjson", "summary.json", "monitor.jsonl", "log")}
     env = {k: v for k, v in os.environ.items() if not k.startswith("K6_") and not k.lower().endswith("_proxy")}
-    env.update(P4_ORIGIN=args.origin, P4_WORKLOAD=name.rsplit("-", 2)[0], P4_SESSION=str(args.session),
+    env.update(P4_ORIGIN=args.origin, P4_WORKLOAD=name.rsplit("-", 2)[0], P4_SESSION=str(sessions),
                P4_GAMES=str(fixture), P4_RATE=str(rate), P4_DURATION=str(duration),
                P4_SUMMARY=str(paths["summary.json"]))
     command = ["k6", "run", "--config", str(settings), "--no-usage-report", "--include-system-env-vars",
@@ -153,22 +182,18 @@ def execute(args, plan):
                                                    "MOVEMENT_LIMIT", "MOVEMENT_PERIOD_SECONDS")}
     if any(item["name"] in {PREFIX + key for key in quotas} for item in container.get("env", [])):
         raise SystemExit("Use the Game Logic ConfigMap for all test thresholds")
-    cooldown = max(int(quotas[key]) for key in quotas if key.endswith("PERIOD_SECONDS")) + 5
+    cooldown = max(65, max(int(quotas[key]) for key in quotas if key.endswith("PERIOD_SECONDS")) + 5)
     initial = snapshot(kube)
     if not ready(initial):
         raise SystemExit("The lab must begin with three Ready Game Logic Pods, three web gateways and one mobile gateway")
     kube("top", "pods", "-l", SELECTOR, "--containers")
-    args.session = args.session.resolve()
-    if args.session.is_relative_to(ROOT) or stat.S_IMODE(args.session.stat().st_mode) != 0o600:
-        raise SystemExit("Use a private session file outside the repository with mode 0600")
-    token = json.loads(args.session.read_text(encoding="utf-8"))["token"]
-    if not re.fullmatch(r"[\w-]+\.[\w-]+\.[\w-]+", token, re.ASCII):
-        raise SystemExit("Invalid benchmark session")
+    tokens = read_sessions(args.session, args.creation_rate)
     output = ROOT / "out/throttling"
     output.mkdir(parents=True, exist_ok=True)
     directory = Path(tempfile.mkdtemp(prefix="run-", dir=output))
     write_json(directory / "plan.json", {"start": timestamp(), "runs": plan, "quotas": quotas,
-                                         "image": args.image, "original_override": previous, "initial": initial})
+                                         "image": args.image, "original_override": previous, "initial": initial,
+                                         "accounts": len(tokens)})
     print(f"Evidence: {directory}", flush=True)
 
     def mode(value):
@@ -180,14 +205,17 @@ def execute(args, plan):
     with tempfile.TemporaryDirectory(prefix="ig-throttling-") as private:
         settings = Path(private) / "k6.json"
         write_json(settings, {})
+        sessions = Path(private) / "sessions.json"
+        write_json(sessions, tokens)
         fixture = Path(private) / "games.json"
         try:
             for run in plan:
                 name, value, rate, duration = run
                 if name == "movement-1-false":
                     mode("false")
+                    time.sleep(cooldown)
                     total = sum(r * d // 60 for n, _, r, d in plan if n.startswith("movement-"))
-                    games = iter(seed_games(args.origin, token, total))
+                    games = iter(seed_games(args.origin, tokens, total))
                 mode(value)
                 time.sleep(cooldown)
                 before = snapshot(kube)
@@ -196,7 +224,7 @@ def execute(args, plan):
                 if name.startswith("movement-"):
                     write_json(fixture, [next(games) for _ in range(rate * duration // 60)])
                 started = timestamp()
-                status = trial(args, run, prefix, directory, fixture, settings)
+                status = trial(args, run, prefix, directory, fixture, settings, sessions)
                 after = snapshot(kube)
                 comparable = (before == after and placement(before) == placement(initial)
                               and all(before[n] == initial[n] for n in (WEB, MOBILE)))
@@ -223,7 +251,7 @@ def main():
     parser.add_argument("--test-context")
     parser.add_argument("--origin")
     parser.add_argument("--peer-ip", type=IPv4Address)
-    parser.add_argument("--session", type=Path)
+    parser.add_argument("--session", type=Path, action="append", help="Repeat for each distinct private test account")
     parser.add_argument("--image", help="Immutable Game Logic image reference")
     for workload, rate, duration in (("creation", 120, 90), ("movement", 240, 60)):
         parser.add_argument(f"--{workload}-rate", type=int, default=rate, help="Offered requests per minute")
