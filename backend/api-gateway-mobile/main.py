@@ -29,9 +29,11 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from orchestration import single_player
+from orchestration import single_player, upstream
 from orchestration.context import BackgroundTasks, Ctx, GameLocks
 from orchestration.errors import GatewayError as FlowGatewayError
+from orchestration.errors import UpstreamTimeout as FlowUpstreamTimeout
+from orchestration.errors import UpstreamUnreachable as FlowUpstreamUnreachable
 
 # --------------------------------------------------------------------------- #
 # Configuración
@@ -223,26 +225,15 @@ async def call_service(
     user_id: str | None = None,
 ) -> httpx.Response:
     """Llama a {servicio}/internal/{service}{path}. X-User-Id solo se envía si se pasa user_id."""
-    url = f"{UPSTREAMS[service]}/internal/{service}{path}"
-    headers = {"Accept": "application/json"}
-    if user_id:
-        headers["X-User-Id"] = user_id
-
-    client: httpx.AsyncClient = request.app.state.client
     try:
-        response = await asyncio.wait_for(
-            client.request(method, url, params=params, json=json, headers=headers),
-            timeout=HTTP_TIMEOUT,
+        return await upstream.call(
+            request.app.state.client, UPSTREAMS[service], service, method, path,
+            timeout=HTTP_TIMEOUT, params=params, json=json, user_id=user_id,
         )
-    except (asyncio.TimeoutError, httpx.TimeoutException):
-        logger.error("Timeout: %s %s%s", method, service, path)
-        raise UpstreamTimeout()
-    except httpx.RequestError:
-        logger.error("Servicio inalcanzable: %s %s%s", method, service, path)
-        raise UpstreamUnreachable()
-
-    logger.info("%s %s%s -> %s", method, service, path, response.status_code)
-    return response
+    except FlowUpstreamTimeout as exc:
+        raise UpstreamTimeout() from exc
+    except FlowUpstreamUnreachable as exc:
+        raise UpstreamUnreachable() from exc
 
 
 def _payload(response: httpx.Response) -> Any:

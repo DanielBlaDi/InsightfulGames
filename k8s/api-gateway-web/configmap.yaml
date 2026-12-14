@@ -19,6 +19,9 @@ data:
   PROFILE_URL: http://profile-stats-component:8087
   JWT_ALGORITHM: HS256
   HTTP_TIMEOUT: "15"
+  HTTP_CONNECT_TIMEOUT: "3"
+  CB_FAILURE_THRESHOLD: "5"
+  CB_OPEN_SECONDS: "10"
   LOG_LEVEL: INFO
   # El navegador entra por HTTPS (WAF): la cookie de sesión solo viaja cifrada.
   COOKIE_SECURE: "true"

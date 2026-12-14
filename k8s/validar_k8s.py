@@ -433,6 +433,10 @@ def comprobar(r):
     check("Descubrimiento: ambos gateways usan el mismo nombre estable de Game Logic",
           all(cms.get(name, {}).get("data", {}).get("GAME_LOGIC_URL") == "http://game-logic-component:8082"
               for name in ("api-gateway-web-config", "api-gateway-mobile-config")))
+    check("Circuit Breaker: ambos gateways comparten umbral, reposo y límites HTTP de referencia",
+          all(tuple(cms.get(name, {}).get("data", {}).get(key) for key in
+                    ("CB_FAILURE_THRESHOLD", "CB_OPEN_SECONDS", "HTTP_TIMEOUT", "HTTP_CONNECT_TIMEOUT"))
+              == ("5", "10", "15", "3") for name in ("api-gateway-web-config", "api-gateway-mobile-config")))
     np_vistos = {(n, p["name"]): p["nodePort"] for n, x in servicios.items() for p in x["spec"]["ports"] if "nodePort" in p}
     check("Acceso: los únicos NodePort son los de los WAF", np_vistos == NODEPORTS, np_vistos)
     check("Acceso: todos los demás Services son ClusterIP, y los NodePort conservan la IP del cliente",
@@ -669,6 +673,8 @@ NEGATIVOS = [
     ("sin startupProbe en Auth", lambda r: ctr(r, "auth-component").pop("startupProbe")),
     ("requests > limits", lambda r: ctr(r, "mysql")["resources"]["requests"].update(memory="8Gi")),
     ("falta TUTOR_URL en el gateway", lambda r: obj(r, "ConfigMap", "api-gateway-web-config")["data"].pop("TUTOR_URL")),
+    ("Circuit Breaker deshabilitado en el gateway móvil", lambda r: obj(r, "ConfigMap", "api-gateway-mobile-config")["data"]
+     .update(CB_FAILURE_THRESHOLD="0")),
     ("ENGINE_ROLE cambiado", lambda r: obj(r, "ConfigMap", "botcito-analysis-config")["data"].update(ENGINE_ROLE="game")),
     ("JWT_SECRET en un ConfigMap", lambda r: obj(r, "ConfigMap", "auth-config")["data"].update(JWT_SECRET="x" * 40)),
     ("credenciales en una URL", lambda r: obj(r, "ConfigMap", "tutor-config")["data"].update(X="amqp://a:b@rabbitmq:5672")),

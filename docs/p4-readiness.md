@@ -7,6 +7,7 @@
 | Balanceo HTTP | Se completaron 12 ensayos con una y tres réplicas. El ejecutor restauró tres endpoints listos. Hubo cinco ensayos con enlace inestable y dos pares con enlace estable en ambos brazos. [Resumen](../evidence/load-balancer/ejecucion-http.json) |
 | Throttling | Se verificaron cupos locales, renovación, concurrencia y respuestas HTTP y WebSocket en pruebas automatizadas. Queda pendiente el ensayo comparativo en K3s. [Protocolo](../performance/throttling/README.md) |
 | Descubrimiento de servicios | Se verificaron la configuración nativa de Game Logic y el contrato de error de ambos gateways. Queda pendiente medir los tiempos de alta y retirada en K3s. [Protocolo](service-discovery.md) |
+| Circuit Breaker | Se verificaron los estados, los plazos y el aislamiento entre servicios en pruebas automatizadas. Queda pendiente probar la recuperación por réplica en K3s. [Protocolo](circuit-breaker.md) |
 
 ## Recuperación del gateway web
 
