@@ -386,20 +386,15 @@ python -m venv venv
 .\venv\Scripts\python -m pytest -q
 ```
 
-Las **67 pruebas** no necesitan Mongo ni RabbitMQ: usan `mongomock-motor` y un
-doble del publicador (el Tutor ya no llama a Game Logic). Cubren:
+Las **72 pruebas** no necesitan Mongo ni RabbitMQ: usan `mongomock-motor` y un doble del publicador (el Tutor ya no llama a Game Logic). Cubren:
 
 - validación, idempotencia y `depth` como parte de la clave;
 - `GAME_NOT_ANALYZABLE` para partidas expiradas o sin jugadas;
 - snapshot de la partida obligatorio y `participantIds` sin repetir (la visibilidad se prueba en el gateway);
-- estados, explicación, promedio nulo y explicación en inglés;
-- reactivación transitoria, permanente, sin `failureKind`, máximo alcanzado y
-  dos POST simultáneos;
-- `game-ids` y `erase`: borrado de lo no conservado (fail-closed), anonimización
-  y deduplicación de `participantIds`, `keepGameIds` inválido sin mutaciones y
-  borrado idempotente;
-- `/health` sin el índice único, índice de participantes y tolerancia a Mongo
-  caído;
+- estados, explicación, promedio nulo, explicación en inglés y consulta `game-ref`;
+- reactivación transitoria, permanente, sin `failureKind`, máximo alcanzado y dos POST simultáneos;
+- `game-ids` y `erase`: borrado de lo no conservado (fail-closed), anonimización y deduplicación de `participantIds`, `keepGameIds` inválido sin mutaciones y borrado idempotente;
+- `/health` sin el índice único, índice de participantes, tolerancia a Mongo caído y arranque/apagado limpio;
 - flags de publicación (`publisher_confirms`, `on_return_raises`, `mandatory`).
 
 ## Ejecución local
