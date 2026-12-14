@@ -1,5 +1,7 @@
 # Despliegue en K3s
 
+Para actualizar las imágenes y validar en conjunto los patrones de la integración, use el [procedimiento de despliegue y reversión](integration-release.md).
+
 La guía usa dos equipos Linux en la misma tailnet. PC-A aloja el plano de control y la entrada HTTPS. PC-B se incorpora como agente. K3s se instala con la versión fijada en el [instalador del repositorio](../k8s/herramientas/instalar_nodo.sh). Para añadir un agente o cambiar el perfil, consulte [la guía de tres nodos](../k8s/DESPLIEGUE-3-PCS.md).
 
 ## 1. Dependencias y comprobaciones de los equipos
