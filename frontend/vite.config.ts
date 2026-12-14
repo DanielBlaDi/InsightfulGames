@@ -1,3 +1,4 @@
+import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import vike from 'vike/plugin'
 import { defineConfig } from 'vite'
@@ -5,7 +6,7 @@ import { isInternalApiPath } from './server/routes.js'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), vike()],
+  plugins: [tailwindcss(), react(), vike()],
 
   // Solo para `npm run dev`. En producción el proxy lo hace server/index.js con las mismas reglas.
   server: {

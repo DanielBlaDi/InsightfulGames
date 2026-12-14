@@ -185,7 +185,12 @@ describe('servidor del frontend con el gateway disponible', () => {
     const res = await get(frontend.url, '/');
     assert.equal(res.status, 200);
     const html = await res.text();
-    assert.ok(html.includes('tailwind.config'), 'falta el tema de Tailwind en el <head>');
+    assert.match(
+      html,
+      /<link[^>]*rel="stylesheet"[^>]*href="\/assets\/[^"]+\.css"/,
+      'falta la hoja de estilos compilada en el <head>'
+    );
+    assert.ok(!html.includes('cdn.tailwindcss.com'), 'no debe cargar Tailwind desde CDN');
     assert.match(html, /<html[^>]*lang="es"/);
     assert.match(html, /<div id="root"[^>]*><\/div>/);
   });
