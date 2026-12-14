@@ -57,6 +57,10 @@ Compare el mínimo de endpoints listos, el tiempo de recuperación y las respues
 
 Siga el [protocolo de balanceo con k6](../performance/load-balancer/README.md) para comparar una y tres réplicas a través del WAF. Use la misma carga en ambos brazos y registre el estado de la red. Los [resultados del Prototipo 4](p4-readiness.md) incluyen una ejecución de referencia.
 
+## Descubrimiento
+
+El [ensayo de Game Logic](service-discovery.md) mide el registro y la retirada de endpoints y verifica el acceso por ambos gateways. Ejecútelo en un clúster aislado.
+
 ## Referencia de rendimiento en Compose
 
 El entorno de Compose conserva sus propios [escenarios](../performance/README.md) y [resultados](../performance/resultados/). Son mediciones del entorno local.

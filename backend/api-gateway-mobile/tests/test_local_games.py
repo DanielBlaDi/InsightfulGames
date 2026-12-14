@@ -190,8 +190,14 @@ def test_live_routes_reject_malformed_ids(env, path):
     assert internal.calls == []
 
 
-def test_unreachable_game_logic_is_503(env):
+@pytest.mark.parametrize("method,public_path,internal_path,body", [
+    ("POST", "/games", LOGIC_GAMES, {"mode": "local"}),
+    ("GET", f"/games/{GAME}", f"{LOGIC_GAMES}/{GAME}", None),
+])
+@pytest.mark.parametrize("failure", [httpx.ConnectError("caído"), httpx.ReadTimeout("lento")])
+def test_unreachable_game_logic_is_503(env, method, public_path, internal_path, body, failure):
     client, internal = env
-    internal.on("POST", LOGIC_GAMES, exc=httpx.ConnectError("caído"))
-    r = client.post("/games", json={"mode": "local"}, headers=auth())
+    internal.on(method, internal_path, exc=failure)
+    r = client.request(method, public_path, json=body, headers=auth())
     assert r.status_code == 503 and r.json()["error"]["code"] == "SERVICES_UNAVAILABLE"
+    assert [(call.method, call.url.path) for call in internal.calls] == [(method, internal_path)]

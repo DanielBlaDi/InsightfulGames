@@ -307,6 +307,12 @@ def comprobar(r):
         margen = lambda p: (c.get(p) or {}).get("periodSeconds", 10) * (c.get(p) or {}).get("failureThreshold", 3)
         check(f"{n}: >= 60 s para arrancar, y la liveness tolera más que la readiness",
               margen("startupProbe") >= 60 and margen("livenessProbe") > margen("readinessProbe"))
+        if n == "game-logic-component":
+            readiness, startup = c.get("readinessProbe", {}), c.get("startupProbe", {})
+            check("Descubrimiento: la readiness de Game Logic reserva margen para retirar endpoints en 5 s",
+                  (readiness.get("periodSeconds"), readiness.get("timeoutSeconds"),
+                   readiness.get("failureThreshold"), startup.get("periodSeconds")) == (2, 2, 1, 2)
+                  and margen("startupProbe") >= 180)
 
         # Variables
         cenv = {k: str(v) for k, v in (comp[EN_COMPOSE.get(n, n)].get("environment") or {}).items()}
@@ -418,6 +424,15 @@ def comprobar(r):
                                 or n not in CONEXIONES.get(m[1], ()):
                             malas.append((n, k, v))
     check("Red: cada URL de un ConfigMap apunta a un Service y puerto que existen y está permitida", not malas, malas)
+    game_logic = servicios.get("game-logic-component", {}).get("spec", {})
+    check("Descubrimiento: el ClusterIP de Game Logic solo publica Pods seleccionados y listos",
+          game_logic.get("type") == "ClusterIP" and game_logic.get("clusterIP") != "None"
+          and not game_logic.get("publishNotReadyAddresses")
+          and game_logic.get("selector") == {NOMBRE: "game-logic-component"}
+          and any(port.get("port") == 8082 and port.get("targetPort") == "http" for port in game_logic.get("ports", [])))
+    check("Descubrimiento: ambos gateways usan el mismo nombre estable de Game Logic",
+          all(cms.get(name, {}).get("data", {}).get("GAME_LOGIC_URL") == "http://game-logic-component:8082"
+              for name in ("api-gateway-web-config", "api-gateway-mobile-config")))
     np_vistos = {(n, p["name"]): p["nodePort"] for n, x in servicios.items() for p in x["spec"]["ports"] if "nodePort" in p}
     check("Acceso: los únicos NodePort son los de los WAF", np_vistos == NODEPORTS, np_vistos)
     check("Acceso: todos los demás Services son ClusterIP, y los NodePort conservan la IP del cliente",
@@ -643,6 +658,12 @@ NEGATIVOS = [
     ("imagen con etiqueta dev", lambda r: ctr(r, "auth-component").update(image="docker.io/x/insightfulgames-auth-component:dev")),
     ("otra versión de MySQL", lambda r: ctr(r, "mysql").update(image="mysql:9")),
     ("readiness de Game Logic en /health", lambda r: ctr(r, "game-logic-component")["readinessProbe"]["httpGet"].update(path="/health")),
+    ("readiness de Game Logic reduce la frecuencia de detección", lambda r: ctr(r, "game-logic-component")["readinessProbe"]
+     .update(periodSeconds=5, failureThreshold=2)),
+    ("Game Logic publica endpoints no listos", lambda r: obj(r, "Service", "game-logic-component")["spec"]
+     .update(publishNotReadyAddresses=True)),
+    ("Game Logic con selector del Service incorrecto", lambda r: obj(r, "Service", "game-logic-component")["spec"]["selector"]
+     .update({NOMBRE: "game-logic-ausente"})),
     ("liveness del Tutor en /health (depende de MongoDB)", lambda r: ctr(r, "tutor-component").update(
         livenessProbe={"httpGet": {"path": "/health", "port": "http"}, "failureThreshold": 9})),
     ("sin startupProbe en Auth", lambda r: ctr(r, "auth-component").pop("startupProbe")),

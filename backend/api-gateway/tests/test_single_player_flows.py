@@ -305,14 +305,17 @@ def test_unknown_game_is_game_not_found_with_logics_code(env):
 
 @pytest.mark.parametrize("failure", [httpx.ConnectError("caído"), httpx.ReadTimeout("lento")])
 def test_game_logic_unreachable_is_503(env, failure):
-    client, world = env
+    client, _ = env
+    attempted = []
 
     async def boom(request):
+        attempted.append(request.url.path)
         raise failure
 
     app.state.client = httpx.AsyncClient(transport=httpx.MockTransport(boom))
     r = client.get(f"/games/{GID}")
     assert r.status_code == 503 and error_code(r) == "SERVICES_UNAVAILABLE"
+    assert attempted == [f"/internal/logic/games/{GID}"]
 
 
 def test_malformed_game_id_never_reaches_a_service(env):
