@@ -1,0 +1,11 @@
+# API Gateway móvil: 1 réplica. Necesita el Secret insightful-jwt.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: insightfulgames
+resources:
+  - configmap.yaml
+  - deployment.yaml
+  - service.yaml
+  - networkpolicy.yaml
+components:
+  - ../transformaciones

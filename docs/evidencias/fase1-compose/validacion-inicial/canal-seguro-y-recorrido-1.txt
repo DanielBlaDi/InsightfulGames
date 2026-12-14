@@ -1,0 +1,48 @@
+# Salida recuperada del registro de la sesión (2026-12-12T15:35:38.945Z). Puede estar recortada.
+2026-12-12T10:34:26-05:00
+e2e exit=1
+OK   pagina web (SSR) | 200
+OK   registro y login web (ana) | (201, 200)
+OK   registro y login web (beto) | (201, 200)
+OK   crear partida local | 201
+OK   jugada ilegal rechazada | {'type': 'move_rejected', 'code': 'INVALID_MOVE', 'message': 'Jugada ilegal: e2e5'}
+FAIL partida local por WSS termina en mate | ('finished', 'black', 'checkmate')
+OK   crear partida contra el bot | 201
+OK   el bot responde | c7c6
+FAIL rendicion ante el bot | ('black', 'surrender')
+OK   crear multijugador es idempotente | (201, 201)
+OK   unirse a la partida | 200
+FAIL multijugador: ambos reciben jugadas y final | {'endReason': 'checkmate', 'result': 'black', 'type': 'game_over'}
+OK   origen ajeno rechazado (https://evil.example) | 4403
+OK   origen ajeno rechazado (http://localhost) | 4403
+OK   solicitar analisis | (202, {'analysisId': 'aafe913d-62f7-492c-aaaa-376ae07e01f9', 'gameId': '513da2d5-1132-49c7-a23d-54c11703bfdc', 'status': 'pending', 'engineVersion': 'stockfish-15.1', 'depth': 15, 'language': 'es', 'detailLevel': 'standard', 'createdAt': '2026-12-12T15:34:31Z'
+OK   el analisis termina | {'analysisId': 'aafe913d-62f7-492c-aaaa-376ae07e01f9', 'gameId': '513da2d5-1132-49c7-a23d-54c11703bfdc', 'status': 'completed', 'engineVersion': 'stockfish-15.1', 'depth': 15, 'language': 'es', 'detailLevel': 'standard', 'createdAt': '2026-12-12T15:34:31Z', 'u
+OK   resultado del analisis | 200
+OK   perfil | {'userId': '3d5670f2-bd3c-4848-ad6e-7f554637ea31', 'username': 'ana_81abfcef', 'createdAt': '2026-12-12T15:34:27Z'}
+OK   estadisticas del rival | {'gamesPlayed': 1, 'wins': 1, 'losses': 0, 'draws': 0}
+OK   estadisticas del creador | {'gamesPlayed': 1, 'wins': 0, 'losses': 1, 'draws': 0}
+OK   historial con 3 partidas | 200
+OK   movil: login | 200
+OK   movil: crear partida local | 201
+OK   movil: partida local completa | (200, 'checkmate')
+OK   movil: inicio con todas las secciones | (200, [])
+OK   borrar cuenta | 204
+OK   la cuenta borrada no entra | 401
+
+24/27
+2026-12-12T10:34:32-05:00
+canal exit=0
+OK   [WAF web TLS] cliente sin la CA: certificado no confiable -> rechazado — SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_ssl.c:1001)
+OK   [WAF web TLS] nombre de host que no está en el certificado -> rechazado — SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'otro-dominio.example'. (_ssl.c:1001)
+OK   [WAF web TLS] HSTS presente en HTTPS — max-age=0
+OK   [web REST] registro por HTTPS (TLSv1.3) — 201
+--
+OK   [WAF móvil TLS] cliente sin la CA: certificado no confiable -> rechazado — SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_ssl.c:1001)
+OK   [WAF móvil TLS] nombre de host que no está en el certificado -> rechazado — SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'otro-dominio.example'. (_ssl.c:1001)
+OK   [móvil REST] login de la app por HTTPS (TLSv1.3) — 200
+OK   [borde] móvil /internal por HTTPS -> 404 del proxy o 403 del WAF — 404
+OK   [ip real] el proxy registra la IP que vio el WAF, no la cabecera del cliente — 10.20.1.1
+
+84/84 comprobaciones superadas
+Evidencia: /home/danielbladi/Desktop/InsightfulGames/backend/reverse-proxy/secure-channel/resultados-canal-seguro.json
+ 10:35:38 up 25 min,  1 user,  load average: 68.32, 86.45, 45.63

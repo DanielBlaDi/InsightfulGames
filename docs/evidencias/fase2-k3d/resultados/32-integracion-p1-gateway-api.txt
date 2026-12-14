@@ -1,0 +1,9 @@
+# Datos de la API del reemplazo api-gateway-component-6f4c87c5bb-gnfz2
+creationTimestamp=2026-12-13T01:46:39Z
+startedAt=2026-12-13T01:46:45Z
+PodReadyToStartContainers=2026-12-13T01:46:48Z
+Initialized=2026-12-13T01:46:40Z
+Ready=2026-12-13T01:47:03Z
+ContainersReady=2026-12-13T01:47:03Z
+PodScheduled=2026-12-13T01:46:40Z
+Cliente: líneas 240; OK 240; FALLO 0

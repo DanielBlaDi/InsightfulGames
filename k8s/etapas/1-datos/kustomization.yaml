@@ -1,0 +1,11 @@
+# ETAPA 1: etapa 0 + RabbitMQ y las cuatro bases (12 instancias). Necesita 3 nodos: cada motor exige uno por copia.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: insightfulgames
+resources:
+  - ../0-base
+  - ../../rabbitmq
+  - ../../mongo
+  - ../../mongo-analysis
+  - ../../mysql
+  - ../../postgres-profile

@@ -67,9 +67,9 @@ public class FinishedEventOrderHTTPTests {
 		when(repository.findByGameId(match.getGameId())).thenReturn(Optional.of(match));
 		ArgumentCaptor<Match> saved = ArgumentCaptor.forClass(Match.class);
 		AtomicInteger saves = new AtomicInteger();
-		when(repository.save(saved.capture())).thenAnswer(invocation -> {
+		when(repository.replaceIfUnchanged(saved.capture(), any())).thenAnswer(invocation -> {
 			saves.incrementAndGet();
-			return invocation.getArgument(0);
+			return true;
 		});
 		// Al publicar una partida terminada, ¿cuántos guardados había ya y estaba guardada terminada?
 		List<String> publishedWhen = new java.util.ArrayList<>();
@@ -101,7 +101,7 @@ public class FinishedEventOrderHTTPTests {
 		Match match = new Match("local", null, "private", null, null, null, null,
 			List.of(new Participant(USER_ID, "white"), new Participant(USER_ID, "black")));
 		when(repository.findByGameId(match.getGameId())).thenReturn(Optional.of(match));
-		when(repository.save(any(Match.class))).thenAnswer(invocation -> invocation.getArgument(0));
+		when(repository.replaceIfUnchanged(any(Match.class), any())).thenReturn(true);
 
 		mockMvc.perform(post("/internal/logic/games/" + match.getGameId() + "/resign").contentType(MediaType.APPLICATION_JSON)
 				.content("{\"side\":\"white\"}"))
@@ -109,7 +109,7 @@ public class FinishedEventOrderHTTPTests {
 			.andExpect(jsonPath("$.endReason").value("surrender"));
 
 		InOrder order = inOrder(repository, publisher);
-		order.verify(repository).save(any(Match.class));
+		order.verify(repository).replaceIfUnchanged(any(Match.class), any());
 		order.verify(publisher).publishFinished(any(Match.class));
 	}
 }

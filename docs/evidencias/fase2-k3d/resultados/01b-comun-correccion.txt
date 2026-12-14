@@ -1,0 +1,11 @@
+# 2026-12-12T19:00:47-05:00 ERROR detectado: comun/kustomization.yaml sin 'namespace:'
+$ kubectl get cm -A | grep origen
+default           insightfulgames-origen-publico                         1      46s
+$ kubectl delete configmap insightfulgames-origen-publico -n default   # creado por error en el paso anterior
+configmap "insightfulgames-origen-publico" deleted from default namespace
+# corrección: namespace: insightfulgames en k8s/comun/kustomization.yaml
+$ kubectl apply -k k8s/comun
+namespace/insightfulgames unchanged
+configmap/insightfulgames-origen-publico created
+$ kubectl get cm -A | grep origen
+insightfulgames   insightfulgames-origen-publico                         1      1s

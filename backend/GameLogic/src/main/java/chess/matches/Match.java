@@ -10,7 +10,6 @@ import java.util.UUID;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.CompoundIndex;
-import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 
@@ -28,6 +27,7 @@ import chess.movements.Movement;
 @CompoundIndex(def = "{'participants.userId': 1, 'createdAt': -1}")
 @CompoundIndex(def = "{'status': 1, 'clocks.deadline': 1}")
 @CompoundIndex(def = "{'status': 1, 'createdAt': 1}")
+@CompoundIndex(name = "pending_finished_events", def = "{'finishedAt': 1}", partialFilter = "{'finishedEventPublished': false}")
 public class Match{
     public static final String ANONYMOUS_USER_ID = "00000000-0000-0000-0000-000000000000";
     private static final int WAITING_TIMEOUT_MINUTES = 2;
@@ -49,15 +49,13 @@ public class Match{
     private String visibility;
 
     /**
-     * La id que utiliza Multiplayer para cada partida
+     * La id que utiliza Multiplayer para cada partida. Única (ver UniqueMatchIndexes)
      */
-    @Indexed(partialFilter = "{'matchId' : {'$type' : 'string'}}")
     private String matchId;
 
     /**
-     * Únicamente presente en partidas multijugador, un sha256 hex creado por Multiplayer para evitar crear partidas duplicadas
+     * Únicamente presente en partidas multijugador, un sha256 hex creado por Multiplayer para evitar crear partidas duplicadas. Única (ver UniqueMatchIndexes)
      */
-    @Indexed(partialFilter = "{'creationKey' : {'$type' : 'string'}}")
     private String creationKey;
 
     /**
@@ -150,6 +148,16 @@ public class Match{
 
     /** false mientras game.finished no tenga confirmación del broker; null en partidas sin terminar o antiguas. */
     private Boolean finishedEventPublished;
+
+    /** Hasta cuándo una instancia tiene reservado el envío del evento pendiente (FinishedEventRelay); null si ninguna. */
+    private Instant finishedEventClaimedUntil;
+
+    /** Lo que identifica el estado leído de MongoDB, para escribir solo si nadie lo cambió (ver MatchWrites). */
+    public record Revision(int version, Boolean finishedEventPublished, Instant finishedEventClaimedUntil){}
+
+    public Revision revision(){
+        return new Revision(version, finishedEventPublished, finishedEventClaimedUntil);
+    }
 
     /** Lo usa Spring Data para reconstruir la partida desde Mongo. */
     public Match(){

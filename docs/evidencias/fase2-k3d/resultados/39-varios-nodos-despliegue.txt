@@ -1,0 +1,26 @@
+# 2026-12-12T21:46:48-05:00 Despliegue de k8s/desarrollo/k3d-varios-nodos (commit bef8ba4 + archivos del laboratorio sin confirmar)
+$ kubectl config current-context
+k3d-insightful-test
+
+$ kubectl create secret generic game-logic-secrets   (valores de desarrollo: MongoDB sin autenticación en mongo-0.mongo-headless, RabbitMQ sin desplegar)
+secret/game-logic-secrets created
+
+$ kubectl apply -k k8s/desarrollo/k3d-varios-nodos
+configmap/game-logic-config created
+service/game-logic-component created
+service/mongo-headless created
+deployment.apps/game-logic-component created
+statefulset.apps/mongo created
+poddisruptionbudget.policy/api-gateway-component configured
+poddisruptionbudget.policy/game-logic-component created
+networkpolicy.networking.k8s.io/desarrollo-mongo-ingress created
+networkpolicy.networking.k8s.io/game-logic-component-egress created
+networkpolicy.networking.k8s.io/game-logic-component-ingress created
+$ kubectl rollout status statefulset/mongo
+Waiting for 1 pods to be ready...
+I1212 21:49:53.598918   15544 reflector.go:664] "Warning: watch ended with error" reflector="k8s.io/client-go/tools/watch/informerwatcher.go:162" type="*unstructured.Unstructured" err="an error on the server (\"unable to decode an event from the watch stream: http2: client connection lost\") has prevented the request from succeeding"
+error: timed out waiting for the condition
+$ kubectl rollout status deploy/game-logic-component
+Unable to connect to the server: net/http: TLS handshake timeout
+
+Unable to connect to the server: net/http: TLS handshake timeout

@@ -1,0 +1,13 @@
+# Un drenado retira como mucho una instancia a la vez. Si es la principal, Profile se queda sin base hasta que vuelva.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: postgres-profile
+  labels:
+    app.kubernetes.io/name: postgres-profile
+    app.kubernetes.io/component: profile-db
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: postgres-profile

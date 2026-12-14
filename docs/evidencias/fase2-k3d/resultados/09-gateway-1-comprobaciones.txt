@@ -1,0 +1,45 @@
+# 2026-12-12T19:12:41-05:00 Comprobaciones con 1 réplica
+$ kubectl exec api-gateway-component-7dd4cbc7df-55g8s -- id
+uid=1001(app) gid=999(app) groups=999(app)
+$ kubectl get pod api-gateway-component-7dd4cbc7df-55g8s -o jsonpath=estado
+phase=Running ready=true restarts=0 image=docker.io/library/api-gateway-component:dev
+$ kubectl get endpointslices -l kubernetes.io/service-name=api-gateway-component
+10.42.0.8 ready=true pod=api-gateway-component-7dd4cbc7df-55g8s
+$ curl -s -w ' HTTP %{http_code}' http://127.0.0.1:18080/health   (port-forward svc/api-gateway-component 18080:8080)
+{"status":"ok"} HTTP 200
+$ python k8s/pruebas/ws_origen.py --url ws://127.0.0.1:18080 --permitido https://localhost:8443
+OK   Origin https://localhost:8443 (origen permitido, sin sesión): cierre 4401, esperado 4401
+OK   Origin https://ajeno.invalid (origen ajeno): cierre 4403, esperado 4403
+exit=0
+$ kubectl get events --field-selector involvedObject.name=api-gateway-component-7dd4cbc7df-55g8s
+TIPO      MOTIVO      MENSAJE
+Normal    Scheduled   Successfully assigned insightfulgames/api-gateway-component-7dd4cbc7df-55g8s to k3d-insightful-test-server-0
+Normal    Pulled      Container image "api-gateway-component:dev" already present on machine and can be accessed by the pod
+Normal    Created     Container created
+Normal    Started     Container started
+Warning   Unhealthy   Startup probe failed: Get "http://10.42.0.8:8080/health": dial tcp 10.42.0.8:8080: connect: connection refused
+/usr/bin/bash: line 1:   560 Terminated              $C port-forward svc/api-gateway-component 18080:8080 > $S/pf.log 2>&1
+$ kubectl logs api-gateway-component-7dd4cbc7df-55g8s
+INFO:     Started server process [1]
+INFO:     Waiting for application startup.
+2026-12-13 00:12:27,135 INFO gateway.web: Gateway web listo; orígenes WebSocket: ['https://localhost:8443']
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8080 (Press CTRL+C to quit)
+INFO:     10.42.0.1:47498 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.42.0.1:47500 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.42.0.1:56538 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.42.0.1:56552 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.42.0.1:56554 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.42.0.1:50214 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.42.0.1:50228 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50662 - "GET /health HTTP/1.1" 200 OK
+INFO:     10.42.0.1:50230 - "GET /health HTTP/1.1" 200 OK
+INFO:     ('127.0.0.1', 50674) - "WebSocket /ws/games/5a52e95d-551a-4eda-8400-026c4771b6e0" [accepted]
+INFO:     connection open
+INFO:     connection closed
+INFO:     ('127.0.0.1', 50700) - "WebSocket /ws/games/5a52e95d-551a-4eda-8400-026c4771b6e0" [accepted]
+2026-12-13 00:12:49,498 WARNING gateway.web: WebSocket rechazado: Origin no permitido
+INFO:     connection open
+INFO:     connection closed
+# Nota (2026-12-12): la línea 11 se escribió con la codificación de consola de Windows (cp1252) y mostraba "sesi\xf3n".
+# Se convirtió ese único carácter a UTF-8 ("sesión"). El resto del contenido no cambió.

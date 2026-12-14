@@ -1,0 +1,69 @@
+# 2026-12-12T19:26:27-05:00 Restauración tras la prueba de recuperación
+$ kubectl -n insightfulgames delete pod prueba-como-reverse-proxy-web
+pod "prueba-como-reverse-proxy-web" deleted from insightfulgames namespace
+$ kubectl apply -k k8s/botcito   # vuelve a 3 réplicas de análisis (manifiesto del repositorio)
+configmap/botcito-analysis-config unchanged
+configmap/botcito-config unchanged
+service/botcito-analysis-component unchanged
+service/botcito-component unchanged
+deployment.apps/botcito-analysis-component configured
+deployment.apps/botcito-component unchanged
+poddisruptionbudget.policy/botcito-analysis-component configured
+poddisruptionbudget.policy/botcito-component configured
+networkpolicy.networking.k8s.io/botcito-analysis-component-ingress unchanged
+networkpolicy.networking.k8s.io/botcito-component-ingress unchanged
+Waiting for deployment "botcito-analysis-component" rollout to finish: 2 of 3 updated replicas are available...
+deployment "botcito-analysis-component" successfully rolled out
+$ kubectl diff -k k8s/etapas/2-botcito (salvo Game Logic, que no se desplegó)
+diff exit=1 (1 = diferencias: Game Logic no desplegado)
+$ kubectl get deploy,pods,svc,networkpolicy,pdb
+NAME                                         READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/api-gateway-component        3/3     3            3           15m
+deployment.apps/botcito-analysis-component   3/3     3            3           9m18s
+deployment.apps/botcito-component            3/3     3            3           13m
+
+NAME                                              READY   STATUS    RESTARTS   AGE
+pod/api-gateway-component-7dd4cbc7df-cwdf5        1/1     Running   0          2m22s
+pod/api-gateway-component-7dd4cbc7df-d2q4t        1/1     Running   0          4m
+pod/api-gateway-component-7dd4cbc7df-qllbt        1/1     Running   0          6m17s
+pod/botcito-analysis-component-7d6bd95575-c5gp8   1/1     Running   0          9m18s
+pod/botcito-analysis-component-7d6bd95575-plt2f   1/1     Running   0          9m18s
+pod/botcito-analysis-component-7d6bd95575-spmv5   1/1     Running   0          21s
+pod/botcito-component-9fbc6786f-lnkrh             1/1     Running   0          13m
+pod/botcito-component-9fbc6786f-p4nhd             1/1     Running   0          13m
+pod/botcito-component-9fbc6786f-w7j55             1/1     Running   0          13m
+
+NAME                                 TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)    AGE
+service/api-gateway-component        ClusterIP   10.43.8.87      <none>        8080/TCP   15m
+service/botcito-analysis-component   ClusterIP   10.43.160.126   <none>        8091/TCP   9m18s
+service/botcito-component            ClusterIP   10.43.147.102   <none>        8086/TCP   13m
+
+NAME                                                                 POD-SELECTOR                                        AGE
+networkpolicy.networking.k8s.io/api-gateway-component-ingress        app.kubernetes.io/name=api-gateway-component        15m
+networkpolicy.networking.k8s.io/botcito-analysis-component-ingress   app.kubernetes.io/name=botcito-analysis-component   9m16s
+networkpolicy.networking.k8s.io/botcito-component-ingress            app.kubernetes.io/name=botcito-component            13m
+
+NAME                                                    MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+poddisruptionbudget.policy/api-gateway-component        N/A             1                 1                     15m
+poddisruptionbudget.policy/botcito-analysis-component   N/A             1                 1                     9m18s
+poddisruptionbudget.policy/botcito-component            N/A             1                 1                     13m
+$ reinicios totales
+api-gateway-component-7dd4cbc7df-cwdf5 0
+api-gateway-component-7dd4cbc7df-d2q4t 0
+api-gateway-component-7dd4cbc7df-qllbt 0
+botcito-analysis-component-7d6bd95575-c5gp8 0
+botcito-analysis-component-7d6bd95575-plt2f 0
+botcito-analysis-component-7d6bd95575-spmv5 0
+botcito-component-9fbc6786f-lnkrh 0
+botcito-component-9fbc6786f-p4nhd 0
+botcito-component-9fbc6786f-w7j55 0
+$ docker stats --no-stream k3d-insightful-test-server-0
+k3d-insightful-test-server-0 CPU=92.22% MEM=2.248GiB / 3.826GiB
+# 2026-12-12T19:27:51-05:00 Comprobación de lo anterior: objetos con diferencias en kubectl diff -k k8s/etapas/2-botcito
+apps.v1.Deployment.insightfulgames.game-logic-component
+networking.k8s.io.v1.NetworkPolicy.insightfulgames.game-logic-component-ingress
+policy.v1.PodDisruptionBudget.insightfulgames.game-logic-component
+v1.ConfigMap.insightfulgames.game-logic-config
+v1.Service.insightfulgames.game-logic-component
+Todos son de Game Logic (no desplegado a propósito: requiere MongoDB). Gateway y Botcito coinciden con el repositorio.
+# 2026-12-12T19:31:18-05:00 Tras la ronda 4: Pod cliente borrado y k8s/botcito reaplicado; api-gateway-component 3/3 botcito-analysis-component 3/3 botcito-component 3/3 

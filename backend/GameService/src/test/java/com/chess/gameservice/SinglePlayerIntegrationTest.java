@@ -228,6 +228,18 @@ class SinglePlayerIntegrationTest {
 
     // ------------------------------------------------------------ WebSocket
 
+    /** El gateway se conecta sin Origin (resto de pruebas); un navegador que llegue directo se rechaza. */
+    @Test
+    void aBrowserFromAnotherOriginCannotOpenTheInternalSocket() {
+        WebSocketHttpHeaders headers = new WebSocketHttpHeaders();
+        headers.setOrigin("https://evil.example");
+
+        org.junit.jupiter.api.Assertions.assertThrows(java.util.concurrent.ExecutionException.class,
+                () -> new StandardWebSocketClient().execute(new TextWebSocketHandler(), headers,
+                        java.net.URI.create("ws://localhost:" + port + "/internal/single-player/ws/games/x"))
+                        .get(5, java.util.concurrent.TimeUnit.SECONDS));
+    }
+
     @Test
     void connectingSendsTheInitialStateAndTheHubDoesNotPlayForTheClient() throws Exception {
         String id = createLocal();
@@ -277,6 +289,13 @@ class SinglePlayerIntegrationTest {
             assertTrue(over.has("result"), "game_over lleva result aunque sea null");
             assertTrue(over.get("result").isNull());
             assertEquals("account_deleted", over.get("endReason").asText());
+
+            // RabbitMQ entrega al menos una vez: un duplicado repite el mismo final y no cambia nada más
+            int version = state.at("/state/version").asInt();
+            listener.onGameFinished(event(id, "local"));
+            assertEquals(version, socket.next().at("/state/version").asInt());
+            assertEquals("game_over", socket.next().get("type").asText());
+            assertTrue(socket.session.isOpen());
 
             // Un evento multiplayer no le corresponde
             listener.onGameFinished(event(id, "multiplayer"));

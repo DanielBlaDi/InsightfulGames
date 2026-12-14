@@ -17,6 +17,7 @@ from typing import Any
 import aio_pika
 
 from app.config import ANALYSIS_REQUESTED_ROUTING_KEY, TUTOR_EVENTS_EXCHANGE
+from app.logs import describe_error, redact
 from app.timeutils import to_iso, utcnow
 
 LOGGER = logging.getLogger("tutor.events")
@@ -80,11 +81,13 @@ class EventPublisher:
                 aio_pika.ExchangeType.TOPIC,
                 durable=True,
             )
-        except Exception:
-            LOGGER.exception(
-                "No se pudo conectar a RabbitMQ (%s). El Tutor seguirá aceptando "
+        except Exception as exc:
+            # Sin traza: la URL lleva usuario y clave.
+            LOGGER.error(
+                "No se pudo conectar a RabbitMQ (%s): %s. El Tutor seguirá aceptando "
                 "análisis, que quedarán en pending hasta que el worker los recoja.",
-                self._url,
+                redact(self._url),
+                describe_error(exc),
             )
             await self._discard_connection()
             return False

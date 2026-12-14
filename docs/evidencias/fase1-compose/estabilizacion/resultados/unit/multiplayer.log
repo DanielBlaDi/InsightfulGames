@@ -1,0 +1,110 @@
+Unable to find image 'golang:1.24-alpine' locally
+1.24-alpine: Pulling from library/golang
+Digest: sha256:8bee1901f1e530bfb4a7850aa7a479d17ae3a18beb6e09064ed54cfd245b7191
+Status: Downloaded newer image for golang:1.24-alpine
+go: downloading github.com/rabbitmq/amqp091-go v1.10.0
+go: downloading github.com/gorilla/websocket v1.5.3
+?   	insightfulgames/multiplayer-component/cmd/multiplayer	[no test files]
+=== RUN   TestLoadUsesContractDefaults
+--- PASS: TestLoadUsesContractDefaults (0.00s)
+=== RUN   TestLoadRequiresRabbitMQAndValidLogLevel
+--- PASS: TestLoadRequiresRabbitMQAndValidLogLevel (0.00s)
+PASS
+ok  	insightfulgames/multiplayer-component/internal/config	0.006s
+=== RUN   TestDecodeGameStatePreservesOriginalJSON
+--- PASS: TestDecodeGameStatePreservesOriginalJSON (0.00s)
+=== RUN   TestDecodeGameStateRequiresGameAndMatchIDs
+--- PASS: TestDecodeGameStateRequiresGameAndMatchIDs (0.00s)
+PASS
+ok  	insightfulgames/multiplayer-component/internal/domain	0.007s
+=== RUN   TestGetByMatchUsesInternalRoute
+--- PASS: TestGetByMatchUsesInternalRoute (0.01s)
+=== RUN   TestClientReturnsContractError
+--- PASS: TestClientReturnsContractError (0.00s)
+PASS
+ok  	insightfulgames/multiplayer-component/internal/gamelogic	0.029s
+=== RUN   TestHealthEndpointAndUnknownRoute
+--- PASS: TestHealthEndpointAndUnknownRoute (0.00s)
+=== RUN   TestWritePumpSendsGameOverBeforeClosingSocket
+--- PASS: TestWritePumpSendsGameOverBeforeClosingSocket (0.00s)
+=== RUN   TestSocketCloseCodeDistinguishesAuthorizationFromServiceFailure
+=== RUN   TestSocketCloseCodeDistinguishesAuthorizationFromServiceFailure/unauthorized
+=== RUN   TestSocketCloseCodeDistinguishesAuthorizationFromServiceFailure/missing_match
+=== RUN   TestSocketCloseCodeDistinguishesAuthorizationFromServiceFailure/dependency_failure
+--- PASS: TestSocketCloseCodeDistinguishesAuthorizationFromServiceFailure (0.00s)
+    --- PASS: TestSocketCloseCodeDistinguishesAuthorizationFromServiceFailure/unauthorized (0.00s)
+    --- PASS: TestSocketCloseCodeDistinguishesAuthorizationFromServiceFailure/missing_match (0.00s)
+    --- PASS: TestSocketCloseCodeDistinguishesAuthorizationFromServiceFailure/dependency_failure (0.00s)
+=== RUN   TestPublishRouteBroadcastsTheStateWithoutCallingGameLogic
+--- PASS: TestPublishRouteBroadcastsTheStateWithoutCallingGameLogic (0.00s)
+=== RUN   TestPublishRouteSendsGameOverAfterTheFinalState
+--- PASS: TestPublishRouteSendsGameOverAfterTheFinalState (0.00s)
+=== RUN   TestPublishRouteRejectsInvalidRequests
+=== RUN   TestPublishRouteRejectsInvalidRequests/invalid_json
+=== RUN   TestPublishRouteRejectsInvalidRequests/missing_state
+=== RUN   TestPublishRouteRejectsInvalidRequests/state_without_ids
+=== RUN   TestPublishRouteRejectsInvalidRequests/state_of_another_match
+=== RUN   TestPublishRouteRejectsInvalidRequests/match_id_is_not_a_uuid
+--- PASS: TestPublishRouteRejectsInvalidRequests (0.00s)
+    --- PASS: TestPublishRouteRejectsInvalidRequests/invalid_json (0.00s)
+    --- PASS: TestPublishRouteRejectsInvalidRequests/missing_state (0.00s)
+    --- PASS: TestPublishRouteRejectsInvalidRequests/state_without_ids (0.00s)
+    --- PASS: TestPublishRouteRejectsInvalidRequests/state_of_another_match (0.00s)
+    --- PASS: TestPublishRouteRejectsInvalidRequests/match_id_is_not_a_uuid (0.00s)
+=== RUN   TestRestRoutesMovedToTheGateway
+--- PASS: TestRestRoutesMovedToTheGateway (0.00s)
+PASS
+ok  	insightfulgames/multiplayer-component/internal/httpapi	0.013s
+=== RUN   TestRetryCount
+=== RUN   TestRetryCount/missing
+=== RUN   TestRetryCount/int32
+=== RUN   TestRetryCount/negative
+=== RUN   TestRetryCount/wrong_type
+--- PASS: TestRetryCount (0.00s)
+    --- PASS: TestRetryCount/missing (0.00s)
+    --- PASS: TestRetryCount/int32 (0.00s)
+    --- PASS: TestRetryCount/negative (0.00s)
+    --- PASS: TestRetryCount/wrong_type (0.00s)
+PASS
+ok  	insightfulgames/multiplayer-component/internal/messaging	0.011s
+?   	insightfulgames/multiplayer-component/internal/realtime	[no test files]
+=== RUN   TestRestartKeepsAPendingAbandonment
+--- PASS: TestRestartKeepsAPendingAbandonment (0.10s)
+=== RUN   TestRestartDoesNotAbandonAPlayerWhoCameBack
+--- PASS: TestRestartDoesNotAbandonAPlayerWhoCameBack (0.20s)
+=== RUN   TestRecoveryIgnoresWaitingMatches
+--- PASS: TestRecoveryIgnoresWaitingMatches (0.15s)
+=== RUN   TestAbandonmentIsRetriedWhileGameLogicIsDown
+--- PASS: TestAbandonmentIsRetriedWhileGameLogicIsDown (0.09s)
+=== RUN   TestAMoveMadeBeforeTheDeadlineIsNotAnAbandonment
+--- PASS: TestAMoveMadeBeforeTheDeadlineIsNotAnAbandonment (0.25s)
+=== RUN   TestRepeatedGameFinishedIsHarmless
+--- PASS: TestRepeatedGameFinishedIsHarmless (0.05s)
+=== RUN   TestReconnectDeadlineStartsOnlyForAnActiveTurn
+--- PASS: TestReconnectDeadlineStartsOnlyForAnActiveTurn (0.00s)
+=== RUN   TestSocketReconnectRefreshesFinishedStateAndCancelsDeadlines
+--- PASS: TestSocketReconnectRefreshesFinishedStateAndCancelsDeadlines (0.00s)
+=== RUN   TestReconnectDeadlineRefreshesGameFinishedAction
+--- PASS: TestReconnectDeadlineRefreshesGameFinishedAction (0.00s)
+=== RUN   TestPublishUpdatesTheSessionAndBroadcastsTheState
+--- PASS: TestPublishUpdatesTheSessionAndBroadcastsTheState (0.00s)
+=== RUN   TestPublishIncludesTheLastMoveWhenThereIsOne
+--- PASS: TestPublishIncludesTheLastMoveWhenThereIsOne (0.00s)
+=== RUN   TestPublishOfAFinishedGameSendsStateThenGameOverAndCancelsDeadlines
+--- PASS: TestPublishOfAFinishedGameSendsStateThenGameOverAndCancelsDeadlines (0.00s)
+=== RUN   TestPublishCanSkipGameOver
+--- PASS: TestPublishCanSkipGameOver (0.05s)
+=== RUN   TestAStalePublishIsIgnoredAndTheSameVersionIsAccepted
+--- PASS: TestAStalePublishIsIgnoredAndTheSameVersionIsAccepted (0.05s)
+=== RUN   TestPublishValidatesTheRequest
+--- PASS: TestPublishValidatesTheRequest (0.00s)
+=== RUN   TestPublishNeverCallsGameLogic
+--- PASS: TestPublishNeverCallsGameLogic (0.00s)
+=== RUN   TestTheHubOnlyAnswersPingAndIgnoresGameActions
+--- PASS: TestTheHubOnlyAnswersPingAndIgnoresGameActions (16.36s)
+=== RUN   TestPublishSendsEventsAfterTheStateAndBeforeGameOver
+--- PASS: TestPublishSendsEventsAfterTheStateAndBeforeGameOver (0.04s)
+=== RUN   TestPublishRejectsUnsupportedEventsWithoutTouchingTheSession
+--- PASS: TestPublishRejectsUnsupportedEventsWithoutTouchingTheSession (0.00s)
+PASS
+ok  	insightfulgames/multiplayer-component/internal/service	17.373s

@@ -1,0 +1,8 @@
+2026-12-12T18:11:46.719+00:00 === mysql
+2026-12-12T18:12:06.114+00:00 OK    [mysql] sin MySQL el login falla con 5xx controlado — (503, '{"error":{"code":"SERVICES_UNAVAILABLE","message":"El servicio destino no respondió a tiempo"}}', '15.0s')
+2026-12-12T18:12:06.162+00:00 OK    [mysql] una sesión ya emitida sigue sirviendo para jugar — 1
+2026-12-12T18:14:20.496+00:00 OK    [mysql] Auth pasa a no sano — 149s
+2026-12-12T18:14:30.612+00:00 OK    [mysql] Auth se recupera solo — 10s
+2026-12-12T18:14:30.708+00:00 OK    [mysql] el usuario sigue existiendo
+2026-12-12T18:14:31.439+00:00 stack sano al cerrar el grupo: True (0.3s)
+2026-12-12T18:14:31.440+00:00 TOTAL 5 OK, 0 fallos

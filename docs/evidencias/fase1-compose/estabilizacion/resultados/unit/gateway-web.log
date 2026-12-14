@@ -1,0 +1,31 @@
+Unable to find image 'python:3.10-slim' locally
+3.10-slim: Pulling from library/python
+Digest: sha256:6ff506466f8b1e981719b468cc0023b8ef000b983cdec0eafe119d01f379e31d
+Status: Downloaded newer image for python:3.10-slim
+WARNING: The directory '/tmp/h/.cache/pip' or its parent directory is not owned or is not writable by the current user. The cache has been disabled. Check the permissions and owner of that directory. If executing pip with sudo, you should use sudo's -H flag.
+
+[notice] A new release of pip is available: 23.0.1 -> 26.3.1
+[notice] To update, run: pip install --upgrade pip
+........................................................................ [ 19%]
+........................................................................ [ 39%]
+........................................................................ [ 58%]
+........................................................................ [ 78%]
+........................................................................ [ 97%]
+........                                                                 [100%]
+=============================== warnings summary ===============================
+../../usr/local/lib/python3.10/site-packages/starlette/testclient.py:41
+  /usr/local/lib/python3.10/site-packages/starlette/testclient.py:41: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    [], typing.ContextManager[anyio.abc.BlockingPortal]
+
+tests/test_account_saga.py: 37 warnings
+tests/test_gateway.py: 30 warnings
+tests/test_mp_ws_frames.py: 4 warnings
+tests/test_multiplayer_flows.py: 83 warnings
+tests/test_single_player_flows.py: 49 warnings
+tests/test_tutor_flows.py: 53 warnings
+tests/test_ws_frames.py: 8 warnings
+  /usr/local/lib/python3.10/site-packages/httpx/_client.py:680: DeprecationWarning: The 'app' shortcut is now deprecated. Use the explicit style 'transport=WSGITransport(app=...)' instead.
+    warnings.warn(message, DeprecationWarning)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+368 passed, 265 warnings in 7.99s

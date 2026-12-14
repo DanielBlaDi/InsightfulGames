@@ -1,0 +1,20 @@
+# Marcas del API server, ronda 2 (resolución de 1 s). Reemplazo: api-gateway-component-7dd4cbc7df-d2q4t
+19:23:21.570 ACCION kubectl delete pod api-gateway-component-7dd4cbc7df-dd8bs --wait=false
+creado=2026-12-13T00:23:22Z
+iniciado=2026-12-13T00:23:26Z
+Ready=2026-12-13T00:23:40Z
+<nil>                  api-gateway-component-7dd4cbc7df-dd8bs        Scheduled           Successfully assigned insightfulgames/api-gateway-component-7dd4cbc7df-dd8bs to k3d-insightful-test-server-0
+<nil>                  api-gateway-component-7dd4cbc7df-d2q4t        Scheduled           Successfully assigned insightfulgames/api-gateway-component-7dd4cbc7df-d2q4t to k3d-insightful-test-server-0
+2026-12-13T00:13:14Z   api-gateway-component-7dd4cbc7df              SuccessfulCreate    Created pod: api-gateway-component-7dd4cbc7df-dd8bs
+2026-12-13T00:13:18Z   api-gateway-component-7dd4cbc7df-dd8bs        Pulled              Container image "api-gateway-component:dev" already present on machine and can be accessed by the pod
+2026-12-13T00:13:19Z   api-gateway-component-7dd4cbc7df-dd8bs        Created             Container created
+2026-12-13T00:13:19Z   api-gateway-component-7dd4cbc7df-dd8bs        Started             Container started
+2026-12-13T00:13:26Z   api-gateway-component-7dd4cbc7df-dd8bs        Unhealthy           Startup probe failed: Get "http://10.42.0.10:8080/health": dial tcp 10.42.0.10:8080: connect: connection refused
+2026-12-13T00:16:26Z   api-gateway-component-7dd4cbc7df-dd8bs        Unhealthy           Readiness probe failed: Get "http://10.42.0.10:8080/health": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+2026-12-13T00:23:22Z   api-gateway-component-7dd4cbc7df              SuccessfulCreate    Created pod: api-gateway-component-7dd4cbc7df-d2q4t
+2026-12-13T00:23:22Z   api-gateway-component-7dd4cbc7df-dd8bs        Killing             Stopping container api-gateway
+2026-12-13T00:23:25Z   api-gateway-component-7dd4cbc7df-d2q4t        Pulled              Container image "api-gateway-component:dev" already present on machine and can be accessed by the pod
+2026-12-13T00:23:26Z   api-gateway-component-7dd4cbc7df-d2q4t        Created             Container created
+2026-12-13T00:23:26Z   api-gateway-component-7dd4cbc7df-d2q4t        Started             Container started
+2026-12-13T00:23:33Z   api-gateway-component-7dd4cbc7df-dd8bs        Unhealthy           Readiness probe failed: Get "http://10.42.0.10:8080/health": dial tcp 10.42.0.10:8080: connect: connection refused
+2026-12-13T00:23:37Z   api-gateway-component-7dd4cbc7df-d2q4t        Unhealthy           Startup probe failed: Get "http://10.42.0.19:8080/health": dial tcp 10.42.0.19:8080: connect: connection refused

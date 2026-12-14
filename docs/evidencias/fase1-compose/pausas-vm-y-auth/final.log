@@ -1,0 +1,5 @@
+11:55:09 antes 0 web 36/36 3.4s sin errores limpio []
+11:55:09 antes 0 movil 15/15 0.6s sin errores limpio []
+11:55:16 antes 1 web 36/36 4.0s sin errores limpio []
+11:55:16 antes 1 movil 15/15 0.6s sin errores limpio []
+11:55:58 A_auth_sin_mysql 0 LIMPIA [] {"estados": ["0.0s:0 running exit=0", "5.8s:1 restarting exit=1", "6.1s:1 running exit=0", "10.9s:2 restarting exit=1", "11.2s:2 running exit=0", "15.7s:3 restarting exit=1", "16.2s:3 running exit=0", "20.9s:4 restarting exit=1", "21.8s:4 running exit=0"], "mysql_listo_s": 2.2, "auth_ready_tras_mysql_s": 8.3, "reinicios": "5", "login": [401, 0.42]}

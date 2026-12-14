@@ -1,0 +1,73 @@
+# Al gateway móvil solo llega reverse-proxy-mobile.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-gateway-mobile-ingress
+  labels:
+    app.kubernetes.io/name: api-gateway-mobile
+    app.kubernetes.io/component: api-gateway-mobile
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: api-gateway-mobile
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: reverse-proxy-mobile
+      ports:
+        - protocol: TCP
+          port: 8090
+---
+# Los cinco servicios de su ConfigMap.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-gateway-mobile-egress
+  labels:
+    app.kubernetes.io/name: api-gateway-mobile
+    app.kubernetes.io/component: api-gateway-mobile
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: api-gateway-mobile
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: auth-component
+      ports:
+        - protocol: TCP
+          port: 8081
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: game-logic-component
+      ports:
+        - protocol: TCP
+          port: 8082
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: single-player-component
+      ports:
+        - protocol: TCP
+          port: 8083
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: tutor-component
+      ports:
+        - protocol: TCP
+          port: 8085
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: profile-stats-component
+      ports:
+        - protocol: TCP
+          port: 8087

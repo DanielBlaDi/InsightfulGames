@@ -1,0 +1,19 @@
+# Service interno del API Gateway web. ClusterIP: solo accesible dentro del clúster (sin NodePort, LoadBalancer
+# ni Ingress). Mismo nombre y puerto que en Compose (api-gateway-component:8080), así reverse-proxy-web lo
+# encontrará igual cuando se migre. Reparte las conexiones entre las réplicas Ready.
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway-component
+  labels:
+    app.kubernetes.io/name: api-gateway-component
+    app.kubernetes.io/component: api-gateway-web
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: api-gateway-component
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP

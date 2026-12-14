@@ -22,6 +22,7 @@ from app.messaging import (
     ACTION_DLQ,
     ACTION_RETRY,
     HandlerAction,
+    failure_action,
 )
 
 LOGGER = logging.getLogger("analysis-worker.broker")
@@ -125,7 +126,9 @@ class RabbitMQBroker:
             raise
         except Exception:
             LOGGER.exception("Error inesperado manejando un mensaje")
-            action = HandlerAction(ACTION_REQUEUE)
+            # Nunca requeue directo: un mensaje que siempre falla volvería al instante y sin
+            # límite. Pasa por .wait y, agotados los intentos, termina en .dlq.
+            action = failure_action(message.headers)
 
         try:
             if action.kind == ACTION_ACK:

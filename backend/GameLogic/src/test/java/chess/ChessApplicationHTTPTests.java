@@ -77,10 +77,10 @@ public class ChessApplicationHTTPTests{
 	private static final String INITIAL_BOARD_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 	private static final String FEN_AFTER_E4 = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1";
 
-	/**Stubs the repository so that the given match can be found by id, and so that save() returns what it receives. Since the Match object is mutated in place, later requests see the moves of earlier ones.*/
+	/**Stubs the repository so that the given match can be found by id, and so that conditional writes succeed. Since the Match object is mutated in place, later requests see the moves of earlier ones.*/
 	private Match givenStoredMatch(Match match){
 		when(repository.findByGameId(match.getGameId())).thenReturn(Optional.of(match));
-		when(repository.save(any(Match.class))).thenAnswer(invocation -> invocation.getArgument(0));
+		when(repository.replaceIfUnchanged(any(Match.class), any())).thenReturn(true);
 
 		return match;
 	}

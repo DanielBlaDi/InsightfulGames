@@ -1,0 +1,12 @@
+# 2026-12-12T19:00:00-05:00 commit dce5153bf8ae
+$ kubectl config current-context
+k3d-insightful-test
+$ kubectl version
+Client Version: v1.36.1
+Kustomize Version: v5.8.1
+Server Version: v1.35.5+k3s1
+$ kubectl get nodes -o wide
+NAME                           STATUS   ROLES           AGE   VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE           KERNEL-VERSION                     CONTAINER-RUNTIME
+k3d-insightful-test-server-0   Ready    control-plane   25h   v1.35.5+k3s1   172.18.0.3    <none>        K3s v1.35.5+k3s1   6.6.87.2-microsoft-standard-WSL2   containerd://2.2.3-k3s1
+$ docker inspect k3d-insightful-test-server-0 (args)
+["server","--disable=traefik","--disable=metrics-server","--tls-san","0.0.0.0"]

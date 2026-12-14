@@ -1,0 +1,111 @@
+# 2026-12-12T20:42:03-05:00 Desbloqueo del rolling update: los Pods nuevos de Botcito quedaron Pending por CPU
+Causa: el apply devolvió Botcito análisis a 3 réplicas con la plantilla anterior antes de crear las nuevas,
+y con maxUnavailable 0 cada Deployment necesita 250m libres para su Pod nuevo. El nodo tenía 100m.
+$ kubectl config current-context
+k3d-insightful-test
+$ kubectl get pods (antes)
+api-gateway-component-6f4c87c5bb-dmj4n        1/1   Running   0     9m30s
+api-gateway-component-6f4c87c5bb-ln2j4        1/1   Running   0     9m7s
+api-gateway-component-6f4c87c5bb-v5mfh        1/1   Running   0     9m59s
+botcito-analysis-component-6bc876dc95-xrq4r   0/1   Pending   0     9m57s
+botcito-analysis-component-7d6bd95575-jvbzt   1/1   Running   0     71m
+botcito-analysis-component-7d6bd95575-k4l6z   1/1   Running   0     9m59s
+botcito-analysis-component-7d6bd95575-nv4br   1/1   Running   0     9m58s
+botcito-component-74b97f96fc-lnqpj            0/1   Pending   0     9m58s
+botcito-component-9fbc6786f-7jjdn             1/1   Running   0     50m
+botcito-component-9fbc6786f-bfmgw             1/1   Running   0     54m
+botcito-component-9fbc6786f-w7j55             1/1   Running   0     87m
+
+$ kubectl scale deploy/botcito-analysis-component --replicas=1   (temporal)
+deployment.apps/botcito-analysis-component scaled
+$ kubectl rollout status deploy/botcito-component
+Waiting for deployment "botcito-component" rollout to finish: 1 out of 3 new replicas have been updated...
+error: deployment "botcito-component" exceeded its progress deadline
+$ kubectl rollout status deploy/botcito-analysis-component
+Waiting for deployment "botcito-analysis-component" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "botcito-analysis-component" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "botcito-analysis-component" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "botcito-analysis-component" rollout to finish: 1 old replicas are pending termination...
+deployment "botcito-analysis-component" successfully rolled out
+
+$ kubectl apply -k k8s/desarrollo/k3d   (vuelve a 3 réplicas de análisis)
+namespace/insightfulgames unchanged
+configmap/api-gateway-web-config unchanged
+configmap/botcito-analysis-config unchanged
+configmap/botcito-config unchanged
+configmap/insightfulgames-acceso unchanged
+service/api-gateway-component unchanged
+service/botcito-analysis-component unchanged
+service/botcito-component unchanged
+deployment.apps/api-gateway-component unchanged
+deployment.apps/botcito-analysis-component configured
+deployment.apps/botcito-component unchanged
+poddisruptionbudget.policy/api-gateway-component configured
+poddisruptionbudget.policy/botcito-analysis-component configured
+poddisruptionbudget.policy/botcito-component configured
+networkpolicy.networking.k8s.io/api-gateway-component-egress unchanged
+networkpolicy.networking.k8s.io/api-gateway-component-ingress unchanged
+networkpolicy.networking.k8s.io/botcito-analysis-component-ingress unchanged
+networkpolicy.networking.k8s.io/botcito-component-ingress unchanged
+networkpolicy.networking.k8s.io/denegar-por-defecto unchanged
+networkpolicy.networking.k8s.io/desarrollo-salida-pod-prueba unchanged
+networkpolicy.networking.k8s.io/permitir-dns unchanged
+Waiting for deployment "botcito-analysis-component" rollout to finish: 1 of 3 updated replicas are available...
+Waiting for deployment "botcito-analysis-component" rollout to finish: 1 of 3 updated replicas are available...
+Waiting for deployment "botcito-analysis-component" rollout to finish: 2 of 3 updated replicas are available...
+deployment "botcito-analysis-component" successfully rolled out
+
+$ kubectl get deploy,pods -o wide
+NAME                         READY   UP-TO-DATE   AVAILABLE   AGE
+api-gateway-component        3/3     3            3           91m
+botcito-analysis-component   3/3     3            3           85m
+botcito-component            3/3     3            3           89m
+NAME                                          READY   STATUS    RESTARTS   AGE   IP           NODE                           NOMINATED NODE   READINESS GATES
+api-gateway-component-6f4c87c5bb-dmj4n        1/1     Running   0          11m   10.42.0.31   k3d-insightful-test-server-0   <none>           <none>
+api-gateway-component-6f4c87c5bb-ln2j4        1/1     Running   0          10m   10.42.0.32   k3d-insightful-test-server-0   <none>           <none>
+api-gateway-component-6f4c87c5bb-v5mfh        1/1     Running   0          11m   10.42.0.28   k3d-insightful-test-server-0   <none>           <none>
+botcito-analysis-component-6bc876dc95-bst2w   1/1     Running   0          46s   10.42.0.37   k3d-insightful-test-server-0   <none>           <none>
+botcito-analysis-component-6bc876dc95-mg6jj   1/1     Running   0          46s   10.42.0.35   k3d-insightful-test-server-0   <none>           <none>
+botcito-analysis-component-6bc876dc95-xrq4r   1/1     Running   0          11m   10.42.0.34   k3d-insightful-test-server-0   <none>           <none>
+botcito-component-74b97f96fc-lnqpj            1/1     Running   0          11m   10.42.0.33   k3d-insightful-test-server-0   <none>           <none>
+botcito-component-74b97f96fc-qcn2q            0/1     Pending   0          18s   <none>       <none>                         <none>           <none>
+botcito-component-74b97f96fc-vvnkw            1/1     Running   0          60s   10.42.0.36   k3d-insightful-test-server-0   <none>           <none>
+botcito-component-9fbc6786f-bfmgw             1/1     Running   0          56m   10.42.0.25   k3d-insightful-test-server-0   <none>           <none>
+
+# 2026-12-12T20:43:51-05:00 Segundo desbloqueo: el último Pod nuevo de botcito-component quedó Pending al volver análisis a 3
+antes de terminar su rolling update.
+$ kubectl scale deploy/botcito-analysis-component --replicas=2   (temporal)
+deployment.apps/botcito-analysis-component scaled
+$ kubectl rollout status deploy/botcito-component
+Waiting for deployment "botcito-component" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "botcito-component" rollout to finish: 1 old replicas are pending termination...
+deployment "botcito-component" successfully rolled out
+$ kubectl get pods -l app.kubernetes.io/name=botcito-component
+botcito-component-74b97f96fc-lnqpj   1/1   Running       0     12m
+botcito-component-74b97f96fc-qcn2q   1/1   Running       0     47s
+botcito-component-74b97f96fc-vvnkw   1/1   Running       0     89s
+botcito-component-9fbc6786f-bfmgw    1/1   Terminating   0     56m
+
+$ kubectl apply -k k8s/desarrollo/k3d   (análisis vuelve a 3)
+deployment.apps/botcito-analysis-component configured
+poddisruptionbudget.policy/api-gateway-component configured
+poddisruptionbudget.policy/botcito-analysis-component configured
+poddisruptionbudget.policy/botcito-component configured
+Waiting for deployment "botcito-analysis-component" rollout to finish: 2 of 3 updated replicas are available...
+deployment "botcito-analysis-component" successfully rolled out
+
+$ kubectl get deploy,pods -o wide
+NAME                         READY   UP-TO-DATE   AVAILABLE   AGE
+api-gateway-component        3/3     3            3           92m
+botcito-analysis-component   3/3     3            3           86m
+botcito-component            3/3     3            3           90m
+NAME                                          READY   STATUS    RESTARTS   AGE    IP           NODE                           NOMINATED NODE   READINESS GATES
+api-gateway-component-6f4c87c5bb-dmj4n        1/1     Running   0          11m    10.42.0.31   k3d-insightful-test-server-0   <none>           <none>
+api-gateway-component-6f4c87c5bb-ln2j4        1/1     Running   0          11m    10.42.0.32   k3d-insightful-test-server-0   <none>           <none>
+api-gateway-component-6f4c87c5bb-v5mfh        1/1     Running   0          12m    10.42.0.28   k3d-insightful-test-server-0   <none>           <none>
+botcito-analysis-component-6bc876dc95-mg6jj   1/1     Running   0          96s    10.42.0.35   k3d-insightful-test-server-0   <none>           <none>
+botcito-analysis-component-6bc876dc95-s6kwp   1/1     Running   0          17s    10.42.0.39   k3d-insightful-test-server-0   <none>           <none>
+botcito-analysis-component-6bc876dc95-xrq4r   1/1     Running   0          12m    10.42.0.34   k3d-insightful-test-server-0   <none>           <none>
+botcito-component-74b97f96fc-lnqpj            1/1     Running   0          12m    10.42.0.33   k3d-insightful-test-server-0   <none>           <none>
+botcito-component-74b97f96fc-qcn2q            1/1     Running   0          68s    10.42.0.38   k3d-insightful-test-server-0   <none>           <none>
+botcito-component-74b97f96fc-vvnkw            1/1     Running   0          110s   10.42.0.36   k3d-insightful-test-server-0   <none>           <none>

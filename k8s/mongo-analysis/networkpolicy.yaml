@@ -1,0 +1,52 @@
+# A MongoDB solo llegan Tutor y analysis-worker (los que lo usan en compose.yaml), los propios miembros (replicación,
+# elecciones y el contenedor rs-init, que vive dentro de los Pods mongo-analysis) y su tarea de respaldo.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mongo-analysis-ingress
+  labels:
+    app.kubernetes.io/name: mongo-analysis
+    app.kubernetes.io/component: analysis-db
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mongo-analysis
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values:
+                  - tutor-component
+                  - analysis-worker
+                  - mongo-analysis
+                  - respaldo-mongo-analysis
+      ports:
+        - protocol: TCP
+          port: 27017
+---
+# Los miembros solo salen hacia los otros miembros.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mongo-analysis-egress
+  labels:
+    app.kubernetes.io/name: mongo-analysis
+    app.kubernetes.io/component: analysis-db
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mongo-analysis
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mongo-analysis
+      ports:
+        - protocol: TCP
+          port: 27017

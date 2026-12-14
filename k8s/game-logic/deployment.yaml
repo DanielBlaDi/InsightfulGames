@@ -1,0 +1,132 @@
+# Game Logic: 3 réplicas sin estado propio. Todo el estado de las partidas vive en UN SOLO MongoDB lógico: las tres
+# réplicas reciben la misma MONGO_URL (mismo host, misma base y mismo usuario) desde el Secret game-logic-secrets;
+# no se crea ninguna base por réplica. MongoDB es el Replica Set de k8s/mongo.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: game-logic-component
+  labels:
+    app.kubernetes.io/name: game-logic-component
+    app.kubernetes.io/component: game-logic
+spec:
+  replicas: 3
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: game-logic-component
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: game-logic-component
+        app.kubernetes.io/component: game-logic
+        app.kubernetes.io/part-of: insightfulgames
+        insightfulgames.io/zone: private-back     # equivalente lógico de la red private_back
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false                  # sin variables *_PORT=tcp://... de los Services en el entorno
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: game-logic-component
+      terminationGracePeriodSeconds: 40          # Spring Boot termina las peticiones en curso al recibir SIGTERM
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001                          # USER 10001:10001 de backend/GameLogic/Dockerfile
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # Al arrancar crea los índices en MongoDB; sin él termina y Kubernetes espacia los reinicios hasta 5 min.
+        # Basta con que responda un miembro: si todavía no hay primario, lo cubren el driver y la startupProbe.
+        - name: esperar-mongo
+          image: game-logic-component:dev
+          command:
+            - bash
+            - -c
+            - |
+              while true; do
+                for i in 0 1 2; do
+                  if timeout 3 bash -c "exec 3<>/dev/tcp/mongo-$i.mongo-headless/27017" 2>/dev/null; then exit 0; fi
+                done
+                echo "esperando a MongoDB"; sleep 3
+              done
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+      containers:
+        - name: game-logic
+          image: game-logic-component:dev       # se sustituye en kustomization.yaml (registro de imágenes del clúster)
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8082
+          envFrom:
+            - configMapRef:
+                name: game-logic-config
+          env:
+            # Misma cadena para las 3 réplicas: lista de miembros + replicaSet=rs0 (k8s/VARIABLES.md)
+            - name: MONGO_URL
+              valueFrom:
+                secretKeyRef:
+                  name: game-logic-secrets
+                  key: MONGO_URL
+            - name: RABBITMQ_URL
+              valueFrom:
+                secretKeyRef:
+                  name: game-logic-secrets
+                  key: RABBITMQ_URL
+          # Valores iniciales (ver README, "Recursos"): Spring Boot 4 + JVM 21.
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+          # GET /health (MatchController) devuelve {"status":"ok"} fijo: indica que Spring Boot terminó de arrancar
+          # y atiende HTTP. GET /ready comprueba además MongoDB: sin base, la réplica sale del Service pero no se
+          # reinicia. RabbitMQ no cuenta para /ready: los eventos esperan en el outbox.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36                # hasta 180 s: JVM + Spring + índices de MongoDB
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]

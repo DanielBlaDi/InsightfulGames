@@ -1,0 +1,72 @@
+# Transformaciones comunes que aplica cada componente: etiquetas, imágenes propias y credencial del registro.
+# Único lugar donde se definen las 15 imágenes propias. Convención: docker.io/<espacio>/insightfulgames-<servicio>:<commit>
+#
+# PENDIENTE (k8s/IMAGENES.md):
+#   <PENDIENTE_ORGANIZACION_DOCKER_HUB>  espacio de Docker Hub; si no hay organización, <PENDIENTE_USUARIO_DOCKER_HUB>.
+#   <PENDIENTE_COMMIT>                   git rev-parse --short=12 HEAD del código construido. Nunca "dev" ni "latest".
+# Las 5 imágenes externas no se tocan: cada manifiesto las fija por digest, igual que compose.yaml.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: insightfulgames
+      app.kubernetes.io/managed-by: kustomize
+    includeSelectors: false
+
+# Secret "dockerhub" (IMAGENES.md). Solo hace falta si los repositorios son privados; si no existe, se ignora.
+patches:
+  - target:
+      kind: Deployment
+    patch: |-
+      - op: add
+        path: /spec/template/spec/imagePullSecrets
+        value:
+          - name: dockerhub
+
+images:
+  - name: reverse-proxy-web
+    newName: docker.io/danielbladi/insightfulgames-reverse-proxy-web
+    newTag: b61c15f64927
+  - name: reverse-proxy-mobile
+    newName: docker.io/danielbladi/insightfulgames-reverse-proxy-mobile
+    newTag: b61c15f64927
+  - name: frontend
+    newName: docker.io/danielbladi/insightfulgames-frontend
+    newTag: b61c15f64927
+  - name: api-gateway-component
+    newName: docker.io/danielbladi/insightfulgames-api-gateway-component
+    newTag: b61c15f64927
+  - name: api-gateway-mobile
+    newName: docker.io/danielbladi/insightfulgames-api-gateway-mobile
+    newTag: b61c15f64927
+  - name: auth-component
+    newName: docker.io/danielbladi/insightfulgames-auth-component
+    newTag: b61c15f64927
+  - name: game-logic-component
+    newName: docker.io/danielbladi/insightfulgames-game-logic-component
+    newTag: b61c15f64927
+  - name: single-player-component
+    newName: docker.io/danielbladi/insightfulgames-single-player-component
+    newTag: b61c15f64927
+  - name: multiplayer-component
+    newName: docker.io/danielbladi/insightfulgames-multiplayer-component
+    newTag: b61c15f64927
+  - name: tutor-component
+    newName: docker.io/danielbladi/insightfulgames-tutor-component
+    newTag: b61c15f64927
+  - name: botcito-component
+    newName: docker.io/danielbladi/insightfulgames-botcito-component
+    newTag: b61c15f64927
+  - name: botcito-analysis-component
+    newName: docker.io/danielbladi/insightfulgames-botcito-analysis-component
+    newTag: b61c15f64927
+  - name: profile-stats-component
+    newName: docker.io/danielbladi/insightfulgames-profile-stats-component
+    newTag: b61c15f64927
+  - name: timeout-worker
+    newName: docker.io/danielbladi/insightfulgames-timeout-worker
+    newTag: b61c15f64927
+  - name: analysis-worker
+    newName: docker.io/danielbladi/insightfulgames-analysis-worker
+    newTag: b61c15f64927

@@ -1,0 +1,19 @@
+# 2026-12-12T19:53:00-05:00 P1 Botcito ronda 2: datos de la API y análisis del cliente
+Borrado forzado de botcito-component-9fbc6786f-p4nhd: 19:51:37.695 hora local (00:51:37 UTC)
+$ kubectl get pod botcito-component-9fbc6786f-7jjdn
+creationTimestamp=2026-12-13T00:51:40Z
+startedAt=2026-12-13T00:51:50Z
+PodReadyToStartContainers=2026-12-13T00:51:50Z
+Initialized=2026-12-13T00:51:41Z
+Ready=2026-12-13T00:52:08Z
+ContainersReady=2026-12-13T00:52:08Z
+PodScheduled=2026-12-13T00:51:41Z
+
+## Cliente (24-p1-botcito-ronda2-cliente.txt)
+Líneas: 56; /health con fallo: 0; /best-move con fallo: 0
+
+## Solicitudes POST /best-move por Pod en la ventana del cliente (00:51:34.696 a 00:52:48.157 UTC), según sus logs
+7jjdn: 9
+bfmgw: 24
+w7j55: 20
+Suma en Pods vivos: 53. El Pod borrado (p4nhd) ya no tiene logs; la diferencia con las líneas del cliente corresponde a él.

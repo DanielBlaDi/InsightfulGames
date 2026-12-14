@@ -60,7 +60,7 @@ public class UntimedMatchHTTPTests {
 			List.of(new Participant(USER_ID, "white"), new Participant(USER_ID, "black")));
 		match.startClock();
 		when(repository.findByGameId(match.getGameId())).thenReturn(Optional.of(match));
-		when(repository.save(any(Match.class))).thenAnswer(invocation -> invocation.getArgument(0));
+		when(repository.replaceIfUnchanged(any(Match.class), any())).thenReturn(true);
 		return match;
 	}
 

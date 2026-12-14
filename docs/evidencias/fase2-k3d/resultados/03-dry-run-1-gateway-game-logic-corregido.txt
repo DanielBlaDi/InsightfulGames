@@ -1,0 +1,15 @@
+# 2026-12-12T19:02:58-05:00 commit base dce5153bf8ae + corrección de comun/
+$ kubectl apply -k k8s/etapas/1-gateway-game-logic --dry-run=server --validate=strict
+namespace/insightfulgames unchanged (server dry run)
+configmap/api-gateway-web-config created (server dry run)
+configmap/game-logic-config created (server dry run)
+configmap/insightfulgames-origen-publico unchanged (server dry run)
+service/api-gateway-component created (server dry run)
+service/game-logic-component created (server dry run)
+deployment.apps/api-gateway-component created (server dry run)
+deployment.apps/game-logic-component created (server dry run)
+poddisruptionbudget.policy/api-gateway-component created (server dry run)
+poddisruptionbudget.policy/game-logic-component created (server dry run)
+networkpolicy.networking.k8s.io/api-gateway-component-ingress created (server dry run)
+networkpolicy.networking.k8s.io/game-logic-component-ingress created (server dry run)
+exit=0

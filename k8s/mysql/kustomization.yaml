@@ -1,0 +1,23 @@
+# MySQL de Auth: 1 principal y 2 réplicas, una por nodo. Necesita el Secret mysql-credentials.
+# 01-init.sql es copia de database/auth/01-init.sql: Kustomize no lee archivos de fuera de su carpeta (validar_k8s.py
+# comprueba que son iguales).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: insightfulgames
+resources:
+  - statefulset.yaml
+  - services.yaml
+  - pdb.yaml
+  - networkpolicy.yaml
+configMapGenerator:
+  - name: mysql-scripts
+    files:
+      - arranque.sh
+      - replica.sh
+      - readiness.sh
+      - 01-init.sql
+      - 02-replicacion.sh
+generatorOptions:
+  disableNameSuffixHash: true
+components:
+  - ../transformaciones

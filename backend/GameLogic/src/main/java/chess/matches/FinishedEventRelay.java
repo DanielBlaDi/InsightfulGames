@@ -2,6 +2,7 @@ package chess.matches;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,12 +17,19 @@ import org.springframework.scheduling.annotation.Scheduled;
  * Reenvía los game.finished pendientes del outbox (Match.finishedEventPublished = false). Cubre el
  * broker caído y el reinicio del proceso antes de la confirmación. Deja un margen para no competir
  * con el envío inmediato que hace el controlador al terminar la partida.
+ *
+ * Con varias instancias, cada evento lo reserva una sola (claimPendingFinishedEvent). La garantía sigue siendo
+ * al menos una vez: si el broker recibe el mensaje pero la confirmación se pierde, se reenvía con el mismo
+ * eventId, así que los consumidores deben tolerar repetidos.
  */
 @Configuration
 @EnableScheduling
 public class FinishedEventRelay{
     private static final Logger log = LoggerFactory.getLogger(FinishedEventRelay.class);
     private static final Duration GRACE = Duration.ofSeconds(5);
+    /** Plazo para recibir la confirmación del broker. Si no llega, cualquier instancia puede reintentarlo. */
+    static final Duration CLAIM = Duration.ofSeconds(30);
+    private static final int MAX_PER_CYCLE = 100;
 
     private final MatchRepository repository;
     private final RabbitPublisher publisher;
@@ -39,14 +47,16 @@ public class FinishedEventRelay{
 
     @Scheduled(initialDelayString = "${game-events.relay-initial-delay-ms:15000}", fixedDelayString = "${game-events.relay-interval-ms:10000}")
     public void relayPending(){
-        Instant limit = Instant.now().minus(GRACE);
         int sent = 0;
         try{
-            for(Match match : repository.findTop100ByFinishedEventPublishedFalseOrderByFinishedAtAsc()){
-                if(match.getFinishedAt() != null && match.getFinishedAt().isBefore(limit)){
-                    publisher.publishFinished(match);
-                    sent++;
+            while(sent < MAX_PER_CYCLE){
+                Instant now = Instant.now();
+                Optional<Match> claimed = repository.claimPendingFinishedEvent(now.minus(GRACE), now, now.plus(CLAIM));
+                if(claimed.isEmpty()){
+                    break;
                 }
+                publisher.publishFinished(claimed.get());
+                sent++;
             }
         }catch(RuntimeException e){
             log.warn("Relay de game.finished: {}", e.getMessage());

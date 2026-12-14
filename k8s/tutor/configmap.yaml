@@ -1,0 +1,18 @@
+# Configuración NO secreta del Tutor. MONGO_ANALYSIS_URL y RABBITMQ_URL llegan del Secret tutor-secrets.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tutor-config
+  labels:
+    app.kubernetes.io/name: tutor-component
+    app.kubernetes.io/component: tutor
+data:
+  PORT: "8085"
+  MONGO_ANALYSIS_DATABASE: insightful_analysis
+  ENGINE_VERSION: stockfish-15.1             # la versión instalada en la imagen de Botcito
+  ANALYSIS_DEPTH_DEFAULT: "15"
+  ANALYSIS_DEPTH_MAX: "18"                   # igual en Botcito análisis y analysis-worker
+  ANALYSIS_MAX_REACTIVATIONS: "3"
+  LLM_PROVIDER: mock
+  HTTP_TIMEOUT: "15"
+  LOG_LEVEL: INFO

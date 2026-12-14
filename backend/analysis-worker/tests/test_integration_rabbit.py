@@ -83,7 +83,8 @@ async def _wait_for_messages(
 async def rabbit():
     broker = RabbitMQBroker(RABBITMQ_TEST_URL, timeout=10.0)
     await broker.start()
-    connection = await aio_pika.connect_robust(RABBITMQ_TEST_URL, timeout=10.0)
+    # No connect_robust: su declare_queue pasivo devuelve un recuento guardado, no el del broker.
+    connection = await aio_pika.connect(RABBITMQ_TEST_URL, timeout=10.0)
     channel = await connection.channel()
     async with httpx.AsyncClient(
         base_url=RABBITMQ_MANAGEMENT_URL,
@@ -166,7 +167,7 @@ async def test_topology_matches_the_contract(rabbit):
 
 
 async def test_tutor_event_reaches_main_queue(rabbit):
-    broker, channel, client = rabbit
+    broker, channel, _client = rabbit
     exchange = await channel.get_exchange(TUTOR_EVENTS_EXCHANGE)
     queue = await channel.get_queue(MAIN_QUEUE)
     analysis_id = "00000000-0000-4000-8000-000000000010"
@@ -181,12 +182,12 @@ async def test_tutor_event_reaches_main_queue(rabbit):
     assert json.loads(message.body)["analysisId"] == analysis_id
     await message.ack()
 
-    assert await _wait_for_messages(client, MAIN_QUEUE, 0) == 0
+    assert await _wait_for_messages(channel, MAIN_QUEUE, 0) == 0
     assert broker.connected is True
 
 
 async def test_retry_passes_through_wait_queue(rabbit):
-    broker, channel, client = rabbit
+    broker, channel, _client = rabbit
     exchange = await channel.get_exchange(TUTOR_EVENTS_EXCHANGE)
     queue = await channel.get_queue(MAIN_QUEUE)
     analysis_id = "00000000-0000-4000-8000-000000000011"
@@ -204,17 +205,19 @@ async def test_retry_passes_through_wait_queue(rabbit):
     await broker._handle(message, retry_handler)
 
     # El mensaje original se confirmó y quedó esperando el TTL en .wait.
-    assert await _wait_for_messages(client, WAIT_QUEUE, 1) == 1
-    assert await _queue_messages(client, MAIN_QUEUE) == 0
+    assert await _wait_for_messages(channel, WAIT_QUEUE, 1) == 1
+    assert await _queue_messages(channel, MAIN_QUEUE) == 0
 
     # Tras el TTL, el dead-letter lo devuelve a la cola principal.
-    returned = await queue.get(timeout=RETRY_TTL_MS / 1000 + 5.0, fail=False)
+    # queue.get no espera a que llegue un mensaje: primero se espera a que esté.
+    assert await _wait_for_messages(channel, MAIN_QUEUE, 1, RETRY_TTL_MS / 1000 + 5.0) == 1
+    returned = await queue.get(timeout=5.0, fail=False)
     assert returned is not None
     assert returned.headers["x-retry-count"] == 1
     assert json.loads(returned.body)["analysisId"] == analysis_id
     await returned.ack()
 
-    assert await _wait_for_messages(client, WAIT_QUEUE, 0) == 0
+    assert await _wait_for_messages(channel, WAIT_QUEUE, 0) == 0
     assert broker.connected is True
 
 

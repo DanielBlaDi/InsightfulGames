@@ -1,0 +1,13 @@
+# Un drenado retira como mucho una instancia a la vez. Si es la principal, Auth se queda sin base hasta que vuelva.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: mysql
+  labels:
+    app.kubernetes.io/name: mysql
+    app.kubernetes.io/component: auth-db
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mysql

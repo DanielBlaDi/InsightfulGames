@@ -1,0 +1,8 @@
+# PERFIL REDUCIDO, etapa 3-hubs-workers: la misma etapa de k8s/etapas/ con los cambios de perfiles/reducido/componente.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: insightfulgames
+resources:
+  - ../../../../etapas/3-hubs-workers
+components:
+  - ../../componente

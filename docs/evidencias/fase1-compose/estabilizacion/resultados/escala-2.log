@@ -1,0 +1,43 @@
+2026-12-12T17:48:46.061+00:00 === escala:mp_arranque
+2026-12-12T17:48:47.954+00:00 segunda instancia f1x-multiplayer-component en 10.20.3.2, lista en 0.0s
+2026-12-12T17:51:20.395+00:00 FALLO [escala:mp_arranque] partida quieta con los dos conectados a la instancia 1 sigue viva al arrancar la 2 — ('finished', 'abandonment', 'black')
+2026-12-12T17:51:20.408+00:00 FALLO [escala:mp_arranque] el experimento terminó sin excepción del arnés — KeyError: 'endReason'
+Traceback (most recent call last):
+  File "/tmp/claude-1000/s/752132095353/scratchpad/t/escala.py", line 155, in <module>
+    try: fn()
+         ^^^^
+  File "/tmp/claude-1000/s/752132095353/scratchpad/t/escala.py", line 64, in mp_arranque
+    asyncio.run(run())
+  File "/usr/lib/python3.12/asyncio/runners.py", line 194, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/asyncio/base_events.py", line 687, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/tmp/claude-1000/s/752132095353/scratchpad/t/escala.py", line 63, in run
+    check("partida ACTIVA (jugada cada 5 s) con los dos conectados sigue viva", x2["status"] == "in_progress", (x2["status"], x2["endReason"], x2["result"], f"{len(x2['moves'])} jugadas", f"{end or 0:.0f}s tras arrancar la 2"))
+                                                                                                                              ~~^^^^^^^^^^^^^
+KeyError: 'endReason'
+2026-12-12T17:51:20.900+00:00 === escala:mp_reparto
+2026-12-12T17:51:22.633+00:00 segunda instancia f1x-multiplayer-component en 10.20.3.2, lista en 0.0s
+2026-12-12T17:51:32.402+00:00 OK    [escala:mp_reparto] la jugada publicada en la instancia 1 llega al jugador de la instancia 1
+2026-12-12T17:51:32.402+00:00 FALLO [escala:mp_reparto] la jugada publicada en la instancia 1 llega al rival conectado a la instancia 2 — no llegó en 8 s
+2026-12-12T17:52:16.924+00:00 FALLO [escala:mp_reparto] game.finished llega siempre a la instancia que tiene al cliente — 5 de 10
+2026-12-12T17:52:17.206+00:00 === escala:sp_reparto
+2026-12-12T17:52:22.182+00:00 segunda instancia f1x-single-player-component en 10.20.3.2, lista en 4.2s
+2026-12-12T17:52:30.438+00:00 FALLO [escala:sp_reparto] el aviso publicado en la instancia 1 llega al cliente de la instancia 2 — no llegó en 8 s
+2026-12-12T17:53:28.363+00:00 FALLO [escala:sp_reparto] game.finished llega siempre a la instancia que tiene al cliente — 5 de 10
+2026-12-12T17:53:29.446+00:00 === escala:gateway
+2026-12-12T17:53:32.598+00:00 segunda instancia f1x-api-gateway-component en 10.20.3.2, lista en 2.1s
+2026-12-12T17:53:32.980+00:00 OK    [escala:gateway] rivales en gateways distintos con un solo hub: todas las jugadas llegan — 16 de 16
+2026-12-12T17:54:08.750+00:00 OK    [escala:gateway] jugadas simultáneas por dos gateways (locks locales) × 10: solo una se aplica — 10 de 10
+2026-12-12T17:54:09.064+00:00 === escala:tutor
+2026-12-12T17:54:11.903+00:00 segunda instancia f1x-tutor-component en 10.20.3.2, lista en 2.0s
+2026-12-12T17:54:13.019+00:00 OK    [escala:tutor] tutor ×2: 16 solicitudes simultáneas iguales → 1 análisis — (1, [200, 202], '{"analysisId":"2881f280-1df7-4a0c-865d-a9c35fc34274","gameId":"f00f7d5b-5a55-4038-aa55-4d349deafa56","status":"pending",')
+2026-12-12T17:54:13.326+00:00 === escala:botcito
+2026-12-12T17:54:15.014+00:00 segunda instancia f1x-botcito-component en 10.20.3.2, lista en 1.0s
+2026-12-12T17:54:20.309+00:00 DATO  [escala:botcito] respuestas: (200, '{"uci":"d2d4","san":"d4","evaluation":{"type":"cp","value":39,"perspective":"side_to_move"}}')
+2026-12-12T17:54:20.309+00:00 OK    [escala:botcito] botcito ×2: cualquiera de las dos atiende cualquier petición

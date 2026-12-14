@@ -1,0 +1,9 @@
+# ETAPA 5: etapa 4 + reverse proxies y WAF. Abre los NodePort 30080, 30443 y 30444. Equivale a k8s/.
+#   Antes: cortafuegos y nodeport-addresses en los nodos, certificados y etiqueta de PC-A (k8s/ACCESO.md).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: insightfulgames
+resources:
+  - ../4-gateways-frontend
+  - ../../reverse-proxy
+  - ../../waf

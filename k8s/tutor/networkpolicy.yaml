@@ -1,0 +1,56 @@
+# Al Tutor solo llegan los dos gateways.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: tutor-component-ingress
+  labels:
+    app.kubernetes.io/name: tutor-component
+    app.kubernetes.io/component: tutor
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: tutor-component
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values:
+                  - api-gateway-component
+                  - api-gateway-mobile
+      ports:
+        - protocol: TCP
+          port: 8085
+---
+# Solo sale hacia MongoDB Analysis y RabbitMQ.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: tutor-component-egress
+  labels:
+    app.kubernetes.io/name: tutor-component
+    app.kubernetes.io/component: tutor
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: tutor-component
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mongo-analysis
+      ports:
+        - protocol: TCP
+          port: 27017
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: rabbitmq
+      ports:
+        - protocol: TCP
+          port: 5672

@@ -1,0 +1,1 @@
+api-gateway-component-64cc74c988-jv56n no es un Pod de api-gateway-component; no se hace nada.

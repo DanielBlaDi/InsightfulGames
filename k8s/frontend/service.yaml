@@ -1,0 +1,17 @@
+# Service interno del frontend: puerto 80, como en Compose, hacia el 8080 del contenedor.
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-component
+  labels:
+    app.kubernetes.io/name: frontend-component
+    app.kubernetes.io/component: frontend
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: frontend-component
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP

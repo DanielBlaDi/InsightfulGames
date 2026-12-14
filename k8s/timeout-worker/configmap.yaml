@@ -1,0 +1,15 @@
+# Configuración de timeout-worker. No usa ningún Secret.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: timeout-worker-config
+  labels:
+    app.kubernetes.io/name: timeout-worker
+    app.kubernetes.io/component: timeout-worker
+data:
+  PORT: "8088"
+  GAME_LOGIC_URL: http://game-logic-component:8082
+  TIMEOUT_POLL_INTERVAL_SECONDS: "1"
+  TIMEOUT_BATCH_LIMIT: "100"
+  LOG_LEVEL: INFO
+  JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60.0 -XX:+ExitOnOutOfMemoryError"

@@ -1,0 +1,37 @@
+# Principal: el nombre que usa Profile/Stats. Apunta SOLO a la instancia PRINCIPAL; promover otra: k8s/DATOS.md.
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-profile
+  labels:
+    app.kubernetes.io/name: postgres-profile
+    app.kubernetes.io/component: profile-db
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: postgres-profile
+    statefulset.kubernetes.io/pod-name: postgres-profile-0
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+      protocol: TCP
+---
+# Nombres estables por instancia: replicación y, más adelante, lecturas en las réplicas.
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-profile-headless
+  labels:
+    app.kubernetes.io/name: postgres-profile
+    app.kubernetes.io/component: profile-db
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: postgres-profile
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+      protocol: TCP

@@ -1,0 +1,13 @@
+# 2026-12-12T19:16:19-05:00 Botcito -> Botcito: aclaración del resultado anterior
+Pod origen: botcito-component-9fbc6786f-lnkrh (10.42.0.11)
+$ a su propia IP 10.42.0.11:8086
+LLEGA 200
+$ a otro Pod de Botcito 10.42.0.12:8086
+NO LLEGA URLError <urlopen error [Errno 111] Connection refused>
+$ a otro Pod de Botcito 10.42.0.13:8086
+NO LLEGA URLError <urlopen error [Errno 111] Connection refused>
+$ 9 veces al Service botcito-component:8086
+      1 LLEGA 200
+      8 NO LLEGA URLError <urlopen error [Errno 111] Connection refused>
+$ control: gateway api-gateway-component-7dd4cbc7df-55g8s a la IP 10.42.0.12:8086 (permitido)
+LLEGA 200

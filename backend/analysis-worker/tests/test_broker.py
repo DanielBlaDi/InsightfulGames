@@ -162,3 +162,72 @@ async def test_publish_without_start_fails():
 
     with pytest.raises(RuntimeError):
         await broker.publish_dlq(b"{}", None)
+
+
+class FakeMessage:
+    def __init__(self, headers: dict | None = None):
+        self.body = b"{}"
+        self.headers = headers or {}
+        self.message_id = "message-1"
+        self.acks = 0
+        self.nacks: list[bool] = []
+
+    async def ack(self) -> None:
+        self.acks += 1
+
+    async def nack(self, requeue: bool) -> None:
+        self.nacks.append(requeue)
+
+
+async def _started_broker(monkeypatch) -> tuple[RabbitMQBroker, FakeChannel]:
+    channel = FakeChannel()
+
+    async def connect_robust(url, timeout):
+        return FakeConnection(channel)
+
+    monkeypatch.setattr("app.broker.aio_pika.connect_robust", connect_robust)
+    broker = RabbitMQBroker("amqp://unused")
+    await broker.start()
+    return broker, channel
+
+
+async def _broken_handler(_body, _headers):
+    raise RuntimeError("error inesperado")
+
+
+async def test_unexpected_handler_error_is_retried_with_delay(monkeypatch):
+    """Antes: NameError por ACTION_REQUEUE sin importar, que tumbaba el consumidor."""
+    broker, channel = await _started_broker(monkeypatch)
+    message = FakeMessage({"x-retry-count": 2})
+
+    await broker._handle(message, _broken_handler)
+
+    published, routing_key = channel.exchange_objects[RETRY_EXCHANGE].published[0]
+    assert routing_key == MAIN_QUEUE
+    assert published.headers["x-retry-count"] == 3
+    assert (message.acks, message.nacks) == (1, [])
+
+
+async def test_unexpected_handler_error_ends_in_the_dlq(monkeypatch):
+    broker, channel = await _started_broker(monkeypatch)
+    message = FakeMessage({"x-retry-count": 5})
+
+    await broker._handle(message, _broken_handler)
+
+    assert channel.default_exchange.published[0][1] == DLQ
+    assert channel.exchange_objects[RETRY_EXCHANGE].published == []
+    assert (message.acks, message.nacks) == (1, [])
+
+
+async def test_a_failed_republish_keeps_the_message_in_the_queue(monkeypatch):
+    broker, channel = await _started_broker(monkeypatch)
+
+    async def publish(_message, routing_key):
+        raise ConnectionError("broker caído")
+
+    channel.exchange_objects[RETRY_EXCHANGE].publish = publish
+    message = FakeMessage()
+
+    await broker._handle(message, _broken_handler)
+
+    assert (message.acks, message.nacks) == (0, [True])

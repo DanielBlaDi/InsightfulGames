@@ -1,0 +1,764 @@
+# 2026-12-12T20:52:31-05:00 python k8s/validar_k8s.py --controles-negativos (commit 71e098c, con kubectl kustomize)
+k8s/: 118 objetos, con kubectl kustomize
+OK   Inventario: k8s/ tiene exactamente los 22 servicios de compose.yaml
+OK   Inventario: apiVersion conocidas (sin CRD ni APIs de otra distribución)
+OK   Inventario: sin Ingress, sin Secrets y sin objetos ajenos al namespace
+OK   Inventario: ninguna credencial en los manifiestos
+OK   Inventario: las plantillas de Secrets solo contienen marcadores <...>
+OK   waf-web: existe como Deployment
+OK   waf-web: 1 réplica(s)
+OK   waf-web: el selector coincide con las etiquetas del Pod y lleva su nombre
+OK   waf-web: escucha en 8443
+OK   waf-web: misma imagen externa que compose.yaml, por digest
+OK   waf-web: los demás contenedores usan la misma imagen
+OK   waf-web: RollingUpdate con maxUnavailable 0
+OK   waf-web: sin PodDisruptionBudget (con 1 réplica bloquearía el drenado)
+OK   waf-web: startup, readiness y liveness
+OK   waf-web: readiness /healthz y liveness /healthz como está acordado
+OK   waf-web: >= 60 s para arrancar, y la liveness tolera más que la readiness
+OK   waf-web: recibe todas las variables de compose.yaml
+OK   waf-web: las variables secretas solo llegan de un Secret documentado
+OK   waf-web: los valores fijos de compose.yaml no cambian
+OK   waf-web: con Service hacia un puerto que existe
+OK   waf-mobile: existe como Deployment
+OK   waf-mobile: 1 réplica(s)
+OK   waf-mobile: el selector coincide con las etiquetas del Pod y lleva su nombre
+OK   waf-mobile: escucha en 8443
+OK   waf-mobile: misma imagen externa que compose.yaml, por digest
+OK   waf-mobile: los demás contenedores usan la misma imagen
+OK   waf-mobile: RollingUpdate con maxUnavailable 0
+OK   waf-mobile: sin PodDisruptionBudget (con 1 réplica bloquearía el drenado)
+OK   waf-mobile: startup, readiness y liveness
+OK   waf-mobile: readiness /healthz y liveness /healthz como está acordado
+OK   waf-mobile: >= 60 s para arrancar, y la liveness tolera más que la readiness
+OK   waf-mobile: recibe todas las variables de compose.yaml
+OK   waf-mobile: las variables secretas solo llegan de un Secret documentado
+OK   waf-mobile: los valores fijos de compose.yaml no cambian
+OK   waf-mobile: con Service hacia un puerto que existe
+OK   reverse-proxy-web: existe como Deployment
+OK   reverse-proxy-web: 1 réplica(s)
+OK   reverse-proxy-web: el selector coincide con las etiquetas del Pod y lleva su nombre
+OK   reverse-proxy-web: escucha en 8443
+OK   reverse-proxy-web: imagen docker.io/<espacio>/insightfulgames-reverse-proxy-web, con etiqueta que no es dev ni latest
+OK   reverse-proxy-web: imagePullSecrets dockerhub
+OK   reverse-proxy-web: los demás contenedores usan la misma imagen
+OK   reverse-proxy-web: RollingUpdate con maxUnavailable 0
+OK   reverse-proxy-web: sin PodDisruptionBudget (con 1 réplica bloquearía el drenado)
+OK   reverse-proxy-web: startup, readiness y liveness
+OK   reverse-proxy-web: readiness /health y liveness /health como está acordado
+OK   reverse-proxy-web: las rutas de las sondas existen en el código
+OK   reverse-proxy-web: >= 60 s para arrancar, y la liveness tolera más que la readiness
+OK   reverse-proxy-web: recibe todas las variables de compose.yaml
+OK   reverse-proxy-web: las variables secretas solo llegan de un Secret documentado
+OK   reverse-proxy-web: los valores fijos de compose.yaml no cambian
+OK   reverse-proxy-web: con Service hacia un puerto que existe
+OK   reverse-proxy-mobile: existe como Deployment
+OK   reverse-proxy-mobile: 1 réplica(s)
+OK   reverse-proxy-mobile: el selector coincide con las etiquetas del Pod y lleva su nombre
+OK   reverse-proxy-mobile: escucha en 8443
+OK   reverse-proxy-mobile: imagen docker.io/<espacio>/insightfulgames-reverse-proxy-mobile, con etiqueta que no es dev ni latest
+OK   reverse-proxy-mobile: imagePullSecrets dockerhub
+OK   reverse-proxy-mobile: los demás contenedores usan la misma imagen
+OK   reverse-proxy-mobile: RollingUpdate con maxUnavailable 0
+OK   reverse-proxy-mobile: sin PodDisruptionBudget (con 1 réplica bloquearía el drenado)
+OK   reverse-proxy-mobile: startup, readiness y liveness
+OK   reverse-proxy-mobile: readiness /health y liveness /health como está acordado
+OK   reverse-proxy-mobile: las rutas de las sondas existen en el código
+OK   reverse-proxy-mobile: >= 60 s para arrancar, y la liveness tolera más que la readiness
+OK   reverse-proxy-mobile: recibe todas las variables de compose.yaml
+OK   reverse-proxy-mobile: las variables secretas solo llegan de un Secret documentado
+OK   reverse-proxy-mobile: los valores fijos de compose.yaml no cambian
+OK   reverse-proxy-mobile: con Service hacia un puerto que existe
+OK   frontend-component: existe como Deployment
+OK   frontend-component: 1 réplica(s)
+OK   frontend-component: el selector coincide con las etiquetas del Pod y lleva su nombre
+OK   frontend-component: escucha en 8080
+OK   frontend-component: imagen docker.io/<espacio>/insightfulgames-frontend, con etiqueta que no es dev ni latest
+OK   frontend-component: imagePullSecrets dockerhub
+OK   frontend-component: los demás contenedores usan la misma imagen
+OK   frontend-component: RollingUpdate con maxUnavailable 0
+OK   frontend-component: sin PodDisruptionBudget (con 1 réplica bloquearía el drenado)
+OK   frontend-component: startup, readiness y liveness
+OK   frontend-component: readiness /health y liveness /health como está acordado
+OK   frontend-component: las rutas de las sondas existen en el código
+OK   frontend-component: >= 60 s para arrancar, y la liveness tolera más que la readiness
+OK   frontend-component: recibe todas las variables de compose.yaml
+OK   frontend-component: las variables secretas solo llegan de un Secret documentado
+OK   frontend-component: los valores fijos de compose.yaml no cambian
+OK   frontend-component: con Service hacia un puerto que existe
+OK   api-gateway-component: existe como Deployment
+OK   api-gateway-component: 3 réplica(s)
+OK   api-gateway-component: el selector coincide con las etiquetas del Pod y lleva su nombre
+OK   api-gateway-component: escucha en 8080
+OK   api-gateway-component: imagen docker.io/<espacio>/insightfulgames-api-gateway-component, con etiqueta que no es dev ni latest
+OK   api-gateway-component: imagePullSecrets dockerhub
+OK   api-gateway-component: los demás contenedores usan la misma imagen
+OK   api-gateway-component: RollingUpdate con maxUnavailable 0
+OK   api-gateway-component: reparto entre nodos (maxSkew 1, hostname, ScheduleAnyway)
+OK   api-gateway-component: PodDisruptionBudget maxUnavailable 1
+OK   api-gateway-component: startup, readiness y liveness
+OK   api-gateway-component: readiness /health y liveness /health como está acordado
+OK   api-gateway-component: las rutas de las sondas existen en el código
+OK   api-gateway-component: >= 60 s para arrancar, y la liveness tolera más que la readiness
+OK   api-gateway-component: recibe todas las variables de compose.yaml
+OK   api-gateway-component: las variables secretas solo llegan de un Secret documentado
+OK   api-gateway-component: los valores fijos de compose.yaml no cambian
+OK   api-gateway-component: con Service hacia un puerto que existe
+OK   api-gateway-mobile: existe como Deployment
+OK   api-gateway-mobile: 1 réplica(s)
+OK   api-gateway-mobile: el selector coincide con las etiquetas del Pod y lleva su nombre
+OK   api-gateway-mobile: escucha en 8090
+OK   api-gateway-mobile: imagen docker.io/<espacio>/insightfulgames-api-gateway-mobile, con etiqueta que no es dev ni latest
+OK   api-gateway-mobile: imagePullSecrets dockerhub
+OK   api-gateway-mobile: los demás contenedores usan la misma imagen
+OK   api-gateway-mobile: RollingUpdate con maxUnavailable 0
+OK   api-gateway-mobile: sin PodDisruptionBudget (con 1 réplica bloquearía el drenado)
+OK   api-gateway-mobile: startup, readiness y liveness
+OK   api-gateway-mobile: readiness /health y liveness /health como está acordado
+OK   api-gateway-mobile: las rutas de las sondas existen en el código
+OK   api-gateway-mobile: >= 60 s para arrancar, y la liveness tolera más que la readiness
+OK   api-gateway-mobile: recibe todas las variables de compose.yaml
+OK   api-gateway-mobile: las variables secretas solo llegan de un Secret documentado
+OK   api-gateway-mobile: los valores fijos de compose.yaml no cambian
+OK   api-gateway-mobile: con Service hacia un puerto que existe
+OK   auth-component: existe como Deployment
+OK   auth-component: 1 réplica(s)
+OK   auth-component: el selector coincide con las etiquetas del Pod y lleva su nombre
+OK   auth-component: escucha en 8081
+OK   auth-component: imagen docker.io/<espacio>/insightfulgames-auth-component, con etiqueta que no es dev ni latest
+OK   auth-component: imagePullSecrets dockerhub
+OK   auth-component: los demás contenedores usan la misma imagen
+OK   auth-component: RollingUpdate con maxUnavailable 0
+OK   auth-component: sin PodDisruptionBudget (con 1 réplica bloquearía el drenado)
+OK   auth-component: startup, readiness y liveness
+OK   auth-component: readiness /ready y liveness /health como está acordado
+OK   auth-component: las rutas de las sondas existen en el código
+OK   auth-component: >= 60 s para arrancar, y la liveness tolera más que la readiness
+OK   auth-component: recibe todas las variables de compose.yaml
+OK   auth-component: las variables secretas solo llegan de un Secret documentado
+OK   auth-component: los valores fijos de compose.yaml no cambian
+OK   auth-component: con Service hacia un puerto que existe
+OK   game-logic-component: existe como Deployment
+OK   game-logic-component: 3 réplica(s)
+OK   game-logic-component: el selector coincide con las etiquetas del Pod y lleva su nombre
+OK   game-logic-component: escucha en 8082
+OK   game-logic-component: imagen docker.io/<espacio>/insightfulgames-game-logic-component, con etiqueta que no es dev ni latest
+OK   game-logic-component: imagePullSecrets dockerhub
+OK   game-logic-component: los demás contenedores usan la misma imagen
+OK   game-logic-component: RollingUpdate con maxUnavailable 0
+OK   game-logic-component: reparto entre nodos (maxSkew 1, hostname, ScheduleAnyway)
+OK   game-logic-component: PodDisruptionBudget maxUnavailable 1
+OK   game-logic-component: startup, readiness y liveness
+OK   game-logic-component: readiness /ready y liveness /health como está acordado
+OK   game-logic-component: las rutas de las sondas existen en el código
+OK   game-logic-component: >= 60 s para arrancar, y la liveness tolera más que la readiness
+OK   game-logic-component: recibe todas las variables de compose.yaml
+OK   game-logic-component: las variables secretas solo llegan de un Secret documentado
+OK   game-logic-component: los valores fijos de compose.yaml no cambian
+OK   game-logic-component: con Service hacia un puerto que existe
+OK   single-player-component: existe como Deployment
+OK   single-player-component: 1 réplica(s)
+OK   single-player-component: el selector coincide con las etiquetas del Pod y lleva su nombre
+OK   single-player-component: escucha en 8083
+OK   single-player-component: imagen docker.io/<espacio>/insightfulgames-single-player-component, con etiqueta que no es dev ni latest
+OK   single-player-component: imagePullSecrets dockerhub
+OK   single-player-component: los demás contenedores usan la misma imagen
+OK   single-player-component: Recreate (nunca dos a la vez en una actualización)
+OK   single-player-component: se reprograma en <= 60 s si cae su nodo
+OK   single-player-component: sin PodDisruptionBudget (con 1 réplica bloquearía el drenado)
+OK   single-player-component: startup, readiness y liveness
+OK   single-player-component: readiness /health y liveness /health como está acordado
+OK   single-player-component: las rutas de las sondas existen en el código
+OK   single-player-component: >= 60 s para arrancar, y la liveness tolera más que la readiness
+OK   single-player-component: recibe todas las variables de compose.yaml
+OK   single-player-component: las variables secretas solo llegan de un Secret documentado
+OK   single-player-component: los valores fijos de compose.yaml no cambian
+OK   single-player-component: con Service hacia un puerto que existe
+OK   multiplayer-component: existe como Deployment
+OK   multiplayer-component: 1 réplica(s)
+OK   multiplayer-component: el selector coincide con las etiquetas del Pod y lleva su nombre
+OK   multiplayer-component: escucha en 8084
+OK   multiplayer-component: imagen docker.io/<espacio>/insightfulgames-multiplayer-component, con etiqueta que no es dev ni latest
+OK   multiplayer-component: imagePullSecrets dockerhub
+OK   multiplayer-component: los demás contenedores usan la misma imagen
+OK   multiplayer-component: Recreate (nunca dos a la vez en una actualización)
+OK   multiplayer-component: se reprograma en <= 60 s si cae su nodo
+OK   multiplayer-component: sin PodDisruptionBudget (con 1 réplica bloquearía el drenado)
+OK   multiplayer-component: startup, readiness y liveness
+OK   multiplayer-component: readiness /health y liveness /health como está acordado
+OK   multiplayer-component: las rutas de las sondas existen en el código
+OK   multiplayer-component: >= 60 s para arrancar, y la liveness tolera más que la readiness
+OK   multiplayer-component: recibe todas las variables de compose.yaml
+OK   multiplayer-component: las variables secretas solo llegan de un Secret documentado
+OK   multiplayer-component: los valores fijos de compose.yaml no cambian
+OK   multiplayer-component: con Service hacia un puerto que existe
+OK   tutor-component: existe como Deployment
+OK   tutor-component: 1 réplica(s)
+OK   tutor-component: el selector coincide con las etiquetas del Pod y lleva su nombre
+OK   tutor-component: escucha en 8085
+OK   tutor-component: imagen docker.io/<espacio>/insightfulgames-tutor-component, con etiqueta que no es dev ni latest
+OK   tutor-component: imagePullSecrets dockerhub
+OK   tutor-component: los demás contenedores usan la misma imagen
+OK   tutor-component: RollingUpdate con maxUnavailable 0
+OK   tutor-component: sin PodDisruptionBudget (con 1 réplica bloquearía el drenado)
+OK   tutor-component: startup, readiness y liveness
+OK   tutor-component: readiness /health y liveness None como está acordado
+OK   tutor-component: las rutas de las sondas existen en el código
+OK   tutor-component: >= 60 s para arrancar, y la liveness tolera más que la readiness
+OK   tutor-component: recibe todas las variables de compose.yaml
+OK   tutor-component: las variables secretas solo llegan de un Secret documentado
+OK   tutor-component: los valores fijos de compose.yaml no cambian
+OK   tutor-component: con Service hacia un puerto que existe
+OK   botcito-component: existe como Deployment
+OK   botcito-component: 3 réplica(s)
+OK   botcito-component: el selector coincide con las etiquetas del Pod y lleva su nombre
+OK   botcito-component: escucha en 8086
+OK   botcito-component: imagen docker.io/<espacio>/insightfulgames-botcito-component, con etiqueta que no es dev ni latest
+OK   botcito-component: imagePullSecrets dockerhub
+OK   botcito-component: los demás contenedores usan la misma imagen
+OK   botcito-component: RollingUpdate con maxUnavailable 0
+OK   botcito-component: reparto entre nodos (maxSkew 1, hostname, ScheduleAnyway)
+OK   botcito-component: PodDisruptionBudget maxUnavailable 1
+OK   botcito-component: startup, readiness y liveness
+OK   botcito-component: readiness /health y liveness /health como está acordado
+OK   botcito-component: las rutas de las sondas existen en el código
+OK   botcito-component: >= 60 s para arrancar, y la liveness tolera más que la readiness
+OK   botcito-component: recibe todas las variables de compose.yaml
+OK   botcito-component: las variables secretas solo llegan de un Secret documentado
+OK   botcito-component: los valores fijos de compose.yaml no cambian
+OK   botcito-component: con Service hacia un puerto que existe
+OK   botcito-analysis-component: existe como Deployment
+OK   botcito-analysis-component: 3 réplica(s)
+OK   botcito-analysis-component: el selector coincide con las etiquetas del Pod y lleva su nombre
+OK   botcito-analysis-component: escucha en 8091
+OK   botcito-analysis-component: imagen docker.io/<espacio>/insightfulgames-botcito-analysis-component, con etiqueta que no es dev ni latest
+OK   botcito-analysis-component: imagePullSecrets dockerhub
+OK   botcito-analysis-component: los demás contenedores usan la misma imagen
+OK   botcito-analysis-component: RollingUpdate con maxUnavailable 0
+OK   botcito-analysis-component: reparto entre nodos (maxSkew 1, hostname, ScheduleAnyway)
+OK   botcito-analysis-component: PodDisruptionBudget maxUnavailable 1
+OK   botcito-analysis-component: startup, readiness y liveness
+OK   botcito-analysis-component: readiness /health y liveness /health como está acordado
+OK   botcito-analysis-component: las rutas de las sondas existen en el código
+OK   botcito-analysis-component: >= 60 s para arrancar, y la liveness tolera más que la readiness
+OK   botcito-analysis-component: recibe todas las variables de compose.yaml
+OK   botcito-analysis-component: las variables secretas solo llegan de un Secret documentado
+OK   botcito-analysis-component: los valores fijos de compose.yaml no cambian
+OK   botcito-analysis-component: con Service hacia un puerto que existe
+OK   profile-stats-component: existe como Deployment
+OK   profile-stats-component: 1 réplica(s)
+OK   profile-stats-component: el selector coincide con las etiquetas del Pod y lleva su nombre
+OK   profile-stats-component: escucha en 8087
+OK   profile-stats-component: imagen docker.io/<espacio>/insightfulgames-profile-stats-component, con etiqueta que no es dev ni latest
+OK   profile-stats-component: imagePullSecrets dockerhub
+OK   profile-stats-component: los demás contenedores usan la misma imagen
+OK   profile-stats-component: RollingUpdate con maxUnavailable 0
+OK   profile-stats-component: sin PodDisruptionBudget (con 1 réplica bloquearía el drenado)
+OK   profile-stats-component: startup, readiness y liveness
+OK   profile-stats-component: readiness /ready y liveness /health como está acordado
+OK   profile-stats-component: las rutas de las sondas existen en el código
+OK   profile-stats-component: >= 60 s para arrancar, y la liveness tolera más que la readiness
+OK   profile-stats-component: recibe todas las variables de compose.yaml
+OK   profile-stats-component: las variables secretas solo llegan de un Secret documentado
+OK   profile-stats-component: los valores fijos de compose.yaml no cambian
+OK   profile-stats-component: con Service hacia un puerto que existe
+OK   timeout-worker: existe como Deployment
+OK   timeout-worker: 1 réplica(s)
+OK   timeout-worker: el selector coincide con las etiquetas del Pod y lleva su nombre
+OK   timeout-worker: escucha en 8088
+OK   timeout-worker: imagen docker.io/<espacio>/insightfulgames-timeout-worker, con etiqueta que no es dev ni latest
+OK   timeout-worker: imagePullSecrets dockerhub
+OK   timeout-worker: los demás contenedores usan la misma imagen
+OK   timeout-worker: Recreate (nunca dos a la vez en una actualización)
+OK   timeout-worker: sin PodDisruptionBudget (con 1 réplica bloquearía el drenado)
+OK   timeout-worker: startup, readiness y liveness
+OK   timeout-worker: readiness /health y liveness /health como está acordado
+OK   timeout-worker: las rutas de las sondas existen en el código
+OK   timeout-worker: >= 60 s para arrancar, y la liveness tolera más que la readiness
+OK   timeout-worker: recibe todas las variables de compose.yaml
+OK   timeout-worker: las variables secretas solo llegan de un Secret documentado
+OK   timeout-worker: los valores fijos de compose.yaml no cambian
+OK   timeout-worker: sin Service (nadie lo llama)
+OK   analysis-worker: existe como Deployment
+OK   analysis-worker: 1 réplica(s)
+OK   analysis-worker: el selector coincide con las etiquetas del Pod y lleva su nombre
+OK   analysis-worker: escucha en 8089
+OK   analysis-worker: imagen docker.io/<espacio>/insightfulgames-analysis-worker, con etiqueta que no es dev ni latest
+OK   analysis-worker: imagePullSecrets dockerhub
+OK   analysis-worker: los demás contenedores usan la misma imagen
+OK   analysis-worker: Recreate (nunca dos a la vez en una actualización)
+OK   analysis-worker: sin PodDisruptionBudget (con 1 réplica bloquearía el drenado)
+OK   analysis-worker: startup, readiness y liveness
+OK   analysis-worker: readiness /health y liveness None como está acordado
+OK   analysis-worker: las rutas de las sondas existen en el código
+OK   analysis-worker: >= 60 s para arrancar, y la liveness tolera más que la readiness
+OK   analysis-worker: recibe todas las variables de compose.yaml
+OK   analysis-worker: las variables secretas solo llegan de un Secret documentado
+OK   analysis-worker: los valores fijos de compose.yaml no cambian
+OK   analysis-worker: sin Service (nadie lo llama)
+OK   rabbitmq: existe como StatefulSet
+OK   rabbitmq: 1 réplica(s)
+OK   rabbitmq: el selector coincide con las etiquetas del Pod y lleva su nombre
+OK   rabbitmq: escucha en 5672
+OK   rabbitmq: misma imagen externa que compose.yaml, por digest
+OK   rabbitmq: los demás contenedores usan la misma imagen
+OK   rabbitmq: sin PodDisruptionBudget (con 1 réplica bloquearía el drenado)
+OK   rabbitmq: startup, readiness y liveness
+OK   rabbitmq: readiness None y liveness None como está acordado
+OK   rabbitmq: >= 60 s para arrancar, y la liveness tolera más que la readiness
+OK   rabbitmq: recibe todas las variables de compose.yaml
+OK   rabbitmq: las variables secretas solo llegan de un Secret documentado
+OK   rabbitmq: los valores fijos de compose.yaml no cambian
+OK   rabbitmq: con Service hacia un puerto que existe
+OK   mongo: existe como StatefulSet
+OK   mongo: 3 réplica(s)
+OK   mongo: el selector coincide con las etiquetas del Pod y lleva su nombre
+OK   mongo: escucha en 27017
+OK   mongo: misma imagen externa que compose.yaml, por digest
+OK   mongo: los demás contenedores usan la misma imagen
+OK   mongo: PodDisruptionBudget maxUnavailable 1
+OK   mongo: startup, readiness y liveness
+OK   mongo: readiness None y liveness None como está acordado
+OK   mongo: >= 60 s para arrancar, y la liveness tolera más que la readiness
+OK   mongo: recibe todas las variables de compose.yaml
+OK   mongo: las variables secretas solo llegan de un Secret documentado
+OK   mongo: los valores fijos de compose.yaml no cambian
+OK   mongo: con Service hacia un puerto que existe
+OK   mongo-analysis: existe como StatefulSet
+OK   mongo-analysis: 3 réplica(s)
+OK   mongo-analysis: el selector coincide con las etiquetas del Pod y lleva su nombre
+OK   mongo-analysis: escucha en 27017
+OK   mongo-analysis: misma imagen externa que compose.yaml, por digest
+OK   mongo-analysis: los demás contenedores usan la misma imagen
+OK   mongo-analysis: PodDisruptionBudget maxUnavailable 1
+OK   mongo-analysis: startup, readiness y liveness
+OK   mongo-analysis: readiness None y liveness None como está acordado
+OK   mongo-analysis: >= 60 s para arrancar, y la liveness tolera más que la readiness
+OK   mongo-analysis: recibe todas las variables de compose.yaml
+OK   mongo-analysis: las variables secretas solo llegan de un Secret documentado
+OK   mongo-analysis: los valores fijos de compose.yaml no cambian
+OK   mongo-analysis: con Service hacia un puerto que existe
+OK   mysql: existe como StatefulSet
+OK   mysql: 3 réplica(s)
+OK   mysql: el selector coincide con las etiquetas del Pod y lleva su nombre
+OK   mysql: escucha en 3306
+OK   mysql: misma imagen externa que compose.yaml, por digest
+OK   mysql: los demás contenedores usan la misma imagen
+OK   mysql: PodDisruptionBudget maxUnavailable 1
+OK   mysql: startup, readiness y liveness
+OK   mysql: readiness None y liveness None como está acordado
+OK   mysql: >= 60 s para arrancar, y la liveness tolera más que la readiness
+OK   mysql: recibe todas las variables de compose.yaml
+OK   mysql: las variables secretas solo llegan de un Secret documentado
+OK   mysql: los valores fijos de compose.yaml no cambian
+OK   mysql: con Service hacia un puerto que existe
+OK   postgres-profile: existe como StatefulSet
+OK   postgres-profile: 3 réplica(s)
+OK   postgres-profile: el selector coincide con las etiquetas del Pod y lleva su nombre
+OK   postgres-profile: escucha en 5432
+OK   postgres-profile: misma imagen externa que compose.yaml, por digest
+OK   postgres-profile: los demás contenedores usan la misma imagen
+OK   postgres-profile: PodDisruptionBudget maxUnavailable 1
+OK   postgres-profile: startup, readiness y liveness
+OK   postgres-profile: readiness None y liveness None como está acordado
+OK   postgres-profile: >= 60 s para arrancar, y la liveness tolera más que la readiness
+OK   postgres-profile: recibe todas las variables de compose.yaml
+OK   postgres-profile: las variables secretas solo llegan de un Secret documentado
+OK   postgres-profile: los valores fijos de compose.yaml no cambian
+OK   postgres-profile: con Service hacia un puerto que existe
+OK   Inventario: 15 imágenes propias
+OK   Service api-gateway-component: selecciona un solo componente
+OK   Service api-gateway-mobile: selecciona un solo componente
+OK   Service auth-component: selecciona un solo componente
+OK   Service botcito-analysis-component: selecciona un solo componente
+OK   Service botcito-component: selecciona un solo componente
+OK   Service frontend-component: selecciona un solo componente
+OK   Service game-logic-component: selecciona un solo componente
+OK   Service mongo-analysis-headless: selecciona un solo componente
+OK   Service mongo-headless: selecciona un solo componente
+OK   Service multiplayer-component: selecciona un solo componente
+OK   Service mysql: selecciona un solo componente
+OK   Service mysql-headless: selecciona un solo componente
+OK   Service postgres-profile: selecciona un solo componente
+OK   Service postgres-profile-headless: selecciona un solo componente
+OK   Service profile-stats-component: selecciona un solo componente
+OK   Service rabbitmq: selecciona un solo componente
+OK   Service rabbitmq-headless: selecciona un solo componente
+OK   Service reverse-proxy-mobile: selecciona un solo componente
+OK   Service reverse-proxy-web: selecciona un solo componente
+OK   Service single-player-component: selecciona un solo componente
+OK   Service tutor-component: selecciona un solo componente
+OK   Service waf-mobile: selecciona un solo componente
+OK   Service waf-web: selecciona un solo componente
+OK   analysis-worker: sin root, con uid numérico y seccomp RuntimeDefault
+OK   analysis-worker: sin escalada de privilegios ni capabilities en ningún contenedor
+OK   analysis-worker: sin token de la API ni variables de Services
+OK   analysis-worker: sin acceso al nodo (hostPath, hostNetwork, hostPort)
+OK   analysis-worker: requests <= limits en todos los contenedores
+OK   analysis-worker: sus ConfigMaps existen y sus Secrets están documentados
+OK   analysis-worker: cada volumen montado está declarado
+OK   api-gateway-component: sin root, con uid numérico y seccomp RuntimeDefault
+OK   api-gateway-component: sin escalada de privilegios ni capabilities en ningún contenedor
+OK   api-gateway-component: sin token de la API ni variables de Services
+OK   api-gateway-component: sin acceso al nodo (hostPath, hostNetwork, hostPort)
+OK   api-gateway-component: requests <= limits en todos los contenedores
+OK   api-gateway-component: sus ConfigMaps existen y sus Secrets están documentados
+OK   api-gateway-component: cada volumen montado está declarado
+OK   api-gateway-mobile: sin root, con uid numérico y seccomp RuntimeDefault
+OK   api-gateway-mobile: sin escalada de privilegios ni capabilities en ningún contenedor
+OK   api-gateway-mobile: sin token de la API ni variables de Services
+OK   api-gateway-mobile: sin acceso al nodo (hostPath, hostNetwork, hostPort)
+OK   api-gateway-mobile: requests <= limits en todos los contenedores
+OK   api-gateway-mobile: sus ConfigMaps existen y sus Secrets están documentados
+OK   api-gateway-mobile: cada volumen montado está declarado
+OK   auth-component: sin root, con uid numérico y seccomp RuntimeDefault
+OK   auth-component: sin escalada de privilegios ni capabilities en ningún contenedor
+OK   auth-component: sin token de la API ni variables de Services
+OK   auth-component: sin acceso al nodo (hostPath, hostNetwork, hostPort)
+OK   auth-component: requests <= limits en todos los contenedores
+OK   auth-component: sus ConfigMaps existen y sus Secrets están documentados
+OK   auth-component: cada volumen montado está declarado
+OK   botcito-analysis-component: sin root, con uid numérico y seccomp RuntimeDefault
+OK   botcito-analysis-component: sin escalada de privilegios ni capabilities en ningún contenedor
+OK   botcito-analysis-component: sin token de la API ni variables de Services
+OK   botcito-analysis-component: sin acceso al nodo (hostPath, hostNetwork, hostPort)
+OK   botcito-analysis-component: requests <= limits en todos los contenedores
+OK   botcito-analysis-component: sus ConfigMaps existen y sus Secrets están documentados
+OK   botcito-analysis-component: cada volumen montado está declarado
+OK   botcito-component: sin root, con uid numérico y seccomp RuntimeDefault
+OK   botcito-component: sin escalada de privilegios ni capabilities en ningún contenedor
+OK   botcito-component: sin token de la API ni variables de Services
+OK   botcito-component: sin acceso al nodo (hostPath, hostNetwork, hostPort)
+OK   botcito-component: requests <= limits en todos los contenedores
+OK   botcito-component: sus ConfigMaps existen y sus Secrets están documentados
+OK   botcito-component: cada volumen montado está declarado
+OK   frontend-component: sin root, con uid numérico y seccomp RuntimeDefault
+OK   frontend-component: sin escalada de privilegios ni capabilities en ningún contenedor
+OK   frontend-component: sin token de la API ni variables de Services
+OK   frontend-component: sin acceso al nodo (hostPath, hostNetwork, hostPort)
+OK   frontend-component: requests <= limits en todos los contenedores
+OK   frontend-component: sus ConfigMaps existen y sus Secrets están documentados
+OK   frontend-component: cada volumen montado está declarado
+OK   game-logic-component: sin root, con uid numérico y seccomp RuntimeDefault
+OK   game-logic-component: sin escalada de privilegios ni capabilities en ningún contenedor
+OK   game-logic-component: sin token de la API ni variables de Services
+OK   game-logic-component: sin acceso al nodo (hostPath, hostNetwork, hostPort)
+OK   game-logic-component: requests <= limits en todos los contenedores
+OK   game-logic-component: sus ConfigMaps existen y sus Secrets están documentados
+OK   game-logic-component: cada volumen montado está declarado
+OK   multiplayer-component: sin root, con uid numérico y seccomp RuntimeDefault
+OK   multiplayer-component: sin escalada de privilegios ni capabilities en ningún contenedor
+OK   multiplayer-component: sin token de la API ni variables de Services
+OK   multiplayer-component: sin acceso al nodo (hostPath, hostNetwork, hostPort)
+OK   multiplayer-component: requests <= limits en todos los contenedores
+OK   multiplayer-component: sus ConfigMaps existen y sus Secrets están documentados
+OK   multiplayer-component: cada volumen montado está declarado
+OK   profile-stats-component: sin root, con uid numérico y seccomp RuntimeDefault
+OK   profile-stats-component: sin escalada de privilegios ni capabilities en ningún contenedor
+OK   profile-stats-component: sin token de la API ni variables de Services
+OK   profile-stats-component: sin acceso al nodo (hostPath, hostNetwork, hostPort)
+OK   profile-stats-component: requests <= limits en todos los contenedores
+OK   profile-stats-component: sus ConfigMaps existen y sus Secrets están documentados
+OK   profile-stats-component: cada volumen montado está declarado
+OK   reverse-proxy-mobile: sin root, con uid numérico y seccomp RuntimeDefault
+OK   reverse-proxy-mobile: sin escalada de privilegios ni capabilities en ningún contenedor
+OK   reverse-proxy-mobile: sin token de la API ni variables de Services
+OK   reverse-proxy-mobile: sin acceso al nodo (hostPath, hostNetwork, hostPort)
+OK   reverse-proxy-mobile: requests <= limits en todos los contenedores
+OK   reverse-proxy-mobile: sus ConfigMaps existen y sus Secrets están documentados
+OK   reverse-proxy-mobile: cada volumen montado está declarado
+OK   reverse-proxy-web: sin root, con uid numérico y seccomp RuntimeDefault
+OK   reverse-proxy-web: sin escalada de privilegios ni capabilities en ningún contenedor
+OK   reverse-proxy-web: sin token de la API ni variables de Services
+OK   reverse-proxy-web: sin acceso al nodo (hostPath, hostNetwork, hostPort)
+OK   reverse-proxy-web: requests <= limits en todos los contenedores
+OK   reverse-proxy-web: sus ConfigMaps existen y sus Secrets están documentados
+OK   reverse-proxy-web: cada volumen montado está declarado
+OK   single-player-component: sin root, con uid numérico y seccomp RuntimeDefault
+OK   single-player-component: sin escalada de privilegios ni capabilities en ningún contenedor
+OK   single-player-component: sin token de la API ni variables de Services
+OK   single-player-component: sin acceso al nodo (hostPath, hostNetwork, hostPort)
+OK   single-player-component: requests <= limits en todos los contenedores
+OK   single-player-component: sus ConfigMaps existen y sus Secrets están documentados
+OK   single-player-component: cada volumen montado está declarado
+OK   timeout-worker: sin root, con uid numérico y seccomp RuntimeDefault
+OK   timeout-worker: sin escalada de privilegios ni capabilities en ningún contenedor
+OK   timeout-worker: sin token de la API ni variables de Services
+OK   timeout-worker: sin acceso al nodo (hostPath, hostNetwork, hostPort)
+OK   timeout-worker: requests <= limits en todos los contenedores
+OK   timeout-worker: sus ConfigMaps existen y sus Secrets están documentados
+OK   timeout-worker: cada volumen montado está declarado
+OK   tutor-component: sin root, con uid numérico y seccomp RuntimeDefault
+OK   tutor-component: sin escalada de privilegios ni capabilities en ningún contenedor
+OK   tutor-component: sin token de la API ni variables de Services
+OK   tutor-component: sin acceso al nodo (hostPath, hostNetwork, hostPort)
+OK   tutor-component: requests <= limits en todos los contenedores
+OK   tutor-component: sus ConfigMaps existen y sus Secrets están documentados
+OK   tutor-component: cada volumen montado está declarado
+OK   waf-mobile: sin root, con uid numérico y seccomp RuntimeDefault
+OK   waf-mobile: sin escalada de privilegios ni capabilities en ningún contenedor
+OK   waf-mobile: sin token de la API ni variables de Services
+OK   waf-mobile: sin acceso al nodo (hostPath, hostNetwork, hostPort)
+OK   waf-mobile: requests <= limits en todos los contenedores
+OK   waf-mobile: sus ConfigMaps existen y sus Secrets están documentados
+OK   waf-mobile: cada volumen montado está declarado
+OK   waf-web: sin root, con uid numérico y seccomp RuntimeDefault
+OK   waf-web: sin escalada de privilegios ni capabilities en ningún contenedor
+OK   waf-web: sin token de la API ni variables de Services
+OK   waf-web: sin acceso al nodo (hostPath, hostNetwork, hostPort)
+OK   waf-web: requests <= limits en todos los contenedores
+OK   waf-web: sus ConfigMaps existen y sus Secrets están documentados
+OK   waf-web: cada volumen montado está declarado
+OK   mongo: sin root, con uid numérico y seccomp RuntimeDefault
+OK   mongo: sin escalada de privilegios ni capabilities en ningún contenedor
+OK   mongo: sin token de la API ni variables de Services
+OK   mongo: sin acceso al nodo (hostPath, hostNetwork, hostPort)
+OK   mongo: requests <= limits en todos los contenedores
+OK   mongo: sus ConfigMaps existen y sus Secrets están documentados
+OK   mongo: cada volumen montado está declarado
+OK   mongo-analysis: sin root, con uid numérico y seccomp RuntimeDefault
+OK   mongo-analysis: sin escalada de privilegios ni capabilities en ningún contenedor
+OK   mongo-analysis: sin token de la API ni variables de Services
+OK   mongo-analysis: sin acceso al nodo (hostPath, hostNetwork, hostPort)
+OK   mongo-analysis: requests <= limits en todos los contenedores
+OK   mongo-analysis: sus ConfigMaps existen y sus Secrets están documentados
+OK   mongo-analysis: cada volumen montado está declarado
+OK   mysql: sin root, con uid numérico y seccomp RuntimeDefault
+OK   mysql: sin escalada de privilegios ni capabilities en ningún contenedor
+OK   mysql: sin token de la API ni variables de Services
+OK   mysql: sin acceso al nodo (hostPath, hostNetwork, hostPort)
+OK   mysql: requests <= limits en todos los contenedores
+OK   mysql: sus ConfigMaps existen y sus Secrets están documentados
+OK   mysql: cada volumen montado está declarado
+OK   postgres-profile: sin root, con uid numérico y seccomp RuntimeDefault
+OK   postgres-profile: sin escalada de privilegios ni capabilities en ningún contenedor
+OK   postgres-profile: sin token de la API ni variables de Services
+OK   postgres-profile: sin acceso al nodo (hostPath, hostNetwork, hostPort)
+OK   postgres-profile: requests <= limits en todos los contenedores
+OK   postgres-profile: sus ConfigMaps existen y sus Secrets están documentados
+OK   postgres-profile: cada volumen montado está declarado
+OK   rabbitmq: sin root, con uid numérico y seccomp RuntimeDefault
+OK   rabbitmq: sin escalada de privilegios ni capabilities en ningún contenedor
+OK   rabbitmq: sin token de la API ni variables de Services
+OK   rabbitmq: sin acceso al nodo (hostPath, hostNetwork, hostPort)
+OK   rabbitmq: requests <= limits en todos los contenedores
+OK   rabbitmq: sus ConfigMaps existen y sus Secrets están documentados
+OK   rabbitmq: cada volumen montado está declarado
+OK   respaldo-mongo: sin root, con uid numérico y seccomp RuntimeDefault
+OK   respaldo-mongo: sin escalada de privilegios ni capabilities en ningún contenedor
+OK   respaldo-mongo: sin token de la API ni variables de Services
+OK   respaldo-mongo: sin acceso al nodo (hostPath, hostNetwork, hostPort)
+OK   respaldo-mongo: requests <= limits en todos los contenedores
+OK   respaldo-mongo: sus ConfigMaps existen y sus Secrets están documentados
+OK   respaldo-mongo: cada volumen montado está declarado
+OK   respaldo-mongo-analysis: sin root, con uid numérico y seccomp RuntimeDefault
+OK   respaldo-mongo-analysis: sin escalada de privilegios ni capabilities en ningún contenedor
+OK   respaldo-mongo-analysis: sin token de la API ni variables de Services
+OK   respaldo-mongo-analysis: sin acceso al nodo (hostPath, hostNetwork, hostPort)
+OK   respaldo-mongo-analysis: requests <= limits en todos los contenedores
+OK   respaldo-mongo-analysis: sus ConfigMaps existen y sus Secrets están documentados
+OK   respaldo-mongo-analysis: cada volumen montado está declarado
+OK   respaldo-mysql: sin root, con uid numérico y seccomp RuntimeDefault
+OK   respaldo-mysql: sin escalada de privilegios ni capabilities en ningún contenedor
+OK   respaldo-mysql: sin token de la API ni variables de Services
+OK   respaldo-mysql: sin acceso al nodo (hostPath, hostNetwork, hostPort)
+OK   respaldo-mysql: requests <= limits en todos los contenedores
+OK   respaldo-mysql: sus ConfigMaps existen y sus Secrets están documentados
+OK   respaldo-mysql: cada volumen montado está declarado
+OK   respaldo-postgres-profile: sin root, con uid numérico y seccomp RuntimeDefault
+OK   respaldo-postgres-profile: sin escalada de privilegios ni capabilities en ningún contenedor
+OK   respaldo-postgres-profile: sin token de la API ni variables de Services
+OK   respaldo-postgres-profile: sin acceso al nodo (hostPath, hostNetwork, hostPort)
+OK   respaldo-postgres-profile: requests <= limits en todos los contenedores
+OK   respaldo-postgres-profile: sus ConfigMaps existen y sus Secrets están documentados
+OK   respaldo-postgres-profile: cada volumen montado está declarado
+OK   Red: todo denegado por defecto, entrada y salida
+OK   Red: DNS permitido solo hacia CoreDNS, por UDP y TCP
+OK   Red: cada política declara su sentido
+OK   Red: las reglas de entrada son exactamente la matriz CONEXIONES (43 pares)
+OK   Red: al WAF solo se entra desde el rango de Tailscale; ninguna otra regla es por IP
+OK   Red: las reglas de salida son exactamente la matriz CONEXIONES (43 pares)
+OK   Red: ningún Pod sale fuera del clúster
+OK   Red: cada URL de un ConfigMap apunta a un Service y puerto que existen y está permitida
+OK   Acceso: los únicos NodePort son los de los WAF
+OK   Acceso: todos los demás Services son ClusterIP, y los NodePort conservan la IP del cliente
+OK   Acceso: waf-web solo en PC-A
+OK   Acceso: waf-mobile solo en PC-A
+OK   Acceso: las redirecciones y el origen público usan el NodePort HTTPS
+OK   Acceso: gateway web y hubs comparten un único WS_ALLOWED_ORIGINS
+OK   mongo: un volumen propio por instancia
+OK   mongo: Service headless con publishNotReadyAddresses
+OK   mongo: antiafinidad OBLIGATORIA (una instancia por nodo)
+OK   mongo-analysis: un volumen propio por instancia
+OK   mongo-analysis: Service headless con publishNotReadyAddresses
+OK   mongo-analysis: antiafinidad OBLIGATORIA (una instancia por nodo)
+OK   mysql: un volumen propio por instancia
+OK   mysql: Service headless con publishNotReadyAddresses
+OK   mysql: antiafinidad OBLIGATORIA (una instancia por nodo)
+OK   postgres-profile: un volumen propio por instancia
+OK   postgres-profile: Service headless con publishNotReadyAddresses
+OK   postgres-profile: antiafinidad OBLIGATORIA (una instancia por nodo)
+OK   rabbitmq: un volumen propio por instancia
+OK   rabbitmq: Service headless con publishNotReadyAddresses
+OK   mysql: el Service que usa la aplicación apunta solo a la instancia PRINCIPAL
+OK   postgres-profile: el Service que usa la aplicación apunta solo a la instancia PRINCIPAL
+OK   mongo: sin Service con IP virtual (el driver debe conocer los tres miembros)
+OK   mongo: --replSet=rs0, --keyFile y sin MONGO_INITDB_*
+OK   mongo: rs-init inicia los 3 miembros por su nombre estable
+OK   mongo: las URL de la plantilla llevan los 3 miembros, replicaSet y w=majority
+OK   mongo-analysis: sin Service con IP virtual (el driver debe conocer los tres miembros)
+OK   mongo-analysis: --replSet=rs0, --keyFile y sin MONGO_INITDB_*
+OK   mongo-analysis: rs-init inicia los 3 miembros por su nombre estable
+OK   mongo-analysis: las URL de la plantilla llevan los 3 miembros, replicaSet y w=majority
+OK   mongo-analysis: igual que mongo salvo los nombres
+OK   mysql/01-init.sql: igual que database/auth/01-init.sql
+OK   postgres-profile/01-init.sql: igual que database/profile/01-init.sql
+OK   Respaldos: no están en k8s/ ni en las etapas (faltan horarios y retención)
+OK   Respaldos: uno por base, suspendido y con la imagen de su base
+OK   Respaldos: solo en PC-A
+OK   Etapa 0-base: se renderiza
+OK   Etapa 0-base: los componentes de las anteriores más 0
+OK   Etapa 0-base: no retira nada de la anterior
+OK   Etapa 1-datos: se renderiza
+OK   Etapa 1-datos: los componentes de las anteriores más 5
+OK   Etapa 1-datos: no retira nada de la anterior
+OK   Etapa 2-dominio: se renderiza
+OK   Etapa 2-dominio: los componentes de las anteriores más 6
+OK   Etapa 2-dominio: no retira nada de la anterior
+OK   Etapa 3-hubs-workers: se renderiza
+OK   Etapa 3-hubs-workers: los componentes de las anteriores más 4
+OK   Etapa 3-hubs-workers: no retira nada de la anterior
+OK   Etapa 4-gateways-frontend: se renderiza
+OK   Etapa 4-gateways-frontend: los componentes de las anteriores más 3
+OK   Etapa 4-gateways-frontend: no retira nada de la anterior
+OK   Etapa 5-borde: se renderiza
+OK   Etapa 5-borde: los componentes de las anteriores más 4
+OK   Etapa 5-borde: no retira nada de la anterior
+OK   Etapa 5-borde: idéntica a k8s/
+OK   k8s/analysis-worker: se puede renderizar sola
+OK   k8s/analysis-worker: aplicada sola, todo queda en el namespace insightfulgames
+OK   k8s/api-gateway-mobile: se puede renderizar sola
+OK   k8s/api-gateway-mobile: aplicada sola, todo queda en el namespace insightfulgames
+OK   k8s/api-gateway-web: se puede renderizar sola
+OK   k8s/api-gateway-web: aplicada sola, todo queda en el namespace insightfulgames
+OK   k8s/auth: se puede renderizar sola
+OK   k8s/auth: aplicada sola, todo queda en el namespace insightfulgames
+OK   k8s/botcito: se puede renderizar sola
+OK   k8s/botcito: aplicada sola, todo queda en el namespace insightfulgames
+OK   k8s/comun: se puede renderizar sola
+OK   k8s/comun: aplicada sola, todo queda en el namespace insightfulgames
+OK   k8s/frontend: se puede renderizar sola
+OK   k8s/frontend: aplicada sola, todo queda en el namespace insightfulgames
+OK   k8s/game-logic: se puede renderizar sola
+OK   k8s/game-logic: aplicada sola, todo queda en el namespace insightfulgames
+OK   k8s/mongo: se puede renderizar sola
+OK   k8s/mongo: aplicada sola, todo queda en el namespace insightfulgames
+OK   k8s/mongo-analysis: se puede renderizar sola
+OK   k8s/mongo-analysis: aplicada sola, todo queda en el namespace insightfulgames
+OK   k8s/multiplayer: se puede renderizar sola
+OK   k8s/multiplayer: aplicada sola, todo queda en el namespace insightfulgames
+OK   k8s/mysql: se puede renderizar sola
+OK   k8s/mysql: aplicada sola, todo queda en el namespace insightfulgames
+OK   k8s/postgres-profile: se puede renderizar sola
+OK   k8s/postgres-profile: aplicada sola, todo queda en el namespace insightfulgames
+OK   k8s/profile-stats: se puede renderizar sola
+OK   k8s/profile-stats: aplicada sola, todo queda en el namespace insightfulgames
+OK   k8s/pruebas/conectividad: se puede renderizar sola
+OK   k8s/pruebas/conectividad: aplicada sola, todo queda en el namespace insightfulgames
+OK   k8s/rabbitmq: se puede renderizar sola
+OK   k8s/rabbitmq: aplicada sola, todo queda en el namespace insightfulgames
+OK   k8s/respaldos: se puede renderizar sola
+OK   k8s/respaldos: aplicada sola, todo queda en el namespace insightfulgames
+OK   k8s/reverse-proxy: se puede renderizar sola
+OK   k8s/reverse-proxy: aplicada sola, todo queda en el namespace insightfulgames
+OK   k8s/single-player: se puede renderizar sola
+OK   k8s/single-player: aplicada sola, todo queda en el namespace insightfulgames
+OK   k8s/timeout-worker: se puede renderizar sola
+OK   k8s/timeout-worker: aplicada sola, todo queda en el namespace insightfulgames
+OK   k8s/tutor: se puede renderizar sola
+OK   k8s/tutor: aplicada sola, todo queda en el namespace insightfulgames
+OK   k8s/waf: se puede renderizar sola
+OK   k8s/waf: aplicada sola, todo queda en el namespace insightfulgames
+OK   Desarrollo K3d: se renderiza con el gateway web y Botcito, imágenes locales :dev y sin credencial del registro
+OK   Desarrollo K3d: nada suyo en k8s/ ni en las etapas, y el origen local no llega a k8s/
+OK   Pruebas: los Pods de conectividad no reciben tráfico de ningún Service ni están en una etapa
+OK   Pruebas: sin root y con plazo máximo de vida
+OK   Marcadores: todos están explicados en PENDIENTES.md
+OK   Marcadores: ninguna IP escrita a mano
+OK   Nodos: 3 plantillas; NodePort y red de Pods solo por Tailscale; sin Traefik ni ServiceLB
+OK   Almacenamiento: sin storageClassName fija (decisión pendiente)
+OK   Documentos: existen todos los que citan los manifiestos
+
+688/688 comprobaciones estáticas superadas
+
+== Controles negativos (cada error debe hacer fallar al menos una comprobación)
+DETECTADO    falta un servicio  ->  Inventario: k8s/ tiene exactamente los 22 servicios de compose.yaml
+DETECTADO    2 réplicas en el gateway web  ->  api-gateway-component: 3 réplica(s)
+DETECTADO    Multiplayer con 3 réplicas  ->  multiplayer-component: 1 réplica(s)
+DETECTADO    Single Player con RollingUpdate  ->  single-player-component: Recreate (nunca dos a la vez en una actualización)
+DETECTADO    Multiplayer sin tolerations  ->  multiplayer-component: se reprograma en <= 60 s si cae su nodo
+DETECTADO    Game Logic puede acumularse en un nodo  ->  game-logic-component: reparto entre nodos (maxSkew 1, hostname, ScheduleAnyway)
+DETECTADO    PDB en un servicio de 1 réplica  ->  auth-component: sin PodDisruptionBudget (con 1 réplica bloquearía el drenado)
+DETECTADO    imagen con etiqueta dev  ->  auth-component: imagen docker.io/<espacio>/insightfulgames-auth-component, con etiqueta que no es dev ni latest
+DETECTADO    otra versión de MySQL  ->  mysql: misma imagen externa que compose.yaml, por digest
+DETECTADO    readiness de Game Logic en /health  ->  game-logic-component: readiness /ready y liveness /health como está acordado
+DETECTADO    liveness del Tutor en /health (depende de MongoDB)  ->  tutor-component: readiness /health y liveness None como está acordado
+DETECTADO    sin startupProbe en Auth  ->  auth-component: startup, readiness y liveness
+DETECTADO    requests > limits  ->  mysql: requests <= limits en todos los contenedores
+DETECTADO    falta TUTOR_URL en el gateway  ->  api-gateway-component: recibe todas las variables de compose.yaml
+DETECTADO    ENGINE_ROLE cambiado  ->  botcito-analysis-component: los valores fijos de compose.yaml no cambian
+DETECTADO    JWT_SECRET en un ConfigMap  ->  auth-component: las variables secretas solo llegan de un Secret documentado
+DETECTADO    credenciales en una URL  ->  Inventario: ninguna credencial en los manifiestos
+DETECTADO    Secret sin documentar  ->  auth-component: las variables secretas solo llegan de un Secret documentado
+DETECTADO    Secret con valores en k8s/  ->  Inventario: sin Ingress, sin Secrets y sin objetos ajenos al namespace
+DETECTADO    ConfigMap inexistente  ->  reverse-proxy-mobile: sus ConfigMaps existen y sus Secrets están documentados
+DETECTADO    contenedor como root  ->  waf-web: sin root, con uid numérico y seccomp RuntimeDefault
+DETECTADO    capabilities en RabbitMQ  ->  rabbitmq: sin escalada de privilegios ni capabilities en ningún contenedor
+DETECTADO    hostPath  ->  frontend-component: sin acceso al nodo (hostPath, hostNetwork, hostPort)
+DETECTADO    enableServiceLinks activado  ->  rabbitmq: sin token de la API ni variables de Services
+DETECTADO    NodePort en un servicio interno  ->  Acceso: todos los demás Services son ClusterIP, y los NodePort conservan la IP del cliente
+DETECTADO    NodePort nuevo  ->  Acceso: los únicos NodePort son los de los WAF
+DETECTADO    se pierde la IP del cliente  ->  Acceso: todos los demás Services son ClusterIP, y los NodePort conservan la IP del cliente
+DETECTADO    WAF en cualquier nodo  ->  Acceso: waf-mobile solo en PC-A
+DETECTADO    Ingress  ->  Inventario: sin Ingress, sin Secrets y sin objetos ajenos al namespace
+DETECTADO    sin denegación por defecto  ->  Red: todo denegado por defecto, entrada y salida
+DETECTADO    MySQL abierto al gateway  ->  Red: las reglas de entrada son exactamente la matriz CONEXIONES (43 pares)
+DETECTADO    Auth sin salida a RabbitMQ  ->  Red: las reglas de salida son exactamente la matriz CONEXIONES (43 pares)
+DETECTADO    salida a Internet  ->  Red: ningún Pod sale fuera del clúster
+DETECTADO    proxy abierto a cualquier Pod  ->  Red: las reglas de entrada son exactamente la matriz CONEXIONES (43 pares)
+DETECTADO    WAF abierto a cualquier IP  ->  Red: al WAF solo se entra desde el rango de Tailscale; ninguna otra regla es por IP
+DETECTADO    URL a un puerto equivocado  ->  Red: cada URL de un ConfigMap apunta a un Service y puerto que existen y está permitida
+DETECTADO    redirección a otro puerto  ->  Acceso: las redirecciones y el origen público usan el NodePort HTTPS
+DETECTADO    2 miembros de MongoDB  ->  mongo: 3 réplica(s)
+DETECTADO    dos PostgreSQL en el mismo nodo  ->  postgres-profile: antiafinidad OBLIGATORIA (una instancia por nodo)
+DETECTADO    MySQL sin volumen  ->  mysql: cada volumen montado está declarado
+DETECTADO    el Service de MySQL reparte entre réplicas  ->  mysql: el Service que usa la aplicación apunta solo a la instancia PRINCIPAL
+DETECTADO    PRINCIPAL distinta de la del Service  ->  postgres-profile: el Service que usa la aplicación apunta solo a la instancia PRINCIPAL
+DETECTADO    mongo-analysis distinto de mongo  ->  mongo-analysis: igual que mongo salvo los nombres
+DETECTADO    MONGO_INITDB en mongod  ->  mongo: --replSet=rs0, --keyFile y sin MONGO_INITDB_*
+DETECTADO    respaldo activado sin decidir  ->  Respaldos: uno por base, suspendido y con la imagen de su base
+DETECTADO    etapa 5 distinta de k8s/  ->  Etapa 5-borde: idéntica a k8s/
+DETECTADO    servicio colado en la etapa 1  ->  Etapa 1-datos: los componentes de las anteriores más 5
+DETECTADO    componente que no renderiza  ->  k8s/auth: se puede renderizar sola
+DETECTADO    Pod de prueba que imita al gateway  ->  Pruebas: los Pods de conectividad no reciben tráfico de ningún Service ni están en una etapa
+DETECTADO    marcador sin explicar  ->  Etapa 5-borde: idéntica a k8s/
+DETECTADO    IP inventada  ->  Etapa 5-borde: idéntica a k8s/
+DETECTADO    StorageClass fija  ->  Etapa 5-borde: idéntica a k8s/
+DETECTADO    comun sin namespace  ->  k8s/comun: aplicada sola, todo queda en el namespace insightfulgames
+DETECTADO    política de desarrollo en k8s/  ->  Red: ningún Pod sale fuera del clúster
+DETECTADO    desarrollo con la imagen de Docker Hub  ->  Desarrollo K3d: se renderiza con el gateway web y Botcito, imágenes locales :dev y sin credencial del registro
+
+55/55 controles negativos detectados
+
+NO DESPLEGABLE TODAVÍA: quedan 10 marcadores por completar (PENDIENTES.md):
+  <PENDIENTE_COMMIT>
+  <PENDIENTE_HORARIO_MONGO>
+  <PENDIENTE_HORARIO_MONGO_ANALYSIS>
+  <PENDIENTE_HORARIO_MYSQL>
+  <PENDIENTE_HORARIO_POSTGRES>
+  <PENDIENTE_IP_TAILSCALE_PC_A>
+  <PENDIENTE_IP_TAILSCALE_PC_B>
+  <PENDIENTE_IP_TAILSCALE_PC_C>
+  <PENDIENTE_ORGANIZACION_DOCKER_HUB>
+  <PENDIENTE_RETENCION_DIAS>
+exit=0

@@ -11,7 +11,7 @@ contra los contenedores.
 
 Un solo despliegue: compose.yaml define los dos WAF (waf-web, waf-mobile) delante de los dos reverse proxies.
 Solo los WAF publican puertos; los proxies presentan el certificado interno y leen la IP real que envía el WAF.
-Comprueba las variables del WAF contra las que define la imagen owasp/modsecurity-crs:nginx.
+Comprueba las variables del WAF contra las que define la imagen owasp/modsecurity-crs (variante nginx).
 """
 
 import subprocess
@@ -24,10 +24,10 @@ import crossplane
 import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
-NGINX = ROOT / "Backend" / "reverse-proxy" / "nginx"
-DOCKERFILE = ROOT / "Backend" / "reverse-proxy" / "Dockerfile"
+NGINX = ROOT / "backend" / "reverse-proxy" / "nginx"
+DOCKERFILE = ROOT / "backend" / "reverse-proxy" / "Dockerfile"
 COMPOSE = ROOT / "compose.yaml"
-WAF_DIR = ROOT / "Backend" / "waf"
+WAF_DIR = ROOT / "backend" / "waf"
 
 results = []
 
@@ -57,7 +57,8 @@ def render(template, env):
 def parse(entry, env):
     tmp = Path(tempfile.mkdtemp())
     (tmp / "conf.d").mkdir()
-    (tmp / "conf.d" / "00-common.conf").write_text((NGINX / "common.conf").read_text(encoding="utf-8"), encoding="utf-8")
+    (tmp / "conf.d" / "00-common.conf").write_text(
+        render((NGINX / "common.conf.template").read_text(encoding="utf-8"), env), encoding="utf-8")
     rendered = render((NGINX / f"{entry}.conf.template").read_text(encoding="utf-8"), env)
     (tmp / "conf.d" / "default.conf").write_text(rendered, encoding="utf-8")
     # nginx.conf de la imagen (simplificado): http incluye conf.d/*.conf
@@ -86,7 +87,10 @@ def find(block, name):
     return [d for d, _ in walk(block) if d["directive"] == name]
 
 
-ENV = {"PUBLIC_HTTPS_PORT": "8443", "HSTS_MAX_AGE": "0", "HOME": "/", "HOSTNAME": "x"}
+# Los destinos y el resolver son los valores por defecto del Dockerfile (Docker Compose)
+ENV = {"PUBLIC_HTTPS_PORT": "8443", "HSTS_MAX_AGE": "0", "DNS_RESOLVER": "127.0.0.11",
+       "WEB_GATEWAY_UPSTREAM": "api-gateway-component:8080", "FRONTEND_UPSTREAM": "frontend-component:80",
+       "MOBILE_GATEWAY_UPSTREAM": "api-gateway-mobile:8090", "HOME": "/", "HOSTNAME": "x"}
 
 for entry, http_port in (("web", "8000"), ("mobile", "8090")):
     print(f"\n== Entrada {entry}")
@@ -213,7 +217,7 @@ for waf, proxy in (("waf-web", "reverse-proxy-web"), ("waf-mobile", "reverse-pro
           env.get("MODSEC_RULE_ENGINE", "").lower() == "on"
           and not {"BLOCKING_PARANOIA", "ANOMALY_INBOUND", "ANOMALY_OUTBOUND"} & set(env), env.get("MODSEC_RULE_ENGINE"))
     check("imagen CRS, audit log RelevantOnly a stdout, PORT 8080, contenedor y restart",
-          s.get("image") == "owasp/modsecurity-crs:nginx" and s.get("container_name") == waf
+          re.fullmatch(r"owasp/modsecurity-crs:[\d.]+-nginx-\d+@sha256:[0-9a-f]{64}", s.get("image", "")) is not None and s.get("container_name") == waf
           and s.get("restart") == "unless-stopped" and env.get("PORT") == "8080"
           and env.get("MODSEC_AUDIT_ENGINE") == "RelevantOnly" and env.get("MODSEC_AUDIT_LOG") == "/dev/stdout")
     check("cliente -> WAF: TLS 1.2/1.3 en :8443", env.get("SSL_PORT") == "8443" and env.get("SSL_PROTOCOLS") == "TLSv1.2 TLSv1.3")

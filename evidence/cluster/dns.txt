@@ -1,0 +1,6 @@
+Server:		10.43.0.10
+Address:	10.43.0.10:53
+
+
+Name:	api-gateway-component.insightfulgames.svc.cluster.local
+Address: 10.43.109.142

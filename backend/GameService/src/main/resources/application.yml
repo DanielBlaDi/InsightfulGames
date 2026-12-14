@@ -6,6 +6,10 @@ services:
   # Game Logic (/internal/logic/*) se llama directamente (solo lectura: estado inicial y game.finished).
   game-logic-url: ${GAME_LOGIC_URL:http://localhost:8082}
 
+websocket:
+  # Orígenes exactos separados por comas, los mismos que el gateway web.
+  allowed-origins: ${WS_ALLOWED_ORIGINS:}
+
 spring:
   rabbitmq:
     # amqp://usuario:clave@rabbitmq:5672

@@ -10,8 +10,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -37,6 +39,8 @@ import chess.movements.MovementCreationEssentials;
 public class MatchController{
     private static final Pattern UUID_FORMAT = Pattern.compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
 
+    private static final int MAX_WRITE_ATTEMPTS = 10;
+
     private final MatchRepository repository;
     private final MatchAssembler assembler;
     private final RabbitPublisher publisher;
@@ -50,36 +54,46 @@ public class MatchController{
     /** Crea la partida en la posición inicial. GameLogic genera gameId y createdAt. */
     @PostMapping({"/internal/logic/games", "/internal/logic/games/"})
     ResponseEntity<GameState> newMatch(@RequestBody CreateMatchRequest request){
-        Match saved = null;
-        boolean matchAlreadyExists = false;
+        Optional<Match> existing = findSameCreation(request);
 
-        if(request.creationKey() != null){
-            Optional<Match> alreadyExistingMatch = repository.findByCreationKey(request.creationKey());
-
-            if(alreadyExistingMatch.isPresent()){
-                // Objects.equals: las partidas guardadas antes de esta corrección tienen el fingerprint en null.
-                if(Objects.equals(alreadyExistingMatch.get().getRequestFingerPrint(), request.requestFingerprint())){
-                    saved = alreadyExistingMatch.get();
-                    matchAlreadyExists = true;
-                }else{
-                    throw CreationKeyException.keyReused();
-                }
-            }
+        if(existing.isPresent()){
+            return ResponseEntity.ok(assembler.toState(existing.get()));
         }
-        
-        if(matchAlreadyExists){
-            return ResponseEntity.ok(assembler.toState(saved));
-        }else{
-            Match newMatch = buildNewMatch(request);
-            
-            if(newMatch.getMode().equals(Mode.LOCAL.toString()) || newMatch.getMode().equals(Mode.VS_BOT.toString())){
-                newMatch.startClock();
-            }
 
+        Match newMatch = buildNewMatch(request);
+
+        if(newMatch.getMode().equals(Mode.LOCAL.toString()) || newMatch.getMode().equals(Mode.VS_BOT.toString())){
+            newMatch.startClock();
+        }
+
+        Match saved;
+        try{
             saved = repository.save(newMatch);
-
-            return ResponseEntity.created(URI.create("/internal/logic/games/" + saved.getGameId())).body(assembler.toState(saved));
+        }catch(DuplicateKeyException e){
+            // Otra petición con la misma clave insertó primero: el índice único decide y aquí se devuelve la suya.
+            return ResponseEntity.ok(assembler.toState(findSameCreation(request).orElseThrow(() -> e)));
         }
+
+        return ResponseEntity.created(URI.create("/internal/logic/games/" + saved.getGameId())).body(assembler.toState(saved));
+    }
+
+    /** La partida que ya creó esta misma petición, si existe. La misma clave con otro contenido es un error. */
+    private Optional<Match> findSameCreation(CreateMatchRequest request){
+        Optional<Match> existing = request.creationKey() != null ? repository.findByCreationKey(request.creationKey()) : Optional.empty();
+
+        if(existing.isEmpty() && request.matchId() != null){
+            existing = repository.findByMatchId(request.matchId());
+            if(existing.isPresent() && !Objects.equals(existing.get().getCreationKey(), request.creationKey())){
+                throw CreationKeyException.keyReused();
+            }
+        }
+
+        // Objects.equals: las partidas guardadas antes de esta corrección tienen el fingerprint en null.
+        if(existing.isPresent() && !Objects.equals(existing.get().getRequestFingerPrint(), request.requestFingerprint())){
+            throw CreationKeyException.keyReused();
+        }
+
+        return existing;
     }
 
     @GetMapping({"/internal/logic/games/{id}", "/internal/logic/games/{id}/"})
@@ -145,72 +159,77 @@ public class MatchController{
 
     @PostMapping({"/internal/logic/games/{id}/join", "/internal/logic/games/{id}/join/"})
     ResponseEntity<GameState> joinMatch(@PathVariable("id") String id, @RequestBody JoinMatchRequestBody requestBody){
-        Match foundMatch = findMatch(id);
-
-        if(!foundMatch.getStatus().equals(Status.WAITING.toString())){
-            throw CannotJoinMatchException.notWaiting();
-        }
-
-        List<Participant> participants = foundMatch.getParticipants();
-        String remainingColor = "";
-
-        for(int i=0; i<participants.size(); i++){
-            if(participants.get(i).userId().equals(requestBody.userId())){
-                throw CannotJoinMatchException.alreadyParticipant();
-            }else{
-                remainingColor = participants.get(i).color().equals(Color.BLACK.toString()) ? Color.WHITE.toString() : Color.BLACK.toString();
+        return ResponseEntity.ok(assembler.toState(change(id, foundMatch -> {
+            if(!foundMatch.getStatus().equals(Status.WAITING.toString())){
+                throw CannotJoinMatchException.notWaiting();
             }
-        }
 
-        foundMatch.addParticipant(new Participant(requestBody.userId(), remainingColor));
-        foundMatch.setStatus(Status.IN_PROGRESS.toString());
-        
-        foundMatch.startClock();
+            List<Participant> participants = foundMatch.getParticipants();
+            String remainingColor = "";
 
-        foundMatch.updateVersion();
+            for(int i=0; i<participants.size(); i++){
+                if(participants.get(i).userId().equals(requestBody.userId())){
+                    throw CannotJoinMatchException.alreadyParticipant();
+                }else{
+                    remainingColor = participants.get(i).color().equals(Color.BLACK.toString()) ? Color.WHITE.toString() : Color.BLACK.toString();
+                }
+            }
 
-        repository.save(foundMatch);
+            foundMatch.addParticipant(new Participant(requestBody.userId(), remainingColor));
+            foundMatch.setStatus(Status.IN_PROGRESS.toString());
 
-        return ResponseEntity.ok(assembler.toState(foundMatch));
+            foundMatch.startClock();
+
+            foundMatch.updateVersion();
+        })));
     }
 
 
     /** Aplica una jugada UCI sobre la posición guardada. Rechaza las ilegales y las de partidas terminadas. */
     @PostMapping({"/internal/logic/games/{id}/moves", "/internal/logic/games/{id}/moves/"})
     GameState addMovement(@PathVariable("id") String id, @RequestBody MovementCreationEssentials movement){
-        Match match = findMatch(id);
         Instant turnEndInstant = Instant.now();
 
         if(movement == null || movement.uci() == null || movement.uci().isBlank()){
             throw RequestNotValidException.notValid("Falta el campo uci");
         }
-        if(!match.canBeOperatedOn()){
-            throw MatchNotInProgressException.matchNotInProgress();
-        }
-        if(match.getVersion() != movement.expectedVersion()){
-            throw VersionConflictException.versionConflict();
-        }
-        if(match.isTimedOut()){
-            match.finishAndUpdateVersion(match.getTurn().equals(Color.WHITE.toString()) ? Color.BLACK.toString() : Color.WHITE.toString(), EndReason.TIMEOUT.toString());
 
-            repository.save(match);
+        Match saved = change(id, match -> {
+            if(!match.canBeOperatedOn()){
+                throw MatchNotInProgressException.matchNotInProgress();
+            }
+            if(match.getVersion() != movement.expectedVersion()){
+                throw VersionConflictException.versionConflict();
+            }
+            if(match.isTimedOut()){
+                finishByTimeout(match);
+            }else{
+                applyMovement(match, movement.uci(), turnEndInstant);
+            }
+        });
 
-            publisher.publishFinished(match);
+        publisher.publishFinished(saved);
 
+        // Una jugada nunca termina la partida por reloj: si terminó así, es que llegó tarde y se cerró arriba.
+        if(EndReason.TIMEOUT.toString().equals(saved.getEndReason())){
             throw ClockException.timedOut();
         }
 
+        return assembler.toState(saved);
+    }
+
+    private void applyMovement(Match match, String uci, Instant turnEndInstant){
         //La posición se reconstruye desde initialFen y las jugadas guardadas (así se detecta la repetición triple)
-        Optional<Applied> applied = ChessRules.apply(match.getInitialFen(), match.playedUciMoves(), movement.uci());
+        Optional<Applied> applied = ChessRules.apply(match.getInitialFen(), match.playedUciMoves(), uci);
         if(applied.isEmpty()){
-            throw MovementNotValidException.illegalMove(movement.uci());
+            throw MovementNotValidException.illegalMove(uci);
         }
 
         Applied result = applied.get();
         Movement newMovement = new Movement(
             match.getMovements().size() + 1,
             result.san(),
-            movement.uci().trim().toLowerCase(),
+            uci.trim().toLowerCase(),
             result.fenAfter(),
             Instant.now().truncatedTo(ChronoUnit.MILLIS),
             match.getTurn()
@@ -231,212 +250,160 @@ public class MatchController{
         }
 
         match.updateVersion();
+    }
 
-        Match saved = repository.save(match);
-        publisher.publishFinished(saved);
-
-        return assembler.toState(saved);
+    private static void finishByTimeout(Match match){
+        match.finishAndUpdateVersion(opposite(match.getTurn()), EndReason.TIMEOUT.toString());
     }
 
     /** El bando indicado se rinde: gana el contrario por "surrender". */
     @PostMapping({"/internal/logic/games/{id}/resign", "/internal/logic/games/{id}/resign/"})
     GameState finishMatch(@PathVariable("id") String id, @RequestBody MatchResultRequest body){
-        Match match = findMatch(id);
+        Match saved = changeInProgress(id, body == null ? null : body.side(), match ->
+            match.finishAndUpdateVersion(opposite(body.side()), EndReason.SURRENDER.toString()));
 
-        if(body == null || !isColor(body.side())){
-            throw RequestNotValidException.notValid("side debe ser \"" + Color.WHITE.toString() + "\" o \"" + Color.BLACK.toString() + "\"");
-        }
-        if(!match.canBeOperatedOn()){
-            throw MatchNotInProgressException.matchNotInProgress();
-        }
+        publisher.publishFinished(saved);
 
-        match.finishAndUpdateVersion(Color.WHITE.toString().equals(body.side()) ? Color.BLACK.toString() : Color.WHITE.toString(), EndReason.SURRENDER.toString());
-
-        repository.save(match);
-
-        publisher.publishFinished(match);
-
-        return assembler.toState(match);
+        return assembler.toState(saved);
     }
 
     @PostMapping({"/internal/logic/games/{id}/abandon", "/internal/logic/games/{id}/abandon/"})
-    ResponseEntity<GameState> abandonMatch(@PathVariable("id") String id, @RequestBody MatchResultRequest requestBody){
-        Match match = findMatch(id);
+    ResponseEntity<GameState> abandonMatch(@PathVariable("id") String id, @RequestBody AbandonRequest requestBody){
+        Match saved = changeInProgress(id, requestBody == null ? null : requestBody.side(), match -> {
+            if(requestBody.expectedVersion() != null && match.getVersion() != requestBody.expectedVersion()){
+                throw VersionConflictException.versionConflict();
+            }
+            match.finishAndUpdateVersion(opposite(requestBody.side()), EndReason.ABANDONMENT.toString());
+        });
 
-        if(requestBody == null || !isColor(requestBody.side())){
-            throw RequestNotValidException.notValid("side debe ser \"" + Color.WHITE.toString() + "\" o \"" + Color.BLACK.toString() + "\"");
-        }
+        publisher.publishFinished(saved);
 
-        if(!match.canBeOperatedOn()){
-            throw MatchNotInProgressException.matchNotInProgress();
-        }
-
-        match.finishAndUpdateVersion(Color.WHITE.toString().equals(requestBody.side()) ? Color.BLACK.toString() : Color.WHITE.toString(), EndReason.ABANDONMENT.toString());
-
-        repository.save(match);
-
-        publisher.publishFinished(match);
-
-        return ResponseEntity.ok(assembler.toState(match));
+        return ResponseEntity.ok(assembler.toState(saved));
     }
 
     @PostMapping({"/internal/logic/games/{id}/draw/offer", "/internal/logic/games/{id}/draw/offer/"})
     ResponseEntity<GameState> offerDraw(@PathVariable("id") String id, @RequestBody MatchResultRequest requestBody){
-        Match match = findMatch(id);
+        Match saved = changeInProgress(id, requestBody == null ? null : requestBody.side(), match -> {
+            if(match.getDrawOffer() != null){
+                throw CannotOfferDrawException.alreadyOffered();
+            }
 
-        if(requestBody == null || !isColor(requestBody.side())){
-            throw RequestNotValidException.notValid("side debe ser \"" + Color.WHITE.toString() + "\" o \"" + Color.BLACK.toString() + "\"");
-        }
+            // drawOffer es el color de quien ofrece (contrato): accept/decline/cancel lo comprueban así.
+            match.setDrawOffer(requestBody.side());
 
-        if(!match.canBeOperatedOn()){
-            throw MatchNotInProgressException.matchNotInProgress();
-        }
+            match.updateVersion();
+        });
 
-        if(match.getDrawOffer() != null){
-            throw CannotOfferDrawException.alreadyOffered();
-        }
-
-        // drawOffer es el color de quien ofrece (contrato): accept/decline/cancel lo comprueban así.
-        match.setDrawOffer(requestBody.side());
-
-        match.updateVersion();
-
-        return ResponseEntity.ok(assembler.toState(repository.save(match)));
+        return ResponseEntity.ok(assembler.toState(saved));
     }
 
     @PostMapping({"/internal/logic/games/{id}/draw/accept", "/internal/logic/games/{id}/draw/accept/"})
     ResponseEntity<GameState> acceptDraw(@PathVariable("id") String id, @RequestBody MatchResultRequest requestBody){
-        Match match = findMatch(id);
+        Match saved = changeInProgress(id, requestBody == null ? null : requestBody.side(), match -> {
+            if(match.getDrawOffer() == null){
+                throw CannotReplyToDrawException.notOffered(true);
+            }
 
-        if(requestBody == null || !isColor(requestBody.side())){
-            throw RequestNotValidException.notValid("side debe ser \"" + Color.WHITE.toString() + "\" o \"" + Color.BLACK.toString() + "\"");
-        }
+            if(match.getDrawOffer().equals(requestBody.side())){
+                throw CannotReplyToDrawException.notAllowed();
+            }
 
-        if(!match.canBeOperatedOn()){
-            throw MatchNotInProgressException.matchNotInProgress();
-        }
+            match.finishAndUpdateVersion(Result.DRAW.toString(), EndReason.DRAW.toString());
+        });
 
-        if(match.getDrawOffer() == null){
-            throw CannotReplyToDrawException.notOffered(true);
-        }
+        publisher.publishFinished(saved);
 
-        if(match.getDrawOffer().equals(requestBody.side())){
-            throw CannotReplyToDrawException.notAllowed();
-        }
-
-        match.finishAndUpdateVersion(Result.DRAW.toString(), EndReason.DRAW.toString());
-
-        repository.save(match);
-
-        publisher.publishFinished(match);
-
-        return ResponseEntity.ok(assembler.toState(match));
+        return ResponseEntity.ok(assembler.toState(saved));
     }
 
     @PostMapping({"/internal/logic/games/{id}/draw/decline", "/internal/logic/games/{id}/draw/decline/"})
     ResponseEntity<GameState> declineDraw(@PathVariable("id") String id, @RequestBody MatchResultRequest requestBody){
-        Match match = findMatch(id);
+        Match saved = changeInProgress(id, requestBody == null ? null : requestBody.side(), match -> {
+            if(match.getDrawOffer() == null){
+                throw CannotReplyToDrawException.notOffered(false);
+            }
 
-        if(requestBody == null || !isColor(requestBody.side())){
-            throw RequestNotValidException.notValid("side debe ser \"" + Color.WHITE.toString() + "\" o \"" + Color.BLACK.toString() + "\"");
-        }
+            if(match.getDrawOffer().equals(requestBody.side())){
+                throw CannotReplyToDrawException.notAllowed();
+            }
 
-        if(!match.canBeOperatedOn()){
-            throw MatchNotInProgressException.matchNotInProgress();
-        }
+            match.setDrawOffer(null);
 
-        if(match.getDrawOffer() == null){
-            throw CannotReplyToDrawException.notOffered(false);
-        }
+            match.updateVersion();
+        });
 
-        if(match.getDrawOffer().equals(requestBody.side())){
-            throw CannotReplyToDrawException.notAllowed();
-        }
-
-        match.setDrawOffer(null);
-
-        match.updateVersion();
-
-        return ResponseEntity.ok(assembler.toState(repository.save(match)));
+        return ResponseEntity.ok(assembler.toState(saved));
     }
 
     @PostMapping({"/internal/logic/games/{id}/draw/cancel", "/internal/logic/games/{id}/draw/cancel/"})
     ResponseEntity<GameState> cancelDraw(@PathVariable("id") String id, @RequestBody MatchResultRequest requestBody){
-        Match match = findMatch(id);
+        Match saved = changeInProgress(id, requestBody == null ? null : requestBody.side(), match -> {
+            if(match.getDrawOffer() == null){
+                throw CannotReplyToDrawException.notOffered(false);
+            }
 
-        if(requestBody == null || !isColor(requestBody.side())){
-            throw RequestNotValidException.notValid("side debe ser \"" + Color.WHITE.toString() + "\" o \"" + Color.BLACK.toString() + "\"");
-        }
+            if(!match.getDrawOffer().equals(requestBody.side())){
+                throw CannotReplyToDrawException.notAllowed();
+            }
 
-        if(!match.canBeOperatedOn()){
-            throw MatchNotInProgressException.matchNotInProgress();
-        }
+            match.setDrawOffer(null);
 
-        if(match.getDrawOffer() == null){
-            throw CannotReplyToDrawException.notOffered(false);
-        }
+            match.updateVersion();
+        });
 
-        if(!match.getDrawOffer().equals(requestBody.side())){
-            throw CannotReplyToDrawException.notAllowed();
-        }
-
-        match.setDrawOffer(null);
-
-        match.updateVersion();
-
-        return ResponseEntity.ok(assembler.toState(repository.save(match)));
+        return ResponseEntity.ok(assembler.toState(saved));
     }
 
     @PostMapping({"/internal/logic/games/{id}/timeout", "/internal/logic/games/{id}/timeout/"})
     ResponseEntity<TimeoutResponse> timeoutMatch(@PathVariable("id") String id, @RequestBody ExpectedVersionRequestBody requestBody){
-        Match match = findMatch(id);
+        requireExpectedVersion(requestBody);
 
-        if(requestBody == null || requestBody.expectedVersion() == null){
-            throw RequestNotValidException.notValid("Falta el campo expectedVersion");
-        }
-        if(!match.canBeOperatedOn()){
-            throw MatchNotInProgressException.matchNotInProgress();
-        }
-        if(match.getVersion() != requestBody.expectedVersion()){
-            throw VersionConflictException.versionConflict();
-        }
-        if(!match.isTimedOut()){
-            throw ClockException.notTimedOut();
-        }
+        Match saved = change(id, match -> {
+            if(!match.canBeOperatedOn()){
+                throw MatchNotInProgressException.matchNotInProgress();
+            }
+            if(match.getVersion() != requestBody.expectedVersion()){
+                throw VersionConflictException.versionConflict();
+            }
+            if(!match.isTimedOut()){
+                throw ClockException.notTimedOut();
+            }
 
-        match.finishAndUpdateVersion(match.getTurn().equals(Color.WHITE.toString()) ? Color.BLACK.toString() : Color.WHITE.toString(), EndReason.TIMEOUT.toString());
+            finishByTimeout(match);
+        });
 
-        repository.save(match);
+        publisher.publishFinished(saved);
 
-        publisher.publishFinished(match);
-
-        return ResponseEntity.ok(new TimeoutResponse(id, match.getStatus(), match.getResult(), match.getEndReason(), match.getFinishedAt().toString()));
+        return ResponseEntity.ok(new TimeoutResponse(id, saved.getStatus(), saved.getResult(), saved.getEndReason(), saved.getFinishedAt().toString()));
     }
 
     @PostMapping({"/internal/logic/games/{id}/expire", "/internal/logic/games/{id}/expire/"})
     ResponseEntity<GameState> expireWaitingMatch(@PathVariable("id") String id, @RequestBody ExpectedVersionRequestBody requestBody){
-        Match match = findMatch(id);
+        requireExpectedVersion(requestBody);
 
-        if(requestBody == null || requestBody.expectedVersion() == null){
-            throw RequestNotValidException.notValid("Falta el campo expectedVersion");
-        }
-        if(!match.isWaiting()){
-            throw MatchNotInProgressException.matchNotInProgress();
-        }
-        if(match.getVersion() != requestBody.expectedVersion()){
-            throw VersionConflictException.versionConflict();
-        }
-        if(!match.isExpiredFromWaiting()){
-            throw ClockException.waitingNotExpired();
-        }
+        Match saved = change(id, match -> {
+            if(!match.isWaiting()){
+                throw MatchNotInProgressException.matchNotInProgress();
+            }
+            if(match.getVersion() != requestBody.expectedVersion()){
+                throw VersionConflictException.versionConflict();
+            }
+            if(!match.isExpiredFromWaiting()){
+                throw ClockException.waitingNotExpired();
+            }
 
-        match.finishAndUpdateVersion(null, EndReason.EXPIRED.toString());
+            match.finishAndUpdateVersion(null, EndReason.EXPIRED.toString());
+        });
 
-        repository.save(match);
+        publisher.publishFinished(saved);
 
-        publisher.publishFinished(match);
+        return ResponseEntity.ok(assembler.toState(saved));
+    }
 
-        return ResponseEntity.ok(assembler.toState(match));
+    /** Partidas multijugador en curso. Multiplayer las pide al arrancar para rearmar los plazos de reconexión. */
+    @GetMapping({"/internal/logic/games/active-multiplayer", "/internal/logic/games/active-multiplayer/"})
+    List<GameState> getActiveMultiplayerMatches(){
+        return repository.findByStatusAndMode(Status.IN_PROGRESS.toString(), Mode.MULTIPLAYER.toString()).stream().map(assembler::toState).toList();
     }
 
     @GetMapping({"/internal/logic/games/expired", "/internal/logic/games/expired/"})
@@ -475,7 +442,9 @@ public class MatchController{
         List<ExpiredQueryResponse> result = new ArrayList<>();
 
         for(Match expiredMatch : expiredMatches){
-            result.add(new ExpiredQueryResponse(expiredMatch.getGameId(), expiredMatch.getVersion(), expiredMatch.isExpiredFromWaiting() ? EndReason.EXPIRED.toString() : EndReason.TIMEOUT.toString()));
+            // El motivo sale del estado, no de la antigüedad: una partida en curso con varios minutos se cierra con
+            // /timeout; /expire solo acepta las que siguen en espera.
+            result.add(new ExpiredQueryResponse(expiredMatch.getGameId(), expiredMatch.getVersion(), expiredMatch.isWaiting() ? EndReason.EXPIRED.toString() : EndReason.TIMEOUT.toString()));
         }
 
         return ResponseEntity.ok(result);
@@ -494,55 +463,42 @@ public class MatchController{
     
     @PatchMapping({"/internal/logic/games/{id}/visibility", "/internal/logic/games/{id}/visibility/"})
     ResponseEntity<GameState> updateVisibility(@PathVariable("id") String id, @RequestBody UpdateVisibilityRequest requestBody){
-        Match foundMatch = findMatch(id);
+        return ResponseEntity.ok(assembler.toState(change(id, foundMatch -> {
+            if(foundMatch.getVersion() != requestBody.expectedVersion()){
+                throw VersionConflictException.versionConflict();
+            }
 
-        if(foundMatch.getVersion() != requestBody.expectedVersion()){
-            throw VersionConflictException.versionConflict();
-        }
+            foundMatch.setVisibility(requestBody.visibility());
 
-        foundMatch.setVisibility(requestBody.visibility());
-
-        foundMatch.updateVersion();
-
-        repository.save(foundMatch);
-
-        return ResponseEntity.ok(assembler.toState(foundMatch));
+            foundMatch.updateVersion();
+        })));
     }
 
     @DeleteMapping({"/internal/logic/users/{userId}", "/internal/logic/users/{userId}/"})
     ResponseEntity<Void> anonymizeUser(@PathVariable("userId") String userId){
-        List<Match> userMatches = repository.findByParticipantsUserId(userId);
-
-        for(Match match : userMatches){
-            List<Participant> participants = match.getParticipants();
-            for(Participant participant : participants){
-                if(participant.userId().equals(userId)){
-                    if(match.getStatus().equals(Status.IN_PROGRESS.toString()) && match.getMode().equals(Mode.MULTIPLAYER.toString())){
-                        match.finishAndUpdateVersion(Color.WHITE.toString().equals(participant.color()) ? Color.BLACK.toString() : Color.WHITE.toString(), EndReason.ABANDONMENT.toString());
-
-                        match.anonymize(userId);
-
-                        repository.save(match);
-                        
-                        publisher.publishFinished(match);
-                    }else{
-                        if(match.getStatus().equals(Status.WAITING.toString()) || match.getMode().equals(Mode.LOCAL.toString()) || match.getMode().equals(Mode.VS_BOT.toString())){
-                            match.finish(null, EndReason.ACCOUNT_DELETED.toString());
-                        }
-                        
-                        match.anonymize(userId);
-
-                        match.updateVersion();
-
-                        repository.save(match);
-
-                        publisher.publishFinished(match);
-                    }
-                }
-            }
+        for(Match userMatch : repository.findByParticipantsUserId(userId)){
+            publisher.publishFinished(change(userMatch.getGameId(), match -> anonymizeUser(match, userId)));
         }
 
         return ResponseEntity.noContent().build();
+    }
+
+    private static void anonymizeUser(Match match, String userId){
+        Optional<Participant> participant = match.getParticipants().stream().filter(p -> p.userId().equals(userId)).findFirst();
+
+        if(participant.isEmpty()){
+            return; // otra petición de borrado ya la anonimizó
+        }
+
+        if(match.getStatus().equals(Status.IN_PROGRESS.toString()) && match.getMode().equals(Mode.MULTIPLAYER.toString())){
+            match.finish(opposite(participant.get().color()), EndReason.ABANDONMENT.toString());
+        }else if(match.getStatus().equals(Status.WAITING.toString()) || match.getMode().equals(Mode.LOCAL.toString()) || match.getMode().equals(Mode.VS_BOT.toString())){
+            match.finish(null, EndReason.ACCOUNT_DELETED.toString());
+        }
+
+        match.anonymize(userId);
+
+        match.updateVersion();
     }
 
     @GetMapping({"/health", "/health/"})
@@ -552,6 +508,50 @@ public class MatchController{
 
     private Match findMatch(String gameId){
         return repository.findByGameId(gameId).orElseThrow(() -> MatchNotFoundException.notFound(gameId));
+    }
+
+    /**
+     * Único camino para modificar una partida: leer, validar y modificar (operation), y escribir solo si nadie la
+     * cambió entretanto. Si cambió, se repite TODO sobre el estado nuevo, también las validaciones: una operación con
+     * expectedVersion termina en VERSION_CONFLICT y las demás se aplican solo si siguen siendo válidas.
+     */
+    private Match change(String gameId, Consumer<Match> operation){
+        for(int attempt = 0; attempt < MAX_WRITE_ATTEMPTS; attempt++){
+            Match match = findMatch(gameId);
+            Match.Revision loaded = match.revision();
+
+            operation.accept(match);
+
+            if(repository.replaceIfUnchanged(match, loaded)){
+                return match;
+            }
+        }
+
+        throw VersionConflictException.versionConflict();
+    }
+
+    /** change() para las acciones de un bando (rendirse, abandonar, tablas) sobre una partida en curso. */
+    private Match changeInProgress(String gameId, String side, Consumer<Match> operation){
+        if(!isColor(side)){
+            throw RequestNotValidException.notValid("side debe ser \"" + Color.WHITE.toString() + "\" o \"" + Color.BLACK.toString() + "\"");
+        }
+
+        return change(gameId, match -> {
+            if(!match.canBeOperatedOn()){
+                throw MatchNotInProgressException.matchNotInProgress();
+            }
+            operation.accept(match);
+        });
+    }
+
+    private static void requireExpectedVersion(ExpectedVersionRequestBody requestBody){
+        if(requestBody == null || requestBody.expectedVersion() == null){
+            throw RequestNotValidException.notValid("Falta el campo expectedVersion");
+        }
+    }
+
+    private static String opposite(String color){
+        return Color.WHITE.toString().equals(color) ? Color.BLACK.toString() : Color.WHITE.toString();
     }
 
     /** Valida el cuerpo de POST /internal/logic/games y arma la partida nueva o retorna la partida existente si una con el mismo matchId ya existe. */

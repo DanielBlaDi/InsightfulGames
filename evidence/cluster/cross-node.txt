@@ -1,0 +1,4 @@
+Testing gateway 10.42.0.28
+{"status":"ok"}
+Testing gateway 10.42.0.29
+{"status":"ok"}

@@ -1,0 +1,25 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: botcito-component
+  labels:
+    app.kubernetes.io/name: botcito-component
+    app.kubernetes.io/component: botcito
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: botcito-component
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: botcito-analysis-component
+  labels:
+    app.kubernetes.io/name: botcito-analysis-component
+    app.kubernetes.io/component: botcito-analysis
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: botcito-analysis-component

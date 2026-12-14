@@ -1,0 +1,50 @@
+# A PostgreSQL solo llegan Profile/Stats, sus propias réplicas y su tarea de respaldo.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres-profile-ingress
+  labels:
+    app.kubernetes.io/name: postgres-profile
+    app.kubernetes.io/component: profile-db
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: postgres-profile
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values:
+                  - profile-stats-component
+                  - postgres-profile
+                  - respaldo-postgres-profile
+      ports:
+        - protocol: TCP
+          port: 5432
+---
+# Las réplicas solo salen hacia la principal.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres-profile-egress
+  labels:
+    app.kubernetes.io/name: postgres-profile
+    app.kubernetes.io/component: profile-db
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: postgres-profile
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: postgres-profile
+      ports:
+        - protocol: TCP
+          port: 5432

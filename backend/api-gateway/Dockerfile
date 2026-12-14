@@ -1,4 +1,4 @@
-FROM python:3.10-slim
+FROM python:3.10-slim@sha256:6ff506466f8b1e981719b468cc0023b8ef000b983cdec0eafe119d01f379e31d
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -13,7 +13,7 @@ COPY api-gateway/main.py .
 COPY gateway-shared/orchestration orchestration
 
 RUN useradd -r -u 1001 app && chown -R app /app
-USER app
+USER 1001
 
 EXPOSE 8080
 

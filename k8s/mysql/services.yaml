@@ -1,0 +1,37 @@
+# Principal: el nombre que usa Auth. Apunta SOLO a la instancia PRINCIPAL; promover otra: k8s/DATOS.md.
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+  labels:
+    app.kubernetes.io/name: mysql
+    app.kubernetes.io/component: auth-db
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: mysql
+    statefulset.kubernetes.io/pod-name: mysql-0
+  ports:
+    - name: mysql
+      port: 3306
+      targetPort: mysql
+      protocol: TCP
+---
+# Nombres estables por instancia (mysql-N.mysql-headless): replicación y, más adelante, lecturas en las réplicas.
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql-headless
+  labels:
+    app.kubernetes.io/name: mysql
+    app.kubernetes.io/component: auth-db
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: mysql
+  ports:
+    - name: mysql
+      port: 3306
+      targetPort: mysql
+      protocol: TCP

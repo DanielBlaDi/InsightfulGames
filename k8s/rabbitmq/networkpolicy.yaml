@@ -1,0 +1,31 @@
+# A RabbitMQ solo llegan los siete servicios con RABBITMQ_URL. Sin reglas de salida: solo DNS.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rabbitmq-ingress
+  labels:
+    app.kubernetes.io/name: rabbitmq
+    app.kubernetes.io/component: broker
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: rabbitmq
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values:
+                  - auth-component
+                  - game-logic-component
+                  - single-player-component
+                  - multiplayer-component
+                  - tutor-component
+                  - profile-stats-component
+                  - analysis-worker
+      ports:
+        - protocol: TCP
+          port: 5672

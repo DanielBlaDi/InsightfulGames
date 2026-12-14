@@ -1,0 +1,23 @@
+# 2026-12-12T19:28:59-05:00 P1 gateway, ronda 4 con k8s/pruebas/recuperacion_p1.sh (normal). Botcito análisis a 2 réplicas durante la ronda
+$ bash k8s/pruebas/recuperacion_p1.sh k3d-insightful-test api-gateway-component-7dd4cbc7df-qllbt 60 normal
+19:29:04.788 ready=3/3 endpoints_listos=3 pods=[cwdf5:R d2q4t:R qllbt:R ]
+19:29:06.574 ready=3/3 endpoints_listos=3 pods=[cwdf5:R d2q4t:R qllbt:R ]
+19:29:06.741 ACCION kubectl delete pod api-gateway-component-7dd4cbc7df-qllbt --wait=false 
+pod "api-gateway-component-7dd4cbc7df-qllbt" deleted from insightfulgames namespace
+19:29:10.327 ready=3/3 endpoints_listos=2 pods=[cwdf5:R d2q4t:R qllbt:R(term) z8rlb:- ]
+19:29:13.147 ready=2/3 endpoints_listos=2 pods=[cwdf5:R d2q4t:R qllbt:R(term) z8rlb:- ]
+19:29:16.481 ready=2/3 endpoints_listos=2 pods=[cwdf5:R d2q4t:R qllbt:R(term) z8rlb:- ]
+19:29:30.859 ready=2/3 endpoints_listos=2 pods=[cwdf5:R d2q4t:R qllbt:-(term) z8rlb:- ]
+19:29:34.051 ready=2/3 endpoints_listos=3 pods=[cwdf5:R d2q4t:R z8rlb:R ]
+19:29:37.804 ready=3/3 endpoints_listos=3 pods=[cwdf5:R d2q4t:R z8rlb:R ]
+19:29:40.995 ready=3/3 endpoints_listos=3 pods=[cwdf5:R d2q4t:R z8rlb:R ]
+19:29:42.830 ready=3/3 endpoints_listos=3 pods=[cwdf5:R d2q4t:R z8rlb:R ]
+19:29:45.799 ready=3/3 endpoints_listos=3 pods=[cwdf5:R d2q4t:R z8rlb:R ]
+19:29:48.305 ready=3/3 endpoints_listos=3 pods=[cwdf5:R d2q4t:R z8rlb:R ]
+19:29:50.835 ready=3/3 endpoints_listos=3 pods=[cwdf5:R d2q4t:R z8rlb:R ]
+19:29:52.817 ready=3/3 endpoints_listos=3 pods=[cwdf5:R d2q4t:R z8rlb:R ]
+19:29:55.710 ready=3/3 endpoints_listos=3 pods=[cwdf5:R d2q4t:R z8rlb:R ]
+19:29:57.790 ready=3/3 endpoints_listos=3 pods=[cwdf5:R d2q4t:R z8rlb:R ]
+19:30:00.096 ready=3/3 endpoints_listos=3 pods=[cwdf5:R d2q4t:R z8rlb:R ]
+19:30:02.065 ready=3/3 endpoints_listos=3 pods=[cwdf5:R d2q4t:R z8rlb:R ]
+Cliente: 240 OK, 0 FALLO

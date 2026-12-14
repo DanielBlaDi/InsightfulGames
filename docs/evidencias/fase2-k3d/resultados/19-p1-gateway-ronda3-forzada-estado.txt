@@ -1,0 +1,28 @@
+# 2026-12-12T19:24:53-05:00 P1 gateway, ronda 3. Pod borrado: api-gateway-component-7dd4cbc7df-vst2k (FORZADO: --grace-period=0 --force, sin preStop ni apagado ordenado)
+19:24:57.250 ready=3/3 endpoints_listos=3 pods=[d2q4t:R qllbt:R vst2k:R ]
+19:24:59.151 ready=3/3 endpoints_listos=3 pods=[d2q4t:R qllbt:R vst2k:R ]
+19:24:59.424 ACCION kubectl delete pod api-gateway-component-7dd4cbc7df-vst2k --wait=false --grace-period=0 --force
+Warning: Immediate deletion does not wait for confirmation that the running resource has been terminated. The resource may continue to run on the cluster indefinitely.
+pod "api-gateway-component-7dd4cbc7df-vst2k" force deleted from insightfulgames namespace
+19:25:03.440 ready=3/3 endpoints_listos=2 pods=[cwdf5:- d2q4t:R qllbt:R ]
+19:25:06.927 ready=2/3 endpoints_listos=2 pods=[cwdf5:- d2q4t:R qllbt:R ]
+19:25:10.790 ready=2/3 endpoints_listos=2 pods=[cwdf5:- d2q4t:R qllbt:R ]
+19:25:12.876 ready=2/3 endpoints_listos=2 pods=[cwdf5:- d2q4t:R qllbt:R ]
+19:25:15.210 ready=2/3 endpoints_listos=2 pods=[cwdf5:- d2q4t:R qllbt:R ]
+19:25:19.161 ready=2/3 endpoints_listos=2 pods=[cwdf5:R d2q4t:R qllbt:R ]
+19:25:21.697 ready=3/3 endpoints_listos=3 pods=[cwdf5:R d2q4t:R qllbt:R ]
+19:25:24.090 ready=3/3 endpoints_listos=3 pods=[cwdf5:R d2q4t:R qllbt:R ]
+19:25:26.526 ready=3/3 endpoints_listos=3 pods=[cwdf5:R d2q4t:R qllbt:R ]
+19:25:29.487 ready=3/3 endpoints_listos=3 pods=[cwdf5:R d2q4t:R qllbt:R ]
+19:25:31.549 ready=3/3 endpoints_listos=3 pods=[cwdf5:R d2q4t:R qllbt:R ]
+19:25:34.472 ready=3/3 endpoints_listos=3 pods=[cwdf5:R d2q4t:R qllbt:R ]
+19:25:37.604 ready=3/3 endpoints_listos=3 pods=[cwdf5:R d2q4t:R qllbt:R ]
+19:25:40.344 ready=3/3 endpoints_listos=3 pods=[cwdf5:R d2q4t:R qllbt:R ]
+19:25:42.593 ready=3/3 endpoints_listos=3 pods=[cwdf5:R d2q4t:R qllbt:R ]
+19:25:45.450 ready=3/3 endpoints_listos=3 pods=[cwdf5:R d2q4t:R qllbt:R ]
+19:25:47.542 ready=3/3 endpoints_listos=3 pods=[cwdf5:R d2q4t:R qllbt:R ]
+19:25:49.693 ready=3/3 endpoints_listos=3 pods=[cwdf5:R d2q4t:R qllbt:R ]
+19:25:51.434 ready=3/3 endpoints_listos=3 pods=[cwdf5:R d2q4t:R qllbt:R ]
+19:25:53.393 ready=3/3 endpoints_listos=3 pods=[cwdf5:R d2q4t:R qllbt:R ]
+19:25:55.342 ready=3/3 endpoints_listos=3 pods=[cwdf5:R d2q4t:R qllbt:R ]
+T0=1797121499

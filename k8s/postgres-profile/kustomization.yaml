@@ -1,0 +1,20 @@
+# PostgreSQL de Profile/Stats: 1 principal y 2 réplicas, una por nodo. Necesita el Secret postgres-profile-credentials.
+# 01-init.sql es copia de database/profile/01-init.sql (validar_k8s.py comprueba que son iguales).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: insightfulgames
+resources:
+  - statefulset.yaml
+  - services.yaml
+  - pdb.yaml
+  - networkpolicy.yaml
+configMapGenerator:
+  - name: postgres-profile-scripts
+    files:
+      - clonar.sh
+      - 01-init.sql
+      - 02-replicacion.sh
+generatorOptions:
+  disableNameSuffixHash: true
+components:
+  - ../transformaciones

@@ -1,0 +1,33 @@
+# 2026-12-12T19:47:29-05:00 P1 Botcito de juego, ronda 1. Pod borrado: botcito-component-9fbc6786f-lnkrh (normal). Botcito análisis a 2 réplicas durante la ronda
+$ bash k8s/pruebas/recuperacion_p1.sh k3d-insightful-test botcito botcito-component-9fbc6786f-lnkrh 75 normal
+Cliente: api-gateway-component-7dd4cbc7df-cwdf5 (gateway) -> Service botcito-component:8086
+19:47:35.070 ready=3/3 endpoints_listos=3 pods=[lnkrh:R p4nhd:R w7j55:R ]
+19:47:37.231 ready=3/3 endpoints_listos=3 pods=[lnkrh:R p4nhd:R w7j55:R ]
+19:47:37.449 ACCION kubectl delete pod botcito-component-9fbc6786f-lnkrh --wait=false 
+pod "botcito-component-9fbc6786f-lnkrh" deleted from insightfulgames namespace
+19:47:40.182 ready=2/2 endpoints_listos=2 pods=[bfmgw:- lnkrh:R(term) p4nhd:R w7j55:R ]
+19:47:44.305 ready=2/3 endpoints_listos=2 pods=[bfmgw:- lnkrh:R(term) p4nhd:R w7j55:R ]
+19:47:48.065 ready=2/3 endpoints_listos=2 pods=[bfmgw:- lnkrh:R(term) p4nhd:R w7j55:R ]
+19:47:50.430 ready=2/3 endpoints_listos=2 pods=[bfmgw:- lnkrh:R(term) p4nhd:R w7j55:R ]
+19:47:53.107 ready=2/3 endpoints_listos=2 pods=[bfmgw:- lnkrh:-(term) p4nhd:R w7j55:R ]
+19:48:04.118 ready=2/3 endpoints_listos=2 pods=[bfmgw:- p4nhd:R w7j55:R ]
+19:48:07.747 ready=2/3 endpoints_listos=2 pods=[bfmgw:- p4nhd:R w7j55:R ]
+19:48:12.193 ready=2/3 endpoints_listos=3 pods=[bfmgw:R p4nhd:R w7j55:R ]
+19:48:15.068 ready=3/3 endpoints_listos=3 pods=[bfmgw:R p4nhd:R w7j55:R ]
+19:48:17.093 ready=3/3 endpoints_listos=3 pods=[bfmgw:R p4nhd:R w7j55:R ]
+19:48:19.104 ready=3/3 endpoints_listos=3 pods=[bfmgw:R p4nhd:R w7j55:R ]
+19:48:20.785 ready=3/3 endpoints_listos=3 pods=[bfmgw:R p4nhd:R w7j55:R ]
+19:48:22.535 ready=3/3 endpoints_listos=3 pods=[bfmgw:R p4nhd:R w7j55:R ]
+19:48:24.786 ready=3/3 endpoints_listos=3 pods=[bfmgw:R p4nhd:R w7j55:R ]
+19:48:26.616 ready=3/3 endpoints_listos=3 pods=[bfmgw:R p4nhd:R w7j55:R ]
+19:48:28.827 ready=3/3 endpoints_listos=3 pods=[bfmgw:R p4nhd:R w7j55:R ]
+19:48:31.580 ready=3/3 endpoints_listos=3 pods=[bfmgw:R p4nhd:R w7j55:R ]
+19:48:33.683 ready=3/3 endpoints_listos=3 pods=[bfmgw:R p4nhd:R w7j55:R ]
+19:48:35.367 ready=3/3 endpoints_listos=3 pods=[bfmgw:R p4nhd:R w7j55:R ]
+19:48:37.357 ready=3/3 endpoints_listos=3 pods=[bfmgw:R p4nhd:R w7j55:R ]
+19:48:39.895 ready=3/3 endpoints_listos=3 pods=[bfmgw:R p4nhd:R w7j55:R ]
+19:48:42.246 ready=3/3 endpoints_listos=3 pods=[bfmgw:R p4nhd:R w7j55:R ]
+19:48:44.335 ready=3/3 endpoints_listos=3 pods=[bfmgw:R p4nhd:R w7j55:R ]
+19:48:46.343 ready=3/3 endpoints_listos=3 pods=[bfmgw:R p4nhd:R w7j55:R ]
+19:48:48.527 ready=3/3 endpoints_listos=3 pods=[bfmgw:R p4nhd:R w7j55:R ]
+Cliente: 53 líneas con OK, 1 líneas con FALLO

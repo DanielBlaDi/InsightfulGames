@@ -1,0 +1,16 @@
+# Configuración NO secreta de Single Player (backend/GameService/src/main/resources/application.yml).
+# RABBITMQ_URL lleva credenciales: llega del Secret single-player-secrets.
+# WS_ALLOWED_ORIGINS sale de insightfulgames-acceso (comun/).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: single-player-config
+  labels:
+    app.kubernetes.io/name: single-player-component
+    app.kubernetes.io/component: single-player
+data:
+  SERVER_PORT: "8083"
+  GAME_LOGIC_URL: http://game-logic-component:8082
+  # Spring Boot 3.3 corta por defecto las peticiones en curso al recibir SIGTERM; así las termina.
+  SERVER_SHUTDOWN: graceful
+  JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60.0 -XX:+ExitOnOutOfMemoryError"

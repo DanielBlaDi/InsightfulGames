@@ -1,0 +1,13 @@
+# MongoDB de Game Logic: Replica Set de 3 miembros, uno por nodo. Necesita los Secrets mongo-credentials y mongo-keyfile.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: insightfulgames
+resources:
+  - rs-init-configmap.yaml
+  - services.yaml
+  - statefulset.yaml
+  - pdb.yaml
+  - networkpolicy.yaml
+components:
+  - ../transformaciones
+# secrets.example.yaml NO se incluye: es solo una plantilla.
