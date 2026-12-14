@@ -44,6 +44,15 @@ def test_create_local_game_for_both_colors(env):
     assert body["timeControl"] == {"minutes": 10} and body["visibility"] == "private"
 
 
+@pytest.mark.parametrize("viewer,status", [(USER, 200), (OTHER, 404)])
+def test_mobile_reads_imported_history_only_if_visible(env, viewer, status):
+    client, internal = env
+    internal.on("GET", f"{LOGIC_GAMES}/{GAME}", 200, local_state(status="finished", mode="imported"))
+    r = client.get(f"/games/{GAME}", headers=auth(sub=viewer))
+    assert r.status_code == status
+    assert len(internal.calls) == 1
+
+
 def test_throttled_game_creation_preserves_the_http_contract(env):
     client, internal = env
     failure = {"error": {"code": "TOO_MANY_REQUESTS", "message": "Cupo de creación agotado"}}

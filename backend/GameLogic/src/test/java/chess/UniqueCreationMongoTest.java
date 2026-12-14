@@ -1,6 +1,7 @@
 package chess;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -74,6 +75,30 @@ class UniqueCreationMongoTest extends MongoHttpTestSupport {
 
 		assertEquals(409, send("", body(UUID.randomUUID().toString(), "key", "other")).getStatus());
 		assertEquals(409, send("", body(matchId, "another-key", "fp")).getStatus());
+		assertEquals(1, count());
+	}
+
+	@Test
+	void simultaneousPgnImportsLeaveOneFinishedGameAndNoOutboxEvent() throws Exception {
+		String body = """
+			{"userId":"%s","visibility":"private","moves":["e2e4","e7e5"],"result":"white",
+			 "creationKey":"pgn:%s","requestFingerprint":"%s","tags":{"Event":"Prueba"}}
+			""".formatted(WHITE, "a".repeat(64), "b".repeat(64));
+		Callable<MockHttpServletResponse> create = () -> send("/import", body);
+		var responses = together(create, create, create);
+
+		assertEquals(1, responses.stream().filter(r -> r.getStatus() == 201).count());
+		assertEquals(2, responses.stream().filter(r -> r.getStatus() == 200).count());
+		String saved = gameId(responses.getFirst());
+		for (MockHttpServletResponse response : responses) {
+			assertEquals(saved, gameId(response));
+		}
+		var stored = repository.findByGameId(saved).orElseThrow();
+		assertEquals("finished", stored.getStatus());
+		assertEquals("Prueba", stored.getPgnTags().get("Event"));
+		assertNull(stored.getFinishedEventId());
+		assertNull(stored.getFinishedEventPublished());
+		assertEquals(409, send("/import", body.replace("b".repeat(64), "c".repeat(64))).getStatus());
 		assertEquals(1, count());
 	}
 

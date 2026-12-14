@@ -5,6 +5,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -152,6 +153,8 @@ public class Match{
     /** Hasta cuándo una instancia tiene reservado el envío del evento pendiente (FinishedEventRelay); null si ninguna. */
     private Instant finishedEventClaimedUntil;
 
+    private Map<String, String> pgnTags;
+
     /** Lo que identifica el estado leído de MongoDB, para escribir solo si nadie lo cambió (ver MatchWrites). */
     public record Revision(int version, Boolean finishedEventPublished, Instant finishedEventClaimedUntil){}
 
@@ -197,6 +200,40 @@ public class Match{
         this.drawOffer = null;
         this.version = 0;
         this.createdAt = now();
+    }
+
+    /** Reconstruye una partida histórica, sin reloj activo ni evento game.finished. */
+    static Match imported(ImportMatchRequest request, String initialFen, List<ChessRules.Applied> applied,
+                          String endReason, Map<String, String> tags){
+        Match match = new Match();
+        match.gameId = UUID.randomUUID().toString();
+        match.mode = Mode.IMPORTED.toString();
+        match.visibility = request.visibility();
+        match.creationKey = request.creationKey();
+        match.requestFingerprint = request.requestFingerprint();
+        match.participants = new ArrayList<>(List.of(
+            new Participant(request.userId(), Color.WHITE.toString()),
+            new Participant(request.userId(), Color.BLACK.toString())));
+        match.initialFen = initialFen;
+        match.createdAt = now();
+        match.fen = initialFen;
+        match.turn = initialFen.split(" ")[1].equals("b") ? Color.BLACK.toString() : Color.WHITE.toString();
+        for (int i = 0; i < applied.size(); i++){
+            ChessRules.Applied move = applied.get(i);
+            match.movements.add(new Movement(i + 1, move.san(), request.moves().get(i), move.fenAfter(), match.createdAt, match.turn));
+            match.fen = move.fenAfter();
+            match.turn = move.turn();
+        }
+        match.status = Status.FINISHED.toString();
+        match.result = request.result();
+        match.endReason = endReason;
+        match.finishedAt = match.createdAt;
+        match.pgnTags = tags;
+        return match;
+    }
+
+    public Map<String, String> getPgnTags(){
+        return pgnTags;
     }
 
     /** Mongo guarda las fechas en milisegundos; se trunca aquí para que lo guardado y lo devuelto coincidan. */

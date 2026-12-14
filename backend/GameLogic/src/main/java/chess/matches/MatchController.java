@@ -6,10 +6,12 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
@@ -38,6 +40,12 @@ import chess.movements.MovementCreationEssentials;
 @RestController
 public class MatchController{
     private static final Pattern UUID_FORMAT = Pattern.compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
+    private static final Pattern PGN_KEY = Pattern.compile("pgn:[0-9a-f]{64}");
+    private static final Pattern SHA256 = Pattern.compile("[0-9a-f]{64}");
+    private static final Pattern UCI_FORMAT = Pattern.compile("[a-h][1-8][a-h][1-8][qrbn]?");
+    private static final Pattern PGN_CONTROL = Pattern.compile("[\\p{Cc}\\p{Cs}]");
+    private static final Set<String> PGN_TAGS = Set.of("Event", "Site", "Date", "Round", "White", "Black",
+        "WhiteElo", "BlackElo", "ECO", "Opening", "TimeControl", "Termination", "Annotator");
 
     private static final int MAX_WRITE_ATTEMPTS = 10;
 
@@ -99,6 +107,92 @@ public class MatchController{
         }
 
         return existing;
+    }
+
+    @PostMapping({"/internal/logic/games/import", "/internal/logic/games/import/"})
+    ResponseEntity<GameState> importMatch(@RequestBody ImportMatchRequest request){
+        validateImport(request);
+        Optional<Match> existing = findSameImport(request);
+        if (existing.isPresent()){
+            return ResponseEntity.ok(assembler.toState(existing.get()));
+        }
+        throttling.admitCreation();
+        String initialFen = request.initialFen() == null ? ChessRules.START_FEN : request.initialFen().trim().replaceAll("\\s+", " ");
+        Map<String, String> tags = importTags(request.tags());
+        ChessRules.ImportedLine line = ChessRules.importLine(initialFen, request.moves());
+        if (!line.isValid()){
+            throw RequestNotValidException.notValid(line.illegalPly() == 0 ? "La posición inicial (FEN) no es válida"
+                : "La jugada " + line.illegalPly() + " es ilegal");
+        }
+        var terminal = line.terminal();
+        if (terminal != null && !terminal.result().equals(request.result())){
+            throw RequestNotValidException.notValid("El resultado no coincide con la posición final (" + terminal.endReason() + ")");
+        }
+        String reason = terminal == null ? EndReason.IMPORTED.toString() : terminal.endReason();
+        Match saved;
+        try{
+            saved = repository.save(Match.imported(request, initialFen, line.moves(), reason, tags));
+        }catch(DuplicateKeyException e){
+            return ResponseEntity.ok(assembler.toState(findSameImport(request).orElseThrow(() -> e)));
+        }
+        return ResponseEntity.created(URI.create("/internal/logic/games/" + saved.getGameId())).body(assembler.toState(saved));
+    }
+
+    private Optional<Match> findSameImport(ImportMatchRequest request){
+        if (request.creationKey() == null){
+            return Optional.empty();
+        }
+        Optional<Match> found = repository.findByCreationKey(request.creationKey());
+        found.ifPresent(match -> {
+            if (!Mode.IMPORTED.toString().equals(match.getMode())
+                    || !request.requestFingerprint().equals(match.getRequestFingerPrint())
+                    || match.getParticipants().stream().noneMatch(p -> request.userId().equals(p.userId()))){
+                throw CreationKeyException.keyReused();
+            }
+        });
+        return found;
+    }
+
+    private static void validateImport(ImportMatchRequest request){
+        if (request == null || request.userId() == null || !UUID_FORMAT.matcher(request.userId()).matches()){
+            throw RequestNotValidException.notValid("userId debe ser un UUID");
+        }
+        if (!Visibility.PRIVATE.toString().equals(request.visibility()) && !Visibility.SHARED.toString().equals(request.visibility())){
+            throw RequestNotValidException.notValid("visibility debe ser \"private\" o \"shared\"");
+        }
+        if (!Color.WHITE.toString().equals(request.result()) && !Color.BLACK.toString().equals(request.result())
+                && !Result.DRAW.toString().equals(request.result())){
+            throw RequestNotValidException.notValid("result debe ser \"white\", \"black\" o \"draw\"");
+        }
+        List<String> moves = request.moves();
+        if (moves == null || moves.isEmpty() || moves.size() > 600
+                || moves.stream().anyMatch(uci -> uci == null || !UCI_FORMAT.matcher(uci).matches())){
+            throw RequestNotValidException.notValid("Se requieren entre 1 y 600 jugadas válidas en notación UCI");
+        }
+        String key = request.creationKey(), fingerprint = request.requestFingerprint();
+        if ((key == null) != (fingerprint == null) || (key != null
+                && (!PGN_KEY.matcher(key).matches() || !SHA256.matcher(fingerprint).matches()))){
+            throw RequestNotValidException.notValid("Clave de importación inválida");
+        }
+        if (request.initialFen() != null && request.initialFen().length() > 140){
+            throw RequestNotValidException.notValid("La posición inicial (FEN) no es válida");
+        }
+    }
+
+    private static Map<String, String> importTags(Map<String, String> tags){
+        if (tags == null || tags.isEmpty()){
+            return null;
+        }
+        Map<String, String> clean = new LinkedHashMap<>();
+        for (var tag : tags.entrySet()){
+            String value = tag.getValue();
+            if (tag.getKey() == null || !PGN_TAGS.contains(tag.getKey()) || value == null
+                    || value.codePointCount(0, value.length()) > 100 || PGN_CONTROL.matcher(value).find()){
+                throw RequestNotValidException.notValid("Cabecera PGN inválida");
+            }
+            clean.put(tag.getKey(), value);
+        }
+        return clean;
     }
 
     @GetMapping({"/internal/logic/games/{id}", "/internal/logic/games/{id}/"})
@@ -465,7 +559,7 @@ public class MatchController{
             throw MatchNotFinishedException.notFinished();
         }
 
-        return ResponseEntity.ok(new MatchAnalysis(id, match.getInitialFen(), match.getStatus(), match.getStatus(), match.getMovements()));
+        return ResponseEntity.ok(new MatchAnalysis(id, match.getInitialFen(), match.getStatus(), match.getResult(), match.getMovements()));
     }
     
     @PatchMapping({"/internal/logic/games/{id}/visibility", "/internal/logic/games/{id}/visibility/"})

@@ -3,7 +3,9 @@ package chess.constants;
 public enum Mode{
     LOCAL(),
     VS_BOT(),
-    MULTIPLAYER();
+    MULTIPLAYER(),
+    /** Partida importada desde PGN (P4): se guarda ya terminada y no cuenta en estadísticas. */
+    IMPORTED();
 
     public static int size(){
         return Mode.values().length;
@@ -27,6 +29,8 @@ public enum Mode{
                 return "vs_bot";
             case MULTIPLAYER:
                 return "multiplayer";
+            case IMPORTED:
+                return "imported";
             default:
                 return null;
         }

@@ -9,6 +9,7 @@
 """
 
 import asyncio
+import hashlib
 import inspect
 import json
 import logging
@@ -25,9 +26,12 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+import pgn
+
 from orchestration import (
     account,
     analyses,
+    logic,
     multiplayer,
     single_player,
     upstream,
@@ -43,7 +47,9 @@ from orchestration.errors import (
     is_contract_error,
     payload_of,
     translate_error,
+    upstream_flow_error,
 )
+from orchestration.visibility import is_visible
 
 # --------------------------------------------------------------------------- #
 # Configuración
@@ -413,6 +419,65 @@ async def get_game(game_id: str, request: Request, user_id: str = Depends(curren
         return _not_found("GAME_NOT_FOUND")
     state = await single_player.get_game(_ctx(request), user_id, game_id)
     return JSONResponse(content=state)
+
+
+@app.get("/games/{game_id}/pgn")
+async def export_game_pgn(game_id: str, request: Request, user_id: str = Depends(current_user)):
+    if not UUID_RE.fullmatch(game_id):
+        return _not_found("GAME_NOT_FOUND")
+    game = await logic.get_game(request.app.state.client, UPSTREAMS, game_id, timeout=HTTP_TIMEOUT)
+    if not is_visible(game, user_id):
+        return _not_found("GAME_NOT_FOUND")
+    try:
+        text = pgn.export_pgn(game)
+    except (TypeError, ValueError):
+        logger.error("Partida %s incoherente: no se pudo exportar a PGN", game_id)
+        return error_response(502, "UPSTREAM_ERROR", "La partida guardada no se pudo convertir a PGN")
+    return Response(text, media_type="application/x-chess-pgn; charset=utf-8", headers={
+        "Content-Disposition": f'attachment; filename="partida-{game_id}.pgn"',
+        "Cache-Control": "private, no-store",
+    })
+
+
+@app.post("/games/import")
+async def import_game_pgn(request: Request, user_id: str = Depends(current_user)):
+    raw = bytearray()
+    async for chunk in request.stream():
+        if len(raw) + len(chunk) > 6 * pgn.PGN_MAX_BYTES + 1024:
+            return error_response(400, "VALIDATION_ERROR", "El cuerpo JSON supera el límite de importación PGN")
+        raw.extend(chunk)
+    try:
+        body = json.loads(raw)
+    except ValueError:
+        body = None
+    if not isinstance(body, dict):
+        return error_response(400, "VALIDATION_ERROR", "El cuerpo debe ser un JSON con el campo pgn")
+    visibility = body.get("visibility", "private")
+    if visibility not in ("private", "shared"):
+        return error_response(400, "VALIDATION_ERROR", 'visibility debe ser "private" o "shared"')
+    key = request.headers.get("Idempotency-Key")
+    if key is not None and not re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", key):
+        return error_response(400, "VALIDATION_ERROR", "Idempotency-Key no es válida")
+    try:
+        parsed = await asyncio.to_thread(pgn.parse_import, body.get("pgn"))
+    except pgn.PgnError as exc:
+        return error_response(400, "VALIDATION_ERROR", str(exc))
+
+    payload = {"userId": user_id, "visibility": visibility, **parsed}
+    if key is not None:
+        digest = hashlib.sha256(f"{user_id}:{key}".encode()).hexdigest()
+        payload["creationKey"] = f"pgn:{digest}"
+        payload["requestFingerprint"] = hashlib.sha256(
+            json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+        ).hexdigest()
+    response = await upstream.call(request.app.state.client, UPSTREAMS["logic"], "logic", "POST",
+                                   "/games/import", json=payload, timeout=HTTP_TIMEOUT)
+    if response.status_code not in (200, 201):
+        raise upstream_flow_error(response, "Game Logic")
+    state = payload_of(response)
+    if not isinstance(state, dict):
+        return error_response(502, "UPSTREAM_ERROR", "Respuesta inesperada de Game Logic")
+    return JSONResponse(status_code=response.status_code, content=state)
 
 
 @app.post("/games/{game_id}/resign")

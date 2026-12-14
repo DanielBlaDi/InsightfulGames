@@ -61,6 +61,10 @@ Siga el [protocolo de balanceo con k6](../performance/load-balancer/README.md) p
 
 El [ensayo de Game Logic](service-discovery.md) mide el registro y la retirada de endpoints y verifica el acceso por ambos gateways. Ejecútelo en un clúster aislado.
 
+## Circuit Breaker e interoperabilidad
+
+Los protocolos de [Circuit Breaker](circuit-breaker.md) y [PGN](pgn.md) definen los criterios y comandos para validar ambos patrones con tráfico HTTPS en un laboratorio K3s.
+
 ## Referencia de rendimiento en Compose
 
 El entorno de Compose conserva sus propios [escenarios](../performance/README.md) y [resultados](../performance/resultados/). Son mediciones del entorno local.

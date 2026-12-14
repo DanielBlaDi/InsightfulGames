@@ -518,7 +518,7 @@ async def get_game(game_id: str, request: Request, user_id: str = Depends(curren
     state = _payload(response)
     if not isinstance(state, dict):
         return error_response(502, "UPSTREAM_ERROR", "Respuesta inesperada del servicio")
-    if state.get("mode") not in ("local", "vs_bot") or not _is_visible(state, user_id):
+    if state.get("mode") not in ("local", "vs_bot", "imported") or not _is_visible(state, user_id):
         return error_response(404, "GAME_NOT_FOUND", "La partida no existe o no es visible")
     return JSONResponse(status_code=200, content=state)
 
