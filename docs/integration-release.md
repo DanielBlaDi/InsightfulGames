@@ -14,7 +14,15 @@ podman build -t "$(ig_image auth-component)" backend/auth-component
 podman build -t "$(ig_image game-logic-component)" backend/GameLogic
 podman build -t "$(ig_image api-gateway-component)" -f backend/api-gateway/Dockerfile backend
 podman build -t "$(ig_image api-gateway-mobile)" -f backend/api-gateway-mobile/Dockerfile backend
-podman build -t "$(ig_image frontend)" frontend
+podman build --format docker -t "$(ig_image frontend)" frontend
+```
+
+Con una sesión activa en el registro y permiso de escritura, publique las cinco etiquetas de la revisión.
+
+```bash
+for name in auth-component game-logic-component api-gateway-component api-gateway-mobile frontend; do
+  podman push "$(ig_image "$name")" || break
+done
 ```
 
 Tras la publicación autorizada, capture los digests. El ejemplo usa el perfil de dos nodos. Para tres, cambie `--nodos` y seleccione el perfil según capacidad. Mantenga la partición MySQL en 1 si ésa es la política de la instalación.
