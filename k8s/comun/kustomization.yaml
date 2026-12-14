@@ -1,0 +1,10 @@
+# Recursos comunes a todas las etapas: namespace, origen público y políticas de red por defecto.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: insightfulgames
+resources:
+  - namespace.yaml
+  - acceso-configmap.yaml
+  - networkpolicy.yaml
+components:
+  - ../transformaciones

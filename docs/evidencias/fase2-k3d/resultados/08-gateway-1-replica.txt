@@ -1,0 +1,17 @@
+# 2026-12-12T19:12:13-05:00 Gateway con 1 réplica (copia renderizada de k8s/api-gateway-web con replicas: 1; el repositorio no cambia)
+$ kubectl kustomize k8s/api-gateway-web | sed 's/^  replicas: 3$/  replicas: 1/' | kubectl apply -f -
+configmap/api-gateway-web-config created
+service/api-gateway-component created
+deployment.apps/api-gateway-component created
+poddisruptionbudget.policy/api-gateway-component created
+networkpolicy.networking.k8s.io/api-gateway-component-ingress created
+$ kubectl -n insightfulgames rollout status deploy/api-gateway-component --timeout=180s
+Waiting for deployment "api-gateway-component" rollout to finish: 0 of 1 updated replicas are available...
+deployment "api-gateway-component" successfully rolled out
+
+real	0m13.405s
+user	0m0.015s
+sys	0m0.000s
+$ kubectl -n insightfulgames get pods -o wide
+NAME                                     READY   STATUS    RESTARTS   AGE   IP          NODE                           NOMINATED NODE   READINESS GATES
+api-gateway-component-7dd4cbc7df-55g8s   1/1     Running   0          15s   10.42.0.8   k3d-insightful-test-server-0   <none>           <none>

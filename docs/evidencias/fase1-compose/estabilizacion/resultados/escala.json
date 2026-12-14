@@ -1,0 +1,184 @@
+[
+ {
+  "grupo": "escala:mp_reconexion",
+  "prueba": "quien se cae de la instancia 1 y reconecta en la 2 no pierde por abandono",
+  "ok": false,
+  "detalle": "('finished', 'abandonment', 'black')",
+  "hora": "2026-12-12T17:48:33.209+00:00"
+ },
+ {
+  "grupo": "escala:mp_reparto",
+  "prueba": "la jugada publicada en la instancia 1 llega al jugador de la instancia 1",
+  "ok": true,
+  "detalle": "",
+  "hora": "2026-12-12T17:51:32.402+00:00"
+ },
+ {
+  "grupo": "escala:mp_reparto",
+  "prueba": "la jugada publicada en la instancia 1 llega al rival conectado a la instancia 2",
+  "ok": false,
+  "detalle": "no llegó en 8 s",
+  "hora": "2026-12-12T17:51:32.402+00:00"
+ },
+ {
+  "grupo": "escala:mp_reparto",
+  "prueba": "game.finished llega siempre a la instancia que tiene al cliente",
+  "ok": false,
+  "detalle": "5 de 10",
+  "hora": "2026-12-12T17:52:16.924+00:00"
+ },
+ {
+  "grupo": "escala:sp_reparto",
+  "prueba": "el aviso publicado en la instancia 1 llega al cliente de la instancia 2",
+  "ok": false,
+  "detalle": "no llegó en 8 s",
+  "hora": "2026-12-12T17:52:30.438+00:00"
+ },
+ {
+  "grupo": "escala:sp_reparto",
+  "prueba": "game.finished llega siempre a la instancia que tiene al cliente",
+  "ok": false,
+  "detalle": "5 de 10",
+  "hora": "2026-12-12T17:53:28.362+00:00"
+ },
+ {
+  "grupo": "escala:gateway",
+  "prueba": "rivales en gateways distintos con un solo hub: todas las jugadas llegan",
+  "ok": true,
+  "detalle": "16 de 16",
+  "hora": "2026-12-12T17:53:32.980+00:00"
+ },
+ {
+  "grupo": "escala:gateway",
+  "prueba": "jugadas simultáneas por dos gateways (locks locales) × 10: solo una se aplica",
+  "ok": true,
+  "detalle": "10 de 10",
+  "hora": "2026-12-12T17:54:08.750+00:00"
+ },
+ {
+  "grupo": "escala:tutor",
+  "prueba": "tutor ×2: 16 solicitudes simultáneas iguales → 1 análisis",
+  "ok": true,
+  "detalle": "(1, [200, 202], '{\"analysisId\":\"2881f280-1df7-4a0c-865d-a9c35fc34274\",\"gameId\":\"f00f7d5b-5a55-4038-aa55-4d349deafa56\",\"status\":\"pending\",')",
+  "hora": "2026-12-12T17:54:13.018+00:00"
+ },
+ {
+  "grupo": "escala:botcito",
+  "prueba": "respuestas",
+  "ok": null,
+  "detalle": "(200, '{\"uci\":\"d2d4\",\"san\":\"d4\",\"evaluation\":{\"type\":\"cp\",\"value\":39,\"perspective\":\"side_to_move\"}}')",
+  "hora": "2026-12-12T17:54:20.309+00:00"
+ },
+ {
+  "grupo": "escala:botcito",
+  "prueba": "botcito ×2: cualquiera de las dos atiende cualquier petición",
+  "ok": true,
+  "detalle": "",
+  "hora": "2026-12-12T17:54:20.309+00:00"
+ },
+ {
+  "grupo": "escala:timeouts",
+  "prueba": "timeout-worker ×2: las 15 partidas vencidas se cierran por reloj",
+  "ok": true,
+  "detalle": "62.6s",
+  "hora": "2026-12-12T17:55:30.696+00:00"
+ },
+ {
+  "grupo": "escala:timeouts",
+  "prueba": "un solo evento de fin por partida",
+  "ok": true,
+  "detalle": "15 mensajes, 15 eventos",
+  "hora": "2026-12-12T17:55:38.908+00:00"
+ },
+ {
+  "grupo": "escala:timeouts",
+  "prueba": "cada partida se cerró una sola vez (versión 2)",
+  "ok": true,
+  "detalle": "[2]",
+  "hora": "2026-12-12T17:55:39.763+00:00"
+ },
+ {
+  "grupo": "escala:timeouts",
+  "prueba": "15 victorias en estadísticas",
+  "ok": true,
+  "detalle": "{'gamesPlayed': 15, 'wins': 15, 'losses': 0, 'draws': 0}",
+  "hora": "2026-12-12T17:55:39.804+00:00"
+ },
+ {
+  "grupo": "escala:analisis",
+  "prueba": "analysis-worker ×2: 8 análisis completados, cada uno tomado una vez",
+  "ok": true,
+  "detalle": "('0.7s', [1, 1, 1, 1, 1, 1, 1, 1])",
+  "hora": "2026-12-12T17:55:46.971+00:00"
+ },
+ {
+  "grupo": "escala:analisis",
+  "prueba": "análisis mencionados en el log de cada worker",
+  "ok": null,
+  "detalle": "[4, 4]",
+  "hora": "2026-12-12T17:55:47.980+00:00"
+ },
+ {
+  "grupo": "escala:mp_arranque",
+  "prueba": "partida quieta con los dos conectados a la instancia 1 sigue viva al arrancar la 2",
+  "ok": false,
+  "detalle": "('finished', 'abandonment', 'black')",
+  "hora": "2026-12-12T17:58:05.832+00:00"
+ },
+ {
+  "grupo": "escala:mp_arranque",
+  "prueba": "partida ACTIVA (jugada cada 5 s) con los dos conectados sigue viva",
+  "ok": true,
+  "detalle": "('in_progress', None, None, '16 jugadas', '0s tras arrancar la 2')",
+  "hora": "2026-12-12T17:58:05.832+00:00"
+ },
+ {
+  "grupo": "escala:auth_profile",
+  "prueba": "registros aceptados",
+  "ok": null,
+  "detalle": "60 de 60",
+  "hora": "2026-12-12T18:08:41.887+00:00"
+ },
+ {
+  "grupo": "escala:auth_profile",
+  "prueba": "Auth ×2 y Profile ×2: un perfil por registro",
+  "ok": true,
+  "detalle": "4.1s",
+  "hora": "2026-12-12T18:08:45.997+00:00"
+ },
+ {
+  "grupo": "escala:auth_profile",
+  "prueba": "publicaciones repetidas por los dos relays de Auth",
+  "ok": null,
+  "detalle": "90 mensajes para 60 eventos",
+  "hora": "2026-12-12T18:08:50.509+00:00"
+ },
+ {
+  "grupo": "escala:auth_profile",
+  "prueba": "ningún evento de registro se pierde",
+  "ok": true,
+  "detalle": "",
+  "hora": "2026-12-12T18:08:50.509+00:00"
+ },
+ {
+  "grupo": "escala:auth_profile",
+  "prueba": "una sola fila de estadísticas por usuario",
+  "ok": true,
+  "detalle": "60",
+  "hora": "2026-12-12T18:08:51.061+00:00"
+ },
+ {
+  "grupo": "escala:auth_profile",
+  "prueba": "el mismo game.finished entregado 12 veces a Profile ×2 suma una sola vez",
+  "ok": true,
+  "detalle": "{'gamesPlayed': 1, 'wins': 1, 'losses': 0, 'draws': 0}",
+  "hora": "2026-12-12T18:09:03.283+00:00"
+ },
+ {
+  "grupo": "escala:auth_profile",
+  "prueba": ".dlq sin cambios",
+  "ok": true,
+  "detalle": "{}",
+  "hora": "2026-12-12T18:09:05.762+00:00"
+ }
+]

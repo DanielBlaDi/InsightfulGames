@@ -1,0 +1,17 @@
+# Service interno del gateway móvil: destino MOBILE_GATEWAY_UPSTREAM de reverse-proxy-mobile.
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway-mobile
+  labels:
+    app.kubernetes.io/name: api-gateway-mobile
+    app.kubernetes.io/component: api-gateway-mobile
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: api-gateway-mobile
+  ports:
+    - name: http
+      port: 8090
+      targetPort: http
+      protocol: TCP

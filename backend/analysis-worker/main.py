@@ -27,6 +27,7 @@ from app.consumer import AnalysisConsumer
 from app.db import create_mongo_client
 from app.engine import EngineClient
 from app.game_logic import GameLogicClient
+from app.logs import RedactingFormatter
 from app.messaging import MessageHandler
 from app.poller import AnalysisPoller
 from app.processor import AnalysisProcessor
@@ -38,10 +39,11 @@ LOGGER = logging.getLogger("analysis-worker")
 def _configure_logging(level: str) -> None:
     root = logging.getLogger()
     if not root.handlers:
-        logging.basicConfig(
-            level=getattr(logging, level, logging.INFO),
-            format="%(asctime)s %(levelname)s %(name)s %(message)s",
+        handler = logging.StreamHandler()
+        handler.setFormatter(
+            RedactingFormatter("%(asctime)s %(levelname)s %(name)s %(message)s")
         )
+        root.addHandler(handler)
     root.setLevel(getattr(logging, level, logging.INFO))
 
 

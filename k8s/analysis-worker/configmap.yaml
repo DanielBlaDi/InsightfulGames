@@ -1,0 +1,21 @@
+# Configuración NO secreta de analysis-worker. MONGO_ANALYSIS_URL y RABBITMQ_URL llegan de analysis-worker-secrets.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: analysis-worker-config
+  labels:
+    app.kubernetes.io/name: analysis-worker
+    app.kubernetes.io/component: analysis-worker
+data:
+  PORT: "8089"
+  GAME_LOGIC_URL: http://game-logic-component:8082
+  BOTCITO_ANALYSIS_URL: http://botcito-analysis-component:8091
+  MONGO_ANALYSIS_DATABASE: insightful_analysis
+  ANALYSIS_DEPTH_MAX: "18"                   # igual en Botcito análisis y Tutor
+  ANALYSIS_MAX_RETRIES: "5"
+  ANALYSIS_INACCURACY_CP: "50"
+  ANALYSIS_MISTAKE_CP: "100"
+  ANALYSIS_BLUNDER_CP: "300"
+  POLL_INTERVAL_SECONDS: "5"
+  ANALYSIS_STALE_MINUTES: "5"
+  LOG_LEVEL: INFO

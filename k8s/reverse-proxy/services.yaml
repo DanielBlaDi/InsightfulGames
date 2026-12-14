@@ -1,0 +1,39 @@
+# El nombre no puede cambiar: el WAF verifica que coincida con el certificado interno (SAN reverse-proxy-web).
+# El selector incluye "component" para que el Pod de prueba que imita a este proxy (k8s/pruebas/conectividad) no reciba
+# tráfico real.
+apiVersion: v1
+kind: Service
+metadata:
+  name: reverse-proxy-web
+  labels:
+    app.kubernetes.io/name: reverse-proxy-web
+    app.kubernetes.io/component: reverse-proxy
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: reverse-proxy-web
+    app.kubernetes.io/component: reverse-proxy
+  ports:
+    - name: https
+      port: 8443
+      targetPort: https
+      protocol: TCP
+---
+# Igual que la web (SAN reverse-proxy-mobile).
+apiVersion: v1
+kind: Service
+metadata:
+  name: reverse-proxy-mobile
+  labels:
+    app.kubernetes.io/name: reverse-proxy-mobile
+    app.kubernetes.io/component: reverse-proxy
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: reverse-proxy-mobile
+    app.kubernetes.io/component: reverse-proxy
+  ports:
+    - name: https
+      port: 8443
+      targetPort: https
+      protocol: TCP

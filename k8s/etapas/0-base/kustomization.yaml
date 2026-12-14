@@ -1,0 +1,7 @@
+# ETAPA 0: namespace, origen público y políticas de red por defecto (todo cerrado salvo DNS).
+#   Antes: completar los marcadores (k8s/PENDIENTES.md). Después, y antes de la etapa 1: crear los Secrets (k8s/VARIABLES.md).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: insightfulgames
+resources:
+  - ../../comun

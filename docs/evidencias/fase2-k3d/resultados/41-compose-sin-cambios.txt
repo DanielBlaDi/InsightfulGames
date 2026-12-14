@@ -1,0 +1,29 @@
+# 2026-12-12T22:27:19-05:00 Docker Compose tras la integración (HEAD bef8ba4)
+
+$ git diff --stat df60ac8 HEAD -- . ':!k8s' ':!docs'   (todo lo que no es k8s/ ni docs/)
+sin diferencias
+$ git diff --quiet df60ac8 HEAD -- compose.yaml backend frontend database
+sin diferencias
+
+$ docker compose --env-file <archivo temporal> config --quiet
+  El archivo temporal tiene las 48 claves de .env.example con valores ficticios no secretos (.env.example las deja
+  vacías y compose.yaml las exige). No se guarda en el repositorio.
+exit=0
+servicios: 22
+
+$ contextos de construcción (ninguno incluye k8s/ ni docs/)
+  analysis-worker              backend/analysis-worker
+  api-gateway-component        backend
+  api-gateway-mobile           backend
+  auth-component               backend/auth-component
+  botcito-analysis-component   backend/botcito-component
+  botcito-component            backend/botcito-component
+  frontend                     frontend
+  game-logic-component         backend/GameLogic
+  multiplayer-component        backend/multiplayer-component
+  profile-stats-component      backend/profile-stats-component
+  reverse-proxy-mobile         backend/reverse-proxy
+  reverse-proxy-web            backend/reverse-proxy
+  single-player-component      backend/GameService
+  timeout-worker               backend/timeout-worker
+  tutor-component              backend/tutor-component

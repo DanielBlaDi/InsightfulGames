@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"insightfulgames/multiplayer-component/internal/domain"
 	"insightfulgames/multiplayer-component/internal/gamelogic"
 	"insightfulgames/multiplayer-component/internal/realtime"
 	"insightfulgames/multiplayer-component/internal/service"
@@ -114,7 +115,11 @@ func (l *stubLogic) Move(context.Context, string, string, int64) (gamelogic.Resp
 func (l *stubLogic) Resign(context.Context, string, string) (gamelogic.Response, error) {
 	return l.fail()
 }
-func (l *stubLogic) Abandon(context.Context, string, string) (gamelogic.Response, error) {
+func (l *stubLogic) ActiveMultiplayer(context.Context) ([]domain.GameState, error) {
+	_, err := l.fail()
+	return nil, err
+}
+func (l *stubLogic) Abandon(context.Context, string, string, int64) (gamelogic.Response, error) {
 	return l.fail()
 }
 func (l *stubLogic) Draw(context.Context, string, string, string) (gamelogic.Response, error) {

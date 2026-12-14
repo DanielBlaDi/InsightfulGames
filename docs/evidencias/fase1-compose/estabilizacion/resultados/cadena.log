@@ -1,0 +1,13 @@
+2026-12-12T18:07:45.670+00:00 === escala:auth_profile
+2026-12-12T18:08:00.533+00:00 segunda instancia f1x-profile-stats-component en 10.20.3.2, lista en 13.8s
+2026-12-12T18:08:38.127+00:00 segunda instancia f1x-auth-component en 10.20.3.3, lista en 36.3s
+2026-12-12T18:08:41.887+00:00 DATO  [escala:auth_profile] registros aceptados: 60 de 60
+2026-12-12T18:08:45.997+00:00 OK    [escala:auth_profile] Auth ×2 y Profile ×2: un perfil por registro — 4.1s
+2026-12-12T18:08:50.509+00:00 DATO  [escala:auth_profile] publicaciones repetidas por los dos relays de Auth: 90 mensajes para 60 eventos
+2026-12-12T18:08:50.509+00:00 OK    [escala:auth_profile] ningún evento de registro se pierde
+2026-12-12T18:08:51.061+00:00 OK    [escala:auth_profile] una sola fila de estadísticas por usuario — 60
+2026-12-12T18:09:03.283+00:00 OK    [escala:auth_profile] el mismo game.finished entregado 12 veces a Profile ×2 suma una sola vez — {'gamesPlayed': 1, 'wins': 1, 'losses': 0, 'draws': 0}
+2026-12-12T18:09:05.762+00:00 OK    [escala:auth_profile] .dlq sin cambios — {}
+2026-12-12T18:11:46.153+00:00 TOTAL 7 OK, 0 fallos
+2026-12-12T18:14:31.440+00:00 TOTAL 5 OK, 0 fallos
+2026-12-12T18:15:56.269+00:00 TOTAL 6 OK, 0 fallos

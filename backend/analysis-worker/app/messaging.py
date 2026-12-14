@@ -15,7 +15,6 @@ LOGGER = logging.getLogger("analysis-worker.messaging")
 ACTION_ACK = "ack"
 ACTION_RETRY = "retry"
 ACTION_DLQ = "dlq"
-ACTION_REQUEUE = "requeue"
 
 
 @dataclass(frozen=True)
@@ -38,6 +37,16 @@ def _retry_count(headers: Mapping[str, Any] | None) -> int:
     except (TypeError, ValueError):
         return 0
     return max(0, value)
+
+
+def failure_action(
+    headers: Mapping[str, Any] | None, max_retries: int = MAX_BROKER_RETRIES
+) -> HandlerAction:
+    """Reintento con espera (cola .wait) o, agotados los intentos, .dlq."""
+    current = _retry_count(headers)
+    if current >= max_retries:
+        return HandlerAction(ACTION_DLQ)
+    return HandlerAction(ACTION_RETRY, retry_count=current + 1)
 
 
 class MessageHandler:
@@ -73,14 +82,13 @@ class MessageHandler:
                 "Análisis %s: fallo de infraestructura procesando el mensaje",
                 event.analysis_id,
             )
-            current = _retry_count(headers)
-            if current >= self._max_broker_retries:
+            action = failure_action(headers, self._max_broker_retries)
+            if action.kind == ACTION_DLQ:
                 LOGGER.error(
                     "Análisis %s: agotados los reintentos del broker; va a .dlq",
                     event.analysis_id,
                 )
-                return HandlerAction(ACTION_DLQ)
-            return HandlerAction(ACTION_RETRY, retry_count=current + 1)
+            return action
 
         # completed, failed, skipped, discarded y lease_lost se confirman: un
         # análisis failed no se reintenta por el broker (sección 16.4.3).

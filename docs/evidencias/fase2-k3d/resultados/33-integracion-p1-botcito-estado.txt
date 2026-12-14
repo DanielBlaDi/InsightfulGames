@@ -1,0 +1,25 @@
+# 2026-12-12T20:48:17-05:00 P1 Botcito de juego con k8s/desarrollo/k3d (configuración integrada). Pod borrado: botcito-component-74b97f96fc-lnqpj (normal). Análisis a 2 réplicas durante la ronda
+$ bash k8s/pruebas/recuperacion_p1.sh k3d-insightful-test botcito botcito-component-74b97f96fc-lnqpj 75 normal
+Cliente: api-gateway-component-6f4c87c5bb-dmj4n (gateway) -> Service botcito-component:8086
+20:48:23.800 ready=3/3 endpoints_listos=3 pods=[lnqpj:R qcn2q:R vvnkw:R ]
+20:48:25.369 ready=3/3 endpoints_listos=3 pods=[lnqpj:R qcn2q:R vvnkw:R ]
+20:48:25.675 ACCION kubectl delete pod botcito-component-74b97f96fc-lnqpj --wait=false 
+pod "botcito-component-74b97f96fc-lnqpj" deleted from insightfulgames namespace
+20:48:31.339 ready=3/3 endpoints_listos=2 pods=[lnqpj:R(term) qcn2q:R sn78q:- vvnkw:R ]
+20:48:34.898 ready=2/3 endpoints_listos=2 pods=[lnqpj:R(term) qcn2q:R sn78q:- vvnkw:R ]
+20:48:39.040 ready=2/3 endpoints_listos=2 pods=[lnqpj:R(term) qcn2q:R sn78q:- vvnkw:R ]
+20:48:42.012 ready=2/3 endpoints_listos=2 pods=[qcn2q:R sn78q:- vvnkw:R ]
+20:48:54.172 ready=2/3 endpoints_listos=2 pods=[qcn2q:R sn78q:- vvnkw:R ]
+20:48:57.143 ready=2/3 endpoints_listos=2 pods=[qcn2q:R sn78q:R vvnkw:R ]
+20:48:59.041 ready=3/3 endpoints_listos=3 pods=[qcn2q:R sn78q:R vvnkw:R ]
+20:49:01.010 ready=3/3 endpoints_listos=3 pods=[qcn2q:R sn78q:R vvnkw:R ]
+20:49:04.100 ready=3/3 endpoints_listos=3 pods=[qcn2q:R sn78q:R vvnkw:R ]
+20:49:06.699 ready=3/3 endpoints_listos=3 pods=[qcn2q:R sn78q:R vvnkw:R ]
+20:49:08.722 ready=3/3 endpoints_listos=3 pods=[qcn2q:R sn78q:R vvnkw:R ]
+20:49:10.607 ready=3/3 endpoints_listos=3 pods=[qcn2q:R sn78q:R vvnkw:R ]
+20:49:13.092 ready=3/3 endpoints_listos=3 pods=[qcn2q:R sn78q:R vvnkw:R ]
+20:49:14.908 ready=3/3 endpoints_listos=3 pods=[qcn2q:R sn78q:R vvnkw:R ]
+20:49:16.880 ready=3/3 endpoints_listos=3 pods=[qcn2q:R sn78q:R vvnkw:R ]
+20:49:32.661 ready=3/3 endpoints_listos=3 pods=[qcn2q:R sn78q:R vvnkw:R ]
+20:49:40.442 ready=3/3 endpoints_listos=3 pods=[qcn2q:R sn78q:R vvnkw:R ]
+Cliente: 49 líneas; /health con fallo: 0; /best-move con fallo: 0

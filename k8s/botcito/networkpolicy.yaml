@@ -1,0 +1,44 @@
+# Botcito de juego: solo el gateway web (BOTCITO_URL). Botcito de análisis: solo analysis-worker (BOTCITO_ANALYSIS_URL).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: botcito-component-ingress
+  labels:
+    app.kubernetes.io/name: botcito-component
+    app.kubernetes.io/component: botcito
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: botcito-component
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-component
+      ports:
+        - protocol: TCP
+          port: 8086
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: botcito-analysis-component-ingress
+  labels:
+    app.kubernetes.io/name: botcito-analysis-component
+    app.kubernetes.io/component: botcito-analysis
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: botcito-analysis-component
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: analysis-worker
+      ports:
+        - protocol: TCP
+          port: 8091

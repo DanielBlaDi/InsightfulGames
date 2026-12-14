@@ -1,0 +1,15 @@
+# Configuración NO secreta de Auth. Credenciales de MySQL, RABBITMQ_URL y JWT_SECRET llegan de Secrets (deployment.yaml).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: auth-config
+  labels:
+    app.kubernetes.io/name: auth-component
+    app.kubernetes.io/component: auth
+data:
+  SERVER_PORT: "8081"
+  # Service "mysql": apunta solo a la instancia principal (k8s/mysql/services.yaml).
+  SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/insightful_auth
+  SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+  OUTBOX_RELAY_INTERVAL_MS: "2000"
+  JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60.0 -XX:+ExitOnOutOfMemoryError"

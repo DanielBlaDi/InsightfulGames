@@ -1,6 +1,7 @@
 package com.chess.gameservice.config;
 
 import com.chess.gameservice.websocket.GameWebSocketHandler;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.socket.config.annotation.EnableWebSocket;
 import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
@@ -14,14 +15,17 @@ public class WebSocketConfig implements WebSocketConfigurer {
     public static final String GAME_SOCKET_PATH = "/internal/single-player/ws/games/*";
 
     private final GameWebSocketHandler handler;
+    private final String[] allowedOrigins;
 
-    public WebSocketConfig(GameWebSocketHandler handler) {
+    public WebSocketConfig(GameWebSocketHandler handler, @Value("${websocket.allowed-origins}") String[] allowedOrigins) {
         this.handler = handler;
+        this.allowedOrigins = allowedOrigins;
     }
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-        // Solo es alcanzable por el gateway, que ya valida Origin y sesión (contrato, 12.7).
-        registry.addHandler(handler, GAME_SOCKET_PATH).setAllowedOrigins("*");
+        // El gateway ya valida Origin y sesión (contrato, 12.7) y se conecta sin Origin, que siempre se acepta. Esto
+        // rechaza a un navegador que llegara aquí sin pasar por él. Sin orígenes configurados, solo el propio.
+        registry.addHandler(handler, GAME_SOCKET_PATH).setAllowedOrigins(allowedOrigins);
     }
 }

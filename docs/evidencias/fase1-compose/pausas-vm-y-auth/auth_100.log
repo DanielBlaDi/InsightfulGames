@@ -1,0 +1,100 @@
+2026-12-12T16:29:42.238442284Z ( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+2026-12-12T16:29:42.238444918Z  \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+2026-12-12T16:29:42.238447581Z   '  |____| .__|_| |_|_| |_\__, | / / / /
+2026-12-12T16:29:42.238449934Z  =========|_|==============|___/=/_/_/_/
+2026-12-12T16:29:42.238452368Z 
+2026-12-12T16:29:42.238491421Z  :: Spring Boot ::                (v4.0.8)
+2026-12-12T16:29:42.238495447Z 
+2026-12-12T16:29:43.543339230Z 2026-12-12T16:29:43.497Z  INFO 1 --- [auth-component] [           main] c.p.auth.AuthComponentApplication        : Starting AuthComponentApplication v0.0.1-SNAPSHOT using Java 21.0.13.1 with PID 1 (/app/app.jar started by ? in /app)
+2026-12-12T16:29:43.616246281Z 2026-12-12T16:29:43.615Z  INFO 1 --- [auth-component] [           main] c.p.auth.AuthComponentApplication        : No active profile set, falling back to 1 default profile: "default"
+2026-12-12T16:29:50.856365497Z 2026-12-12T16:29:50.694Z  INFO 1 --- [auth-component] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-12T16:29:51.223833191Z 2026-12-12T16:29:51.223Z  INFO 1 --- [auth-component] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 454 ms. Found 2 JPA repository interfaces.
+2026-12-12T16:29:53.911802760Z 2026-12-12T16:29:53.907Z  INFO 1 --- [auth-component] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 8081 (http)
+2026-12-12T16:29:53.935034420Z 2026-12-12T16:29:53.934Z  INFO 1 --- [auth-component] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-12T16:29:53.935083217Z 2026-12-12T16:29:53.934Z  INFO 1 --- [auth-component] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.24]
+2026-12-12T16:29:53.997546981Z 2026-12-12T16:29:53.997Z  INFO 1 --- [auth-component] [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 9830 ms
+2026-12-12T16:29:54.691958130Z 2026-12-12T16:29:54.648Z  INFO 1 --- [auth-component] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-12T16:29:55.933146079Z 2026-12-12T16:29:55.932Z  INFO 1 --- [auth-component] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection com.mysql.cj.jdbc.ConnectionImpl@5be4be74
+2026-12-12T16:29:55.945836505Z 2026-12-12T16:29:55.940Z  INFO 1 --- [auth-component] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-12T16:29:56.643378679Z 2026-12-12T16:29:56.642Z  INFO 1 --- [auth-component] [           main] org.hibernate.orm.jpa                    : HHH008540: Processing PersistenceUnitInfo [name: default]
+2026-12-12T16:29:56.830350275Z 2026-12-12T16:29:56.828Z  INFO 1 --- [auth-component] [           main] org.hibernate.orm.core                   : HHH000001: Hibernate ORM core version 7.2.24.Final
+2026-12-12T16:29:57.960311749Z 2026-12-12T16:29:57.957Z  INFO 1 --- [auth-component] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-12T16:29:58.089962733Z 2026-12-12T16:29:58.089Z  INFO 1 --- [auth-component] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+2026-12-12T16:29:58.089983642Z 	Database JDBC URL [jdbc:mysql://mysql:3306/insightful_auth]
+2026-12-12T16:29:58.089986025Z 	Database driver: MySQL Connector/J
+2026-12-12T16:29:58.089987667Z 	Database dialect: MySQLDialect
+2026-12-12T16:29:58.089998542Z 	Database version: 8.4.13
+2026-12-12T16:29:58.090000244Z 	Default catalog/schema: insightful_auth/undefined
+2026-12-12T16:29:58.090001736Z 	Autocommit mode: undefined/unknown
+2026-12-12T16:29:58.090003198Z 	Isolation level: REPEATABLE_READ [default REPEATABLE_READ]
+2026-12-12T16:29:58.090004780Z 	JDBC fetch size: none
+2026-12-12T16:29:58.090006252Z 	Pool: DataSourceConnectionProvider
+2026-12-12T16:29:58.090007764Z 	Minimum pool size: undefined/unknown
+2026-12-12T16:29:58.090009216Z 	Maximum pool size: undefined/unknown
+2026-12-12T16:29:59.308356936Z 2026-12-12T16:29:59.307Z  INFO 1 --- [auth-component] [           main] org.hibernate.orm.core                   : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-12T16:29:59.400168824Z 2026-12-12T16:29:59.399Z  INFO 1 --- [auth-component] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-12T16:29:59.590041447Z 2026-12-12T16:29:59.586Z  INFO 1 --- [auth-component] [           main] o.s.d.j.r.query.QueryEnhancerFactories   : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-12-12T16:30:00.902332659Z 2026-12-12T16:30:00.902Z  WARN 1 --- [auth-component] [           main] .s.a.UserDetailsServiceAutoConfiguration : 
+2026-12-12T16:30:00.902358894Z 
+2026-12-12T16:30:00.902361037Z Using generated security password: ba5ae2c9-3575-4bbe-88e8-d1b102d0d1f3
+2026-12-12T16:30:00.902362790Z 
+2026-12-12T16:30:00.902364432Z This generated password is for development use only. Your security configuration must be updated before running your application in production.
+2026-12-12T16:30:00.902366134Z 
+2026-12-12T16:30:00.910021048Z 2026-12-12T16:30:00.909Z  INFO 1 --- [auth-component] [           main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with UserDetailsService bean with name inMemoryUserDetailsManager
+2026-12-12T16:30:01.347965601Z 2026-12-12T16:30:01.347Z  INFO 1 --- [auth-component] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 8081 (http) with context path '/'
+2026-12-12T16:30:01.393093511Z 2026-12-12T16:30:01.391Z  INFO 1 --- [auth-component] [           main] c.p.auth.AuthComponentApplication        : Started AuthComponentApplication in 22.662 seconds (process running for 33.959)
+2026-12-12T16:30:07.004352399Z 2026-12-12T16:30:07.000Z  INFO 1 --- [auth-component] [nio-8081-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-12T16:30:07.004375231Z 2026-12-12T16:30:07.002Z  INFO 1 --- [auth-component] [nio-8081-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-12T16:30:07.005372872Z 2026-12-12T16:30:07.003Z  INFO 1 --- [auth-component] [nio-8081-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
+2026-12-12T16:31:34.989969199Z 
+2026-12-12T16:31:35.002353762Z   .   ____          _            __ _ _
+2026-12-12T16:31:35.002380846Z  /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+2026-12-12T16:31:35.002383131Z ( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+2026-12-12T16:31:35.002384865Z  \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+2026-12-12T16:31:35.002386419Z   '  |____| .__|_| |_|_| |_\__, | / / / /
+2026-12-12T16:31:35.002388003Z  =========|_|==============|___/=/_/_/_/
+2026-12-12T16:31:35.002389466Z 
+2026-12-12T16:31:35.002391070Z  :: Spring Boot ::                (v4.0.8)
+2026-12-12T16:31:35.002392664Z 
+2026-12-12T16:31:38.113303018Z 2026-12-12T16:31:37.925Z  INFO 1 --- [auth-component] [           main] c.p.auth.AuthComponentApplication        : Starting AuthComponentApplication v0.0.1-SNAPSHOT using Java 21.0.13.1 with PID 1 (/app/app.jar started by ? in /app)
+2026-12-12T16:31:38.113315608Z 2026-12-12T16:31:37.970Z  INFO 1 --- [auth-component] [           main] c.p.auth.AuthComponentApplication        : No active profile set, falling back to 1 default profile: "default"
+2026-12-12T16:31:50.824580578Z 2026-12-12T16:31:50.805Z  INFO 1 --- [auth-component] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-12T16:31:50.989141702Z 2026-12-12T16:31:50.987Z  INFO 1 --- [auth-component] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 175 ms. Found 2 JPA repository interfaces.
+2026-12-12T16:31:57.298186912Z 2026-12-12T16:31:57.293Z  INFO 1 --- [auth-component] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 8081 (http)
+2026-12-12T16:31:57.388154009Z 2026-12-12T16:31:57.382Z  INFO 1 --- [auth-component] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-12T16:31:57.388176299Z 2026-12-12T16:31:57.383Z  INFO 1 --- [auth-component] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.24]
+2026-12-12T16:31:57.471880870Z 2026-12-12T16:31:57.469Z  INFO 1 --- [auth-component] [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 18819 ms
+2026-12-12T16:31:58.146726721Z 2026-12-12T16:31:58.144Z  INFO 1 --- [auth-component] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-12T16:31:59.422475511Z 2026-12-12T16:31:59.421Z  INFO 1 --- [auth-component] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection com.mysql.cj.jdbc.ConnectionImpl@32e5af53
+2026-12-12T16:31:59.424979097Z 2026-12-12T16:31:59.424Z  INFO 1 --- [auth-component] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-12T16:32:00.008554545Z 2026-12-12T16:31:59.995Z  INFO 1 --- [auth-component] [           main] org.hibernate.orm.jpa                    : HHH008540: Processing PersistenceUnitInfo [name: default]
+2026-12-12T16:32:00.208834845Z 2026-12-12T16:32:00.208Z  INFO 1 --- [auth-component] [           main] org.hibernate.orm.core                   : HHH000001: Hibernate ORM core version 7.2.24.Final
+2026-12-12T16:32:01.558123274Z 2026-12-12T16:32:01.557Z  INFO 1 --- [auth-component] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-12T16:32:01.748504964Z 2026-12-12T16:32:01.746Z  INFO 1 --- [auth-component] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+2026-12-12T16:32:01.748544468Z 	Database JDBC URL [jdbc:mysql://mysql:3306/insightful_auth]
+2026-12-12T16:32:01.748548594Z 	Database driver: MySQL Connector/J
+2026-12-12T16:32:01.748551167Z 	Database dialect: MySQLDialect
+2026-12-12T16:32:01.748553671Z 	Database version: 8.4.13
+2026-12-12T16:32:01.748555874Z 	Default catalog/schema: insightful_auth/undefined
+2026-12-12T16:32:01.748558157Z 	Autocommit mode: undefined/unknown
+2026-12-12T16:32:01.748560310Z 	Isolation level: REPEATABLE_READ [default REPEATABLE_READ]
+2026-12-12T16:32:01.748562653Z 	JDBC fetch size: none
+2026-12-12T16:32:01.748564896Z 	Pool: DataSourceConnectionProvider
+2026-12-12T16:32:01.748567189Z 	Minimum pool size: undefined/unknown
+2026-12-12T16:32:01.748569302Z 	Maximum pool size: undefined/unknown
+2026-12-12T16:32:03.127439045Z 2026-12-12T16:32:03.123Z  INFO 1 --- [auth-component] [           main] org.hibernate.orm.core                   : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-12T16:32:03.189491762Z 2026-12-12T16:32:03.186Z  INFO 1 --- [auth-component] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-12T16:32:03.334017002Z 2026-12-12T16:32:03.332Z  INFO 1 --- [auth-component] [           main] o.s.d.j.r.query.QueryEnhancerFactories   : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-12-12T16:32:04.730982311Z 2026-12-12T16:32:04.709Z  WARN 1 --- [auth-component] [           main] .s.a.UserDetailsServiceAutoConfiguration : 
+2026-12-12T16:32:04.731015066Z 
+2026-12-12T16:32:04.731017289Z Using generated security password: 651e99be-1c18-4f9f-99d0-9711f5334ce1
+2026-12-12T16:32:04.731019001Z 
+2026-12-12T16:32:04.731020483Z This generated password is for development use only. Your security configuration must be updated before running your application in production.
+2026-12-12T16:32:04.731022055Z 
+2026-12-12T16:32:04.731023567Z 2026-12-12T16:32:04.715Z  INFO 1 --- [auth-component] [           main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with UserDetailsService bean with name inMemoryUserDetailsManager
+2026-12-12T16:32:05.546090815Z 2026-12-12T16:32:05.542Z  INFO 1 --- [auth-component] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 8081 (http) with context path '/'
+2026-12-12T16:32:05.561184986Z 2026-12-12T16:32:05.560Z  INFO 1 --- [auth-component] [           main] c.p.auth.AuthComponentApplication        : Started AuthComponentApplication in 35.245 seconds (process running for 40.82)
+2026-12-12T16:32:10.694832997Z 2026-12-12T16:32:10.693Z  INFO 1 --- [auth-component] [nio-8081-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-12T16:32:10.695383067Z 2026-12-12T16:32:10.695Z  INFO 1 --- [auth-component] [nio-8081-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-12T16:32:10.699052485Z 2026-12-12T16:32:10.698Z  INFO 1 --- [auth-component] [nio-8081-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 3 ms
+2026-12-12T16:34:46.458510502Z 2026-12-12T16:34:46.444Z  WARN 1 --- [auth-component] [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=1m16s871ms972µs364ns).

@@ -1,0 +1,91 @@
+# Cada tarea solo alcanza su base.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: respaldo-mongo-egress
+  labels:
+    app.kubernetes.io/name: respaldo-mongo
+    app.kubernetes.io/component: respaldos
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: respaldo-mongo
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mongo
+      ports:
+        - protocol: TCP
+          port: 27017
+---
+# MongoDB Analysis.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: respaldo-mongo-analysis-egress
+  labels:
+    app.kubernetes.io/name: respaldo-mongo-analysis
+    app.kubernetes.io/component: respaldos
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: respaldo-mongo-analysis
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mongo-analysis
+      ports:
+        - protocol: TCP
+          port: 27017
+---
+# MySQL.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: respaldo-mysql-egress
+  labels:
+    app.kubernetes.io/name: respaldo-mysql
+    app.kubernetes.io/component: respaldos
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: respaldo-mysql
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mysql
+      ports:
+        - protocol: TCP
+          port: 3306
+---
+# PostgreSQL.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: respaldo-postgres-profile-egress
+  labels:
+    app.kubernetes.io/name: respaldo-postgres-profile
+    app.kubernetes.io/component: respaldos
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: respaldo-postgres-profile
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: postgres-profile
+      ports:
+        - protocol: TCP
+          port: 5432

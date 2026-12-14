@@ -1,0 +1,203 @@
+# Reverse proxies: 1 réplica por entrada. Terminan el TLS interno que abre el WAF (Secret reverse-proxy-*-tls, con el
+# certificado que ya existe en certs/internal) y reparten hacia el frontend y los gateways.
+# El puerto http solo responde /health: lo usan las sondas y no está en el Service.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: reverse-proxy-web
+  labels:
+    app.kubernetes.io/name: reverse-proxy-web
+    app.kubernetes.io/component: reverse-proxy
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: reverse-proxy-web
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: reverse-proxy-web
+        app.kubernetes.io/component: reverse-proxy
+        app.kubernetes.io/part-of: insightfulgames
+        insightfulgames.io/zone: public
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        fsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: nginx
+          image: reverse-proxy-web:dev
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+            - name: https
+              containerPort: 8443
+          envFrom:
+            - configMapRef:
+                name: reverse-proxy-web-config
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]        # sale de los Endpoints antes de dejar de aceptar conexiones
+          volumeMounts:
+            - name: tls
+              mountPath: /etc/nginx/certs
+              readOnly: true
+            - name: real-ip
+              mountPath: /etc/nginx/conf.d/real-ip.conf
+              subPath: real-ip.conf
+              readOnly: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: tls
+          secret:
+            secretName: reverse-proxy-web-tls
+            defaultMode: 0440                  # legible por el grupo 101 (fsGroup), no por otros
+        - name: real-ip
+          configMap:
+            name: reverse-proxy-real-ip
+---
+# Entrada móvil.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: reverse-proxy-mobile
+  labels:
+    app.kubernetes.io/name: reverse-proxy-mobile
+    app.kubernetes.io/component: reverse-proxy
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: reverse-proxy-mobile
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: reverse-proxy-mobile
+        app.kubernetes.io/component: reverse-proxy
+        app.kubernetes.io/part-of: insightfulgames
+        insightfulgames.io/zone: public
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        fsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: nginx
+          image: reverse-proxy-mobile:dev
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8090
+            - name: https
+              containerPort: 8443
+          envFrom:
+            - configMapRef:
+                name: reverse-proxy-mobile-config
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]        # sale de los Endpoints antes de dejar de aceptar conexiones
+          volumeMounts:
+            - name: tls
+              mountPath: /etc/nginx/certs
+              readOnly: true
+            - name: real-ip
+              mountPath: /etc/nginx/conf.d/real-ip.conf
+              subPath: real-ip.conf
+              readOnly: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: tls
+          secret:
+            secretName: reverse-proxy-mobile-tls
+            defaultMode: 0440                  # legible por el grupo 101 (fsGroup), no por otros
+        - name: real-ip
+          configMap:
+            name: reverse-proxy-real-ip

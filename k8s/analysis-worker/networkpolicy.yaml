@@ -1,0 +1,43 @@
+# La entrada la cierra la política por defecto (comun/): nadie lo llama.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: analysis-worker-egress
+  labels:
+    app.kubernetes.io/name: analysis-worker
+    app.kubernetes.io/component: analysis-worker
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: analysis-worker
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: game-logic-component
+      ports:
+        - protocol: TCP
+          port: 8082
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: botcito-analysis-component
+      ports:
+        - protocol: TCP
+          port: 8091
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mongo-analysis
+      ports:
+        - protocol: TCP
+          port: 27017
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: rabbitmq
+      ports:
+        - protocol: TCP
+          port: 5672

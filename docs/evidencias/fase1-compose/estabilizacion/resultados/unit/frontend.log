@@ -1,0 +1,639 @@
+
+> frontend@0.0.0 build
+> tsc -b && vite build
+
+vite v8.3.4 building client environment for production...
+transforming...
+✓ 235 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/client/.vite/manifest.json                                  6.80 kB │ gzip:  0.95 kB
+dist/client/assets/entries/entry-client-routing.BF8BEP-r.js      0.11 kB │ gzip:  0.10 kB
+dist/client/assets/chunks/chunk-C2ok16Hv.js                      0.30 kB │ gzip:  0.22 kB
+dist/client/assets/chunks/chunk-CpUWSbTo.js                      1.43 kB │ gzip:  0.66 kB
+dist/client/assets/entries/pages_dev-partida.xwW_nk98.js         1.88 kB │ gzip:  0.53 kB
+dist/client/assets/chunks/chunk-L_oViBsf.js                      2.10 kB │ gzip:  1.14 kB
+dist/client/assets/entries/pages_login.k-eTXJkQ.js               2.11 kB │ gzip:  0.63 kB
+dist/client/assets/entries/pages_error.CbAo03ov.js               2.26 kB │ gzip:  0.75 kB
+dist/client/assets/chunks/chunk-i3gUnb6N.js                      2.47 kB │ gzip:  1.24 kB
+dist/client/assets/chunks/chunk-CH9NTmLz.js                      2.49 kB │ gzip:  0.92 kB
+dist/client/assets/chunks/chunk-Dwwz0zsu.js                      4.97 kB │ gzip:  2.25 kB
+dist/client/assets/entries/pages_unirse_-matchId.nqKGhhHm.js     5.48 kB │ gzip:  1.91 kB
+dist/client/assets/entries/pages_estadisticas.BtkVCZar.js        5.63 kB │ gzip:  1.64 kB
+dist/client/assets/entries/pages_multijugador.DzB_fVZo.js        6.57 kB │ gzip:  2.14 kB
+dist/client/assets/entries/pages_perfil.C28sTtZc.js              6.58 kB │ gzip:  2.00 kB
+dist/client/assets/chunks/chunk-CgrsQnc-.js                      9.87 kB │ gzip:  3.22 kB
+dist/client/assets/chunks/chunk-0hjDdC_O.js                     13.62 kB │ gzip:  2.05 kB
+dist/client/assets/entries/pages_historial.dKOyThdc.js          14.92 kB │ gzip:  3.99 kB
+dist/client/assets/chunks/chunk-CXKAB7GZ.js                     18.03 kB │ gzip:  4.00 kB
+dist/client/assets/entries/pages_partida_-matchId.CpQeH52n.js   20.19 kB │ gzip:  6.28 kB
+dist/client/assets/chunks/chunk-C9NcYVGt.js                     77.13 kB │ gzip: 25.34 kB
+dist/client/assets/entries/pages_index.BQij6_p-.js              92.09 kB │ gzip: 17.85 kB
+dist/client/assets/chunks/chunk-0Y34SXFp.js                    223.49 kB │ gzip: 70.11 kB
+
+✓ built in 272ms
+vite v8.3.4 building ssr environment for production...
+transforming...
+✓ 24 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/server/package.json                         0.02 kB │ gzip: 0.04 kB
+dist/server/.vite/manifest.json                  3.91 kB │ gzip: 0.52 kB
+dist/server/chunks/chunk-D7D4PA-g.js             0.36 kB │ gzip: 0.25 kB
+dist/server/entries/pages_perfil.mjs             1.66 kB │ gzip: 0.52 kB
+dist/server/entries/pages_index.mjs              1.68 kB │ gzip: 0.53 kB
+dist/server/entries/pages_login.mjs              1.68 kB │ gzip: 0.53 kB
+dist/server/entries/pages_error.mjs              1.68 kB │ gzip: 0.53 kB
+dist/server/entries/pages_historial.mjs          1.68 kB │ gzip: 0.53 kB
+dist/server/entries/pages_dev-partida.mjs        1.68 kB │ gzip: 0.53 kB
+dist/server/entries/pages_multijugador.mjs       1.69 kB │ gzip: 0.53 kB
+dist/server/entries/pages_partida_-matchId.mjs   1.69 kB │ gzip: 0.53 kB
+dist/server/entries/pages_unirse_-matchId.mjs    1.70 kB │ gzip: 0.54 kB
+dist/server/chunks/chunk-Bms0etnx.js             5.27 kB │ gzip: 1.47 kB
+dist/server/entry.mjs                           11.20 kB │ gzip: 1.56 kB
+dist/server/entries/pages_estadisticas.mjs      13.96 kB │ gzip: 3.85 kB
+
+✓ built in 104ms
+npm notice
+npm notice New major version of npm available! 10.9.9 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+
+> frontend@0.0.0 test
+> node --test server/server.test.js test/session.test.mjs test/multiplayer.test.mjs test/history.test.mjs test/tutor.test.mjs
+
+TAP version 13
+# Subtest: servidor del frontend con el gateway disponible
+    # Subtest: GET /health responde 200 { status: "ok" }
+    ok 1 - GET /health responde 200 { status: "ok" }
+      ---
+      duration_ms: 34.563398
+      type: 'test'
+      ...
+    # Subtest: /estadisticas sin cookie: 302 al login sin llamar al gateway
+    ok 2 - /estadisticas sin cookie: 302 al login sin llamar al gateway
+      ---
+      duration_ms: 233.845443
+      type: 'test'
+      ...
+    # Subtest: /estadisticas con sesión: el HTML del servidor ya trae las estadísticas
+    ok 3 - /estadisticas con sesión: el HTML del servidor ya trae las estadísticas
+      ---
+      duration_ms: 47.745906
+      type: 'test'
+      ...
+    # Subtest: /estadisticas con sesión inválida (401 del gateway): 302 al login
+    ok 4 - /estadisticas con sesión inválida (401 del gateway): 302 al login
+      ---
+      duration_ms: 21.431643
+      type: 'test'
+      ...
+    # Subtest: /estadisticas con ceros: muestra los ceros reales y el estado vacío
+    ok 5 - /estadisticas con ceros: muestra los ceros reales y el estado vacío
+      ---
+      duration_ms: 10.057005
+      type: 'test'
+      ...
+    # Subtest: /estadisticas con el gateway respondiendo 503: 200 con aviso, sin inventar datos
+    ok 6 - /estadisticas con el gateway respondiendo 503: 200 con aviso, sin inventar datos
+      ---
+      duration_ms: 11.917857
+      type: 'test'
+      ...
+    # Subtest: las demás páginas son de una sola página: el servidor no renderiza su contenido
+    ok 7 - las demás páginas son de una sola página: el servidor no renderiza su contenido
+      ---
+      duration_ms: 29.790753
+      type: 'test'
+      ...
+    # Subtest: /estadisticas trae en el HTML la barra con Inicio, Mi perfil y Cerrar sesión
+    ok 8 - /estadisticas trae en el HTML la barra con Inicio, Mi perfil y Cerrar sesión
+      ---
+      duration_ms: 12.058741
+      type: 'test'
+      ...
+    # Subtest: /perfil es de una sola página: 200 con su título, sin datos del servidor ni llamada al gateway
+    ok 9 - /perfil es de una sola página: 200 con su título, sin datos del servidor ni llamada al gateway
+      ---
+      duration_ms: 25.82042
+      type: 'test'
+      ...
+    # Subtest: /multijugador, /unirse/{id} y /partida/{id} son de una sola página (sin SSR) con su título
+    ok 10 - /multijugador, /unirse/{id} y /partida/{id} son de una sola página (sin SSR) con su título
+      ---
+      duration_ms: 33.426878
+      type: 'test'
+      ...
+    # Subtest: /api/internal/* responde 404 en todas sus variantes y nunca llega al gateway
+    ok 11 - /api/internal/* responde 404 en todas sus variantes y nunca llega al gateway
+      ---
+      duration_ms: 51.258809
+      type: 'test'
+      ...
+    # Subtest: REST: quita /api y devuelve Set-Cookie del login
+    ok 12 - REST: quita /api y devuelve Set-Cookie del login
+      ---
+      duration_ms: 10.988019
+      type: 'test'
+      ...
+    # Subtest: REST: reenvía cuerpo, query, Cookie e Idempotency-Key, y devuelve Idempotency-Replayed
+    ok 13 - REST: reenvía cuerpo, query, Cookie e Idempotency-Key, y devuelve Idempotency-Replayed
+      ---
+      duration_ms: 3.934225
+      type: 'test'
+      ...
+    # Subtest: REST: los errores del gateway pasan sin cambios
+    ok 14 - REST: los errores del gateway pasan sin cambios
+      ---
+      duration_ms: 4.442222
+      type: 'test'
+      ...
+    # Subtest: WebSocket: /api/ws/* llega al gateway sin /api, con Origin y Cookie y sin token
+    ok 15 - WebSocket: /api/ws/* llega al gateway sin /api, con Origin y Cookie y sin token
+      ---
+      duration_ms: 6.008965
+      type: 'test'
+      ...
+    # Subtest: WebSocket: /api/internal/* y rutas que no son /api/ws/* se rechazan con 404
+    ok 16 - WebSocket: /api/internal/* y rutas que no son /api/ws/* se rechazan con 404
+      ---
+      duration_ms: 4.360192
+      type: 'test'
+      ...
+    1..16
+ok 1 - servidor del frontend con el gateway disponible
+  ---
+  duration_ms: 1209.918598
+  type: 'suite'
+  ...
+# Subtest: servidor del frontend con el gateway caído
+    # Subtest: /estadisticas responde 200 con el aviso "no disponible"
+    ok 1 - /estadisticas responde 200 con el aviso "no disponible"
+      ---
+      duration_ms: 190.477731
+      type: 'test'
+      ...
+    # Subtest: REST responde 503 SERVICES_UNAVAILABLE y el servidor sigue atendiendo
+    ok 2 - REST responde 503 SERVICES_UNAVAILABLE y el servidor sigue atendiendo
+      ---
+      duration_ms: 14.787661
+      type: 'test'
+      ...
+    1..2
+ok 2 - servidor del frontend con el gateway caído
+  ---
+  duration_ms: 645.575452
+  type: 'suite'
+  ...
+# Subtest: historial de partidas: GET /api/games (sección 4.2)
+    # Subtest: 200 = entrega GamesPage con items y nextCursor
+    ok 1 - 200 = entrega GamesPage con items y nextCursor
+      ---
+      duration_ms: 9.971023
+      type: 'test'
+      ...
+    # Subtest: envía cursor cuando se solicita la siguiente página
+    ok 2 - envía cursor cuando se solicita la siguiente página
+      ---
+      duration_ms: 0.628475
+      type: 'test'
+      ...
+    # Subtest: 401 = no autenticado
+    ok 3 - 401 = no autenticado
+      ---
+      duration_ms: 0.435892
+      type: 'test'
+      ...
+    # Subtest: 503 o fallo de red = no disponible
+    ok 4 - 503 o fallo de red = no disponible
+      ---
+      duration_ms: 0.574182
+      type: 'test'
+      ...
+    # Subtest: cuerpo inválido = no disponible
+    ok 5 - cuerpo inválido = no disponible
+      ---
+      duration_ms: 0.336704
+      type: 'test'
+      ...
+    1..5
+ok 3 - historial de partidas: GET /api/games (sección 4.2)
+  ---
+  duration_ms: 87.6472
+  type: 'suite'
+  ...
+# Subtest: crear partida: POST /api/matches
+    # Subtest: envía el cuerpo del contrato y la cabecera Idempotency-Key; devuelve matchId sin gameId
+    ok 1 - envía el cuerpo del contrato y la cabecera Idempotency-Key; devuelve matchId sin gameId
+      ---
+      duration_ms: 5.520571
+      type: 'test'
+      ...
+    # Subtest: un reintento con la misma clave se reconoce como repetición (Idempotency-Replayed)
+    ok 2 - un reintento con la misma clave se reconoce como repetición (Idempotency-Replayed)
+      ---
+      duration_ms: 0.36093
+      type: 'test'
+      ...
+    # Subtest: errores: sin red, 401, 409 IDEMPOTENCY_KEY_REUSED y 503 con mensajes claros
+    ok 3 - errores: sin red, 401, 409 IDEMPOTENCY_KEY_REUSED y 503 con mensajes claros
+      ---
+      duration_ms: 1.669837
+      type: 'test'
+      ...
+    # Subtest: claves de idempotencia distintas y con caracteres válidos para el servicio
+    ok 4 - claves de idempotencia distintas y con caracteres válidos para el servicio
+      ---
+      duration_ms: 0.337086
+      type: 'test'
+      ...
+    1..4
+ok 4 - crear partida: POST /api/matches
+  ---
+  duration_ms: 339.684188
+  type: 'suite'
+  ...
+# Subtest: unirse por invitación: POST /api/matches/{id}/join
+    # Subtest: llama directamente al join, sin GET previo, y devuelve el GameState
+    ok 1 - llama directamente al join, sin GET previo, y devuelve el GameState
+      ---
+      duration_ms: 0.449437
+      type: 'test'
+      ...
+    # Subtest: partida inexistente, llena, propia y sesión vencida
+    ok 2 - partida inexistente, llena, propia y sesión vencida
+      ---
+      duration_ms: 6.014024
+      type: 'test'
+      ...
+    # Subtest: rutas: invitación y partida sin tokens en la URL
+    ok 3 - rutas: invitación y partida sin tokens en la URL
+      ---
+      duration_ms: 0.902671
+      type: 'test'
+      ...
+    1..3
+ok 5 - unirse por invitación: POST /api/matches/{id}/join
+  ---
+  duration_ms: 8.97771
+  type: 'suite'
+  ...
+# Subtest: mensajes del WebSocket
+    # Subtest: acepta los diez tipos del servicio y descarta lo desconocido o mal formado
+    ok 1 - acepta los diez tipos del servicio y descarta lo desconocido o mal formado
+      ---
+      duration_ms: 0.43486
+      type: 'test'
+      ...
+    # Subtest: una partida en espera sin legalMoves llega con un objeto vacío
+    ok 2 - una partida en espera sin legalMoves llega con un objeto vacío
+      ---
+      duration_ms: 8.53152
+      type: 'test'
+      ...
+    # Subtest: el state del servidor manda; uno más viejo no deshace el tablero
+    ok 3 - el state del servidor manda; uno más viejo no deshace el tablero
+      ---
+      duration_ms: 0.750725
+      type: 'test'
+      ...
+    # Subtest: una jugada rechazada desbloquea sin tocar el tablero
+    ok 4 - una jugada rechazada desbloquea sin tocar el tablero
+      ---
+      duration_ms: 0.325454
+      type: 'test'
+      ...
+    # Subtest: rival conectado/desconectado, tablas y fin de partida
+    ok 5 - rival conectado/desconectado, tablas y fin de partida
+      ---
+      duration_ms: 0.141617
+      type: 'test'
+      ...
+    # Subtest: el creador en espera queda registrado como único participante
+    ok 6 - el creador en espera queda registrado como único participante
+      ---
+      duration_ms: 0.172765
+      type: 'test'
+      ...
+    1..6
+ok 6 - mensajes del WebSocket
+  ---
+  duration_ms: 11.045077
+  type: 'suite'
+  ...
+# Subtest: control de turnos
+    # Subtest: el color sale de participants por userId, no del orden
+    ok 1 - el color sale de participants por userId, no del orden
+      ---
+      duration_ms: 2.077134
+      type: 'test'
+      ...
+    # Subtest: solo mueve quien tiene el turno, con la partida en curso y sin nada pendiente
+    ok 2 - solo mueve quien tiene el turno, con la partida en curso y sin nada pendiente
+      ---
+      duration_ms: 0.406816
+      type: 'test'
+      ...
+    1..2
+ok 7 - control de turnos
+  ---
+  duration_ms: 2.593617
+  type: 'suite'
+  ...
+# Subtest: relojes (solo presentación)
+    # Subtest: el bando con turno descuenta hasta el deadline del servidor; el otro queda fijo
+    ok 1 - el bando con turno descuenta hasta el deadline del servidor; el otro queda fijo
+      ---
+      duration_ms: 0.203414
+      type: 'test'
+      ...
+    # Subtest: sin deadline usa turnStartedAt; nunca negativo; sin reloj = null
+    ok 2 - sin deadline usa turnStartedAt; nunca negativo; sin reloj = null
+      ---
+      duration_ms: 2.920855
+      type: 'test'
+      ...
+    # Subtest: formato m:ss
+    ok 3 - formato m:ss
+      ---
+      duration_ms: 0.16974
+      type: 'test'
+      ...
+    1..3
+ok 8 - relojes (solo presentación)
+  ---
+  duration_ms: 3.403434
+  type: 'suite'
+  ...
+# Subtest: reconexión
+    # Subtest: reintenta ante cortes de red o reinicios del servidor
+    ok 1 - reintenta ante cortes de red o reinicios del servidor
+      ---
+      duration_ms: 0.199115
+      type: 'test'
+      ...
+    # Subtest: no reintenta: sesión inválida, origen, partida ajena, cierre normal, fin de partida o demasiados intentos
+    ok 2 - no reintenta: sesión inválida, origen, partida ajena, cierre normal, fin de partida o demasiados intentos
+      ---
+      duration_ms: 0.113073
+      type: 'test'
+      ...
+    # Subtest: al reconectar se conserva el tablero y no queda nada pendiente
+    ok 3 - al reconectar se conserva el tablero y no queda nada pendiente
+      ---
+      duration_ms: 0.107252
+      type: 'test'
+      ...
+    # Subtest: esperas crecientes con tope de 10 s
+    ok 4 - esperas crecientes con tope de 10 s
+      ---
+      duration_ms: 0.136568
+      type: 'test'
+      ...
+    1..4
+ok 9 - reconexión
+  ---
+  duration_ms: 0.661577
+  type: 'suite'
+  ...
+# Subtest: sonda de sesión: GET /api/stats/me (5.4.4)
+    # Subtest: 200 = con sesión; usa la cookie del mismo origen y no envía Authorization
+    ok 1 - 200 = con sesión; usa la cookie del mismo origen y no envía Authorization
+      ---
+      duration_ms: 3.032055
+      type: 'test'
+      ...
+    # Subtest: 401 = sin sesión
+    ok 2 - 401 = sin sesión
+      ---
+      duration_ms: 0.753641
+      type: 'test'
+      ...
+    # Subtest: 503, 404 o sin red = no disponible (no se trata como sesión inválida)
+    ok 3 - 503, 404 o sin red = no disponible (no se trata como sesión inválida)
+      ---
+      duration_ms: 0.955871
+      type: 'test'
+      ...
+    1..3
+ok 10 - sonda de sesión: GET /api/stats/me (5.4.4)
+  ---
+  duration_ms: 98.487134
+  type: 'suite'
+  ...
+# Subtest: perfil: GET /api/profile/me
+    # Subtest: 200 con el perfil del backend
+    ok 1 - 200 con el perfil del backend
+      ---
+      duration_ms: 3.020713
+      type: 'test'
+      ...
+    # Subtest: 401 = sesión inválida
+    ok 2 - 401 = sesión inválida
+      ---
+      duration_ms: 0.247607
+      type: 'test'
+      ...
+    # Subtest: 404 PROFILE_NOT_FOUND = perfil aún no creado, no sesión inválida
+    ok 3 - 404 PROFILE_NOT_FOUND = perfil aún no creado, no sesión inválida
+      ---
+      duration_ms: 0.264578
+      type: 'test'
+      ...
+    # Subtest: 503, respuesta con forma inesperada o sin red = no disponible
+    ok 4 - 503, respuesta con forma inesperada o sin red = no disponible
+      ---
+      duration_ms: 0.940353
+      type: 'test'
+      ...
+    1..4
+ok 11 - perfil: GET /api/profile/me
+  ---
+  duration_ms: 4.887532
+  type: 'suite'
+  ...
+# Subtest: estado del encabezado: readSession
+    # Subtest: con sesión y perfil: muestra el nombre
+    ok 1 - con sesión y perfil: muestra el nombre
+      ---
+      duration_ms: 0.515983
+      type: 'test'
+      ...
+    # Subtest: sin sesión (401): anónimo, sin pedir el perfil
+    ok 2 - sin sesión (401): anónimo, sin pedir el perfil
+      ---
+      duration_ms: 0.377311
+      type: 'test'
+      ...
+    # Subtest: perfil 404 o 503: la sesión sigue activa, sin nombre
+    ok 3 - perfil 404 o 503: la sesión sigue activa, sin nombre
+      ---
+      duration_ms: 0.311708
+      type: 'test'
+      ...
+    # Subtest: stats 503: no disponible (no se manda al login)
+    ok 4 - stats 503: no disponible (no se manda al login)
+      ---
+      duration_ms: 0.80639
+      type: 'test'
+      ...
+    1..4
+ok 12 - estado del encabezado: readSession
+  ---
+  duration_ms: 5.176847
+  type: 'suite'
+  ...
+# Subtest: logout: POST /api/auth/logout
+    # Subtest: 204 = sesión cerrada
+    ok 1 - 204 = sesión cerrada
+      ---
+      duration_ms: 0.302931
+      type: 'test'
+      ...
+    # Subtest: error o sin red = no cerrada
+    ok 2 - error o sin red = no cerrada
+      ---
+      duration_ms: 0.331926
+      type: 'test'
+      ...
+    1..2
+ok 13 - logout: POST /api/auth/logout
+  ---
+  duration_ms: 0.723323
+  type: 'suite'
+  ...
+# Subtest: navegación del login
+    # Subtest: loginUrl codifica la ruta de vuelta
+    ok 1 - loginUrl codifica la ruta de vuelta
+      ---
+      duration_ms: 0.154501
+      type: 'test'
+      ...
+    # Subtest: safeNext vuelve a /perfil o /estadisticas
+    ok 2 - safeNext vuelve a /perfil o /estadisticas
+      ---
+      duration_ms: 0.261613
+      type: 'test'
+      ...
+    # Subtest: safeNext rechaza otros orígenes y vuelve al inicio sin next
+    ok 3 - safeNext rechaza otros orígenes y vuelve al inicio sin next
+      ---
+      duration_ms: 0.137279
+      type: 'test'
+      ...
+    1..3
+ok 14 - navegación del login
+  ---
+  duration_ms: 0.626961
+  type: 'suite'
+  ...
+# Subtest: limpieza de la sesión antigua en localStorage
+    # Subtest: borra accessToken y user
+    ok 1 - borra accessToken y user
+      ---
+      duration_ms: 0.210667
+      type: 'test'
+      ...
+    # Subtest: no falla si el almacenamiento está bloqueado o no existe
+    ok 2 - no falla si el almacenamiento está bloqueado o no existe
+      ---
+      duration_ms: 0.268316
+      type: 'test'
+      ...
+    1..2
+ok 15 - limpieza de la sesión antigua en localStorage
+  ---
+  duration_ms: 0.536241
+  type: 'suite'
+  ...
+# Subtest: análisis con Tutor: POST /api/tutor/analyses (sección 16.4)
+    # Subtest: 202 = análisis creado/reactivado con éxito
+    ok 1 - 202 = análisis creado/reactivado con éxito
+      ---
+      duration_ms: 3.157891
+      type: 'test'
+      ...
+    # Subtest: 200 = análisis ya existente devuelto
+    ok 2 - 200 = análisis ya existente devuelto
+      ---
+      duration_ms: 0.516464
+      type: 'test'
+      ...
+    # Subtest: 401 = sesión no válida
+    ok 3 - 401 = sesión no válida
+      ---
+      duration_ms: 0.418098
+      type: 'test'
+      ...
+    # Subtest: 404 = partida no encontrada o no visible
+    ok 4 - 404 = partida no encontrada o no visible
+      ---
+      duration_ms: 0.360639
+      type: 'test'
+      ...
+    # Subtest: 409 GAME_NOT_FINISHED = partida no terminada
+    ok 5 - 409 GAME_NOT_FINISHED = partida no terminada
+      ---
+      duration_ms: 0.235183
+      type: 'test'
+      ...
+    # Subtest: 409 GAME_NOT_ANALYZABLE = partida sin jugadas o expirada
+    ok 6 - 409 GAME_NOT_ANALYZABLE = partida sin jugadas o expirada
+      ---
+      duration_ms: 0.453735
+      type: 'test'
+      ...
+    1..6
+ok 16 - análisis con Tutor: POST /api/tutor/analyses (sección 16.4)
+  ---
+  duration_ms: 104.057945
+  type: 'suite'
+  ...
+# Subtest: estado del análisis: GET /api/tutor/analyses/{id}
+    # Subtest: 200 = devuelve AnalysisStatus
+    ok 1 - 200 = devuelve AnalysisStatus
+      ---
+      duration_ms: 1.114941
+      type: 'test'
+      ...
+    # Subtest: 404 = no encontrado
+    ok 2 - 404 = no encontrado
+      ---
+      duration_ms: 0.305385
+      type: 'test'
+      ...
+    1..2
+ok 17 - estado del análisis: GET /api/tutor/analyses/{id}
+  ---
+  duration_ms: 1.76111
+  type: 'suite'
+  ...
+# Subtest: resultado del análisis: GET /api/tutor/analyses/{id}/result
+    # Subtest: 200 = devuelve informe completo con summary y explanation
+    ok 1 - 200 = devuelve informe completo con summary y explanation
+      ---
+      duration_ms: 0.759832
+      type: 'test'
+      ...
+    # Subtest: 409 = aún no listo
+    ok 2 - 409 = aún no listo
+      ---
+      duration_ms: 0.309363
+      type: 'test'
+      ...
+    1..2
+ok 18 - resultado del análisis: GET /api/tutor/analyses/{id}/result
+  ---
+  duration_ms: 1.199901
+  type: 'suite'
+  ...
+1..18
+# tests 73
+# suites 18
+# pass 73
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1973.559817

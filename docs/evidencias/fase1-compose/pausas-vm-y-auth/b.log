@@ -1,0 +1,69 @@
+2026-12-12T15:44:09.762661650Z 	at org.hibernate.engine.jdbc.spi.SqlExceptionHelper.convert(SqlExceptionHelper.java:101) ~[hibernate-core-7.2.24.Final.jar!/:7.2.24.Final]
+2026-12-12T15:44:09.762663183Z 	at org.hibernate.resource.jdbc.internal.LogicalConnectionManagedImpl.acquire(LogicalConnectionManagedImpl.java:190) ~[hibernate-core-7.2.24.Final.jar!/:7.2.24.Final]
+2026-12-12T15:44:09.762664876Z 	at org.hibernate.resource.jdbc.internal.LogicalConnectionManagedImpl.acquireConnectionIfNeeded(LogicalConnectionManagedImpl.java:87) ~[hibernate-core-7.2.24.Final.jar!/:7.2.24.Final]
+2026-12-12T15:44:09.762666499Z 	at org.hibernate.resource.jdbc.internal.LogicalConnectionManagedImpl.getPhysicalConnection(LogicalConnectionManagedImpl.java:126) ~[hibernate-core-7.2.24.Final.jar!/:7.2.24.Final]
+2026-12-12T15:44:09.762668002Z 	at org.springframework.orm.jpa.vendor.HibernateJpaDialect.beginTransaction(HibernateJpaDialect.java:135) ~[spring-orm-7.0.9.jar!/:7.0.9]
+2026-12-12T15:44:09.762669615Z 	at org.springframework.orm.jpa.JpaTransactionManager.doBegin(JpaTransactionManager.java:411) ~[spring-orm-7.0.9.jar!/:7.0.9]
+2026-12-12T15:44:09.762671208Z 	... 95 common frames omitted
+2026-12-12T15:44:09.762672731Z Caused by: java.sql.SQLTransientConnectionException: HikariPool-1 - Connection is not available, request timed out after 30001ms (total=0, active=0, idle=0, waiting=2)
+2026-12-12T15:44:09.762677570Z 	at com.zaxxer.hikari.pool.HikariPool.createTimeoutException(HikariPool.java:714) ~[HikariCP-7.0.2.jar!/:na]
+2026-12-12T15:44:09.762679324Z 	at com.zaxxer.hikari.pool.HikariPool.getConnection(HikariPool.java:184) ~[HikariCP-7.0.2.jar!/:na]
+2026-12-12T15:44:09.762680766Z 	at com.zaxxer.hikari.pool.HikariPool.getConnection(HikariPool.java:142) ~[HikariCP-7.0.2.jar!/:na]
+2026-12-12T15:44:09.762682349Z 	at com.zaxxer.hikari.HikariDataSource.getConnection(HikariDataSource.java:127) ~[HikariCP-7.0.2.jar!/:na]
+2026-12-12T15:44:09.762683822Z 	at org.hibernate.engine.jdbc.connections.internal.DataSourceConnectionProvider.getConnection(DataSourceConnectionProvider.java:137) ~[hibernate-core-7.2.24.Final.jar!/:7.2.24.Final]
+2026-12-12T15:44:09.762685475Z 	at org.hibernate.internal.NonContextualJdbcConnectionAccess.obtainConnection(NonContextualJdbcConnectionAccess.java:47) ~[hibernate-core-7.2.24.Final.jar!/:7.2.24.Final]
+2026-12-12T15:44:09.762686998Z 	at org.hibernate.resource.jdbc.internal.LogicalConnectionManagedImpl.acquire(LogicalConnectionManagedImpl.java:187) ~[hibernate-core-7.2.24.Final.jar!/:7.2.24.Final]
+2026-12-12T15:44:09.762688681Z 	... 99 common frames omitted
+2026-12-12T15:44:09.762690164Z Caused by: com.mysql.cj.jdbc.exceptions.CommunicationsException: Communications link failure
+2026-12-12T15:44:09.762691878Z 
+2026-12-12T15:44:09.762693531Z The last packet sent successfully to the server was 0 milliseconds ago. The driver has not received any packets from the server.
+2026-12-12T15:44:09.762695174Z 	at com.mysql.cj.jdbc.exceptions.SQLError.createCommunicationsException(SQLError.java:165) ~[mysql-connector-j-9.7.0.jar!/:9.7.0]
+2026-12-12T15:44:09.762696707Z 	at com.mysql.cj.jdbc.exceptions.SQLExceptionsMapping.translateException(SQLExceptionsMapping.java:55) ~[mysql-connector-j-9.7.0.jar!/:9.7.0]
+2026-12-12T15:44:09.762698390Z 	at com.mysql.cj.jdbc.ConnectionImpl.createNewIO(ConnectionImpl.java:840) ~[mysql-connector-j-9.7.0.jar!/:9.7.0]
+2026-12-12T15:44:09.762699853Z 	at com.mysql.cj.jdbc.ConnectionImpl.<init>(ConnectionImpl.java:416) ~[mysql-connector-j-9.7.0.jar!/:9.7.0]
+2026-12-12T15:44:09.762701596Z 	at com.mysql.cj.jdbc.ConnectionImpl.getInstance(ConnectionImpl.java:237) ~[mysql-connector-j-9.7.0.jar!/:9.7.0]
+2026-12-12T15:44:09.762703059Z 	at com.mysql.cj.jdbc.NonRegisteringDriver.connect(NonRegisteringDriver.java:180) ~[mysql-connector-j-9.7.0.jar!/:9.7.0]
+2026-12-12T15:44:09.762704502Z 	at com.zaxxer.hikari.util.DriverDataSource.getConnection(DriverDataSource.java:144) ~[HikariCP-7.0.2.jar!/:na]
+2026-12-12T15:44:09.762705934Z 	at com.zaxxer.hikari.pool.PoolBase.newConnection(PoolBase.java:373) ~[HikariCP-7.0.2.jar!/:na]
+2026-12-12T15:44:09.762707517Z 	at com.zaxxer.hikari.pool.PoolBase.newPoolEntry(PoolBase.java:210) ~[HikariCP-7.0.2.jar!/:na]
+2026-12-12T15:44:09.762709130Z 	at com.zaxxer.hikari.pool.HikariPool.createPoolEntry(HikariPool.java:488) ~[HikariCP-7.0.2.jar!/:na]
+2026-12-12T15:44:09.762710753Z 	at com.zaxxer.hikari.pool.HikariPool$PoolEntryCreator.call(HikariPool.java:752) ~[HikariCP-7.0.2.jar!/:na]
+2026-12-12T15:44:09.762715763Z 	at com.zaxxer.hikari.pool.HikariPool$PoolEntryCreator.call(HikariPool.java:731) ~[HikariCP-7.0.2.jar!/:na]
+2026-12-12T15:44:09.762717276Z 	at java.base/java.util.concurrent.FutureTask.run(Unknown Source) ~[na:na]
+2026-12-12T15:44:09.762718688Z 	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(Unknown Source) ~[na:na]
+2026-12-12T15:44:09.762720131Z 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(Unknown Source) ~[na:na]
+2026-12-12T15:44:09.762721554Z 	... 1 common frames omitted
+2026-12-12T15:44:09.762722957Z Caused by: com.mysql.cj.exceptions.CJCommunicationsException: Communications link failure
+2026-12-12T15:44:09.762724389Z 
+2026-12-12T15:44:09.762725862Z The last packet sent successfully to the server was 0 milliseconds ago. The driver has not received any packets from the server.
+2026-12-12T15:44:09.762727485Z 	at java.base/jdk.internal.reflect.DirectConstructorHandleAccessor.newInstance(Unknown Source) ~[na:na]
+2026-12-12T15:44:09.762728908Z 	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Unknown Source) ~[na:na]
+2026-12-12T15:44:09.762730551Z 	at java.base/java.lang.reflect.Constructor.newInstance(Unknown Source) ~[na:na]
+2026-12-12T15:44:09.762731964Z 	at com.mysql.cj.exceptions.ExceptionFactory.createException(ExceptionFactory.java:52) ~[mysql-connector-j-9.7.0.jar!/:9.7.0]
+2026-12-12T15:44:09.762733416Z 	at com.mysql.cj.exceptions.ExceptionFactory.createException(ExceptionFactory.java:95) ~[mysql-connector-j-9.7.0.jar!/:9.7.0]
+2026-12-12T15:44:09.762734859Z 	at com.mysql.cj.exceptions.ExceptionFactory.createException(ExceptionFactory.java:140) ~[mysql-connector-j-9.7.0.jar!/:9.7.0]
+2026-12-12T15:44:09.762736312Z 	at com.mysql.cj.exceptions.ExceptionFactory.createCommunicationsException(ExceptionFactory.java:156) ~[mysql-connector-j-9.7.0.jar!/:9.7.0]
+2026-12-12T15:44:09.762737785Z 	at com.mysql.cj.protocol.a.NativeSocketConnection.connect(NativeSocketConnection.java:79) ~[mysql-connector-j-9.7.0.jar!/:9.7.0]
+2026-12-12T15:44:09.762739438Z 	at com.mysql.cj.NativeSession.connect(NativeSession.java:142) ~[mysql-connector-j-9.7.0.jar!/:9.7.0]
+2026-12-12T15:44:09.762741001Z 	at com.mysql.cj.jdbc.ConnectionImpl.connectOneTryOnly(ConnectionImpl.java:964) ~[mysql-connector-j-9.7.0.jar!/:9.7.0]
+2026-12-12T15:44:09.762742424Z 	at com.mysql.cj.jdbc.ConnectionImpl.createNewIO(ConnectionImpl.java:828) ~[mysql-connector-j-9.7.0.jar!/:9.7.0]
+2026-12-12T15:44:09.762744007Z 	... 13 common frames omitted
+2026-12-12T15:44:09.762747393Z Caused by: java.net.UnknownHostException: mysql: Temporary failure in name resolution
+2026-12-12T15:44:09.762748876Z 	at java.base/java.net.Inet6AddressImpl.lookupAllHostAddr(Native Method) ~[na:na]
+2026-12-12T15:44:09.762750609Z 	at java.base/java.net.Inet6AddressImpl.lookupAllHostAddr(Unknown Source) ~[na:na]
+2026-12-12T15:44:09.762752032Z 	at java.base/java.net.InetAddress$PlatformResolver.lookupByName(Unknown Source) ~[na:na]
+2026-12-12T15:44:09.762753575Z 	at java.base/java.net.InetAddress.getAddressesFromNameService(Unknown Source) ~[na:na]
+2026-12-12T15:44:09.762758103Z 	at java.base/java.net.InetAddress$NameServiceAddresses.get(Unknown Source) ~[na:na]
+2026-12-12T15:44:09.762759716Z 	at java.base/java.net.InetAddress.getAllByName0(Unknown Source) ~[na:na]
+2026-12-12T15:44:09.762761129Z 	at java.base/java.net.InetAddress.getAllByName(Unknown Source) ~[na:na]
+2026-12-12T15:44:09.762762983Z 	at com.mysql.cj.protocol.StandardSocketFactory.connect(StandardSocketFactory.java:121) ~[mysql-connector-j-9.7.0.jar!/:9.7.0]
+2026-12-12T15:44:09.762764475Z 	at com.mysql.cj.protocol.a.NativeSocketConnection.connect(NativeSocketConnection.java:53) ~[mysql-connector-j-9.7.0.jar!/:9.7.0]
+2026-12-12T15:44:09.762765948Z 	... 16 common frames omitted
+2026-12-12T15:44:09.762767331Z 
+2026-12-12T15:46:21.062235432Z 2026-12-12T15:46:21.031Z  WARN 1 --- [auth-component] [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=1m15s52ms958µs371ns).
+2026-12-12T15:49:07.548495639Z 2026-12-12T15:49:06.836Z  WARN 1 --- [auth-component] [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=2m45s804ms625µs196ns).
+2026-12-12T15:52:39.107085675Z 2026-12-12T15:52:38.993Z  WARN 1 --- [auth-component] [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=3m32s156ms742µs893ns).
+2026-12-12T15:54:20.394783365Z 2026-12-12T15:54:20.283Z  WARN 1 --- [auth-component] [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=1m11s288ms682µs53ns).
+2026-12-12T15:56:39.023502642Z 2026-12-12T15:56:38.790Z  WARN 1 --- [auth-component] [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=1m36s391ms154µs136ns).
+2026-12-12T15:59:28.070873335Z 2026-12-12T15:59:27.867Z  WARN 1 --- [auth-component] [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=1m27s227ms122µs342ns).
+2026-12-12T16:04:40.395395110Z 2026-12-12T16:04:39.632Z  WARN 1 --- [auth-component] [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=4m29s749ms804µs615ns).

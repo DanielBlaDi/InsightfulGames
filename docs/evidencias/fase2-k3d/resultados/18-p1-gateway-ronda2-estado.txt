@@ -1,0 +1,26 @@
+# 2026-12-12T19:23:15-05:00 P1 gateway, ronda 2. Pod borrado: api-gateway-component-7dd4cbc7df-dd8bs (borrado normal)
+19:23:20.050 ready=3/3 endpoints_listos=3 pods=[dd8bs:R qllbt:R vst2k:R ]
+19:23:21.352 ready=3/3 endpoints_listos=3 pods=[dd8bs:R qllbt:R vst2k:R ]
+19:23:21.570 ACCION kubectl delete pod api-gateway-component-7dd4cbc7df-dd8bs --wait=false
+pod "api-gateway-component-7dd4cbc7df-dd8bs" deleted from insightfulgames namespace
+19:23:24.924 ready=3/3 endpoints_listos=2 pods=[d2q4t:- dd8bs:R(term) qllbt:R vst2k:R ]
+19:23:28.623 ready=2/3 endpoints_listos=2 pods=[d2q4t:- dd8bs:R(term) qllbt:R vst2k:R ]
+19:23:32.051 ready=2/3 endpoints_listos=2 pods=[d2q4t:- dd8bs:R(term) qllbt:R vst2k:R ]
+19:23:37.468 ready=2/3 endpoints_listos=2 pods=[d2q4t:- dd8bs:-(term) qllbt:R vst2k:R ]
+19:23:42.059 ready=2/3 endpoints_listos=2 pods=[d2q4t:R qllbt:R vst2k:R ]
+19:23:44.065 ready=3/3 endpoints_listos=3 pods=[d2q4t:R qllbt:R vst2k:R ]
+19:23:47.381 ready=3/3 endpoints_listos=3 pods=[d2q4t:R qllbt:R vst2k:R ]
+19:23:50.041 ready=3/3 endpoints_listos=3 pods=[d2q4t:R qllbt:R vst2k:R ]
+19:23:52.099 ready=3/3 endpoints_listos=3 pods=[d2q4t:R qllbt:R vst2k:R ]
+19:23:53.896 ready=3/3 endpoints_listos=3 pods=[d2q4t:R qllbt:R vst2k:R ]
+19:23:56.563 ready=3/3 endpoints_listos=3 pods=[d2q4t:R qllbt:R vst2k:R ]
+19:23:58.879 ready=3/3 endpoints_listos=3 pods=[d2q4t:R qllbt:R vst2k:R ]
+19:24:01.567 ready=3/3 endpoints_listos=3 pods=[d2q4t:R qllbt:R vst2k:R ]
+19:24:03.717 ready=3/3 endpoints_listos=3 pods=[d2q4t:R qllbt:R vst2k:R ]
+19:24:06.639 ready=3/3 endpoints_listos=3 pods=[d2q4t:R qllbt:R vst2k:R ]
+19:24:08.972 ready=3/3 endpoints_listos=3 pods=[d2q4t:R qllbt:R vst2k:R ]
+19:24:11.013 ready=3/3 endpoints_listos=3 pods=[d2q4t:R qllbt:R vst2k:R ]
+19:24:12.909 ready=3/3 endpoints_listos=3 pods=[d2q4t:R qllbt:R vst2k:R ]
+19:24:15.809 ready=3/3 endpoints_listos=3 pods=[d2q4t:R qllbt:R vst2k:R ]
+19:24:17.750 ready=3/3 endpoints_listos=3 pods=[d2q4t:R qllbt:R vst2k:R ]
+T0=1797121401

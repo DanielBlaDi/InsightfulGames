@@ -1,0 +1,14 @@
+# 2026-12-12T19:19:55-05:00 Preparación de la prueba de recuperación
+$ kubectl scale deploy/botcito-analysis-component --replicas=2   # TEMPORAL: libera 250m de CPU para el Pod cliente y el reemplazo
+deployment.apps/botcito-analysis-component scaled
+$ kubectl kustomize k8s/pruebas/conectividad | (solo prueba-como-reverse-proxy-web) | kubectl apply -f -
+pod/prueba-como-reverse-proxy-web created
+pod/prueba-como-reverse-proxy-web condition met
+$ kubectl exec prueba-como-reverse-proxy-web -- wget -qO- -T 3 http://api-gateway-component:8080/health
+{"status":"ok"}
+Allocated resources:
+  (Total limits may be over 100 percent, i.e., overcommitted.)
+  Resource           Requests      Limits
+  --------           --------      ------
+  cpu                1660m (83%)   11600m (580%)
+  memory             1750Mi (44%)  3530Mi (90%)

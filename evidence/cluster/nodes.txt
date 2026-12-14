@@ -1,0 +1,3 @@
+NAME   STATUS   ROLES           AGE    VERSION        INTERNAL-IP     EXTERNAL-IP   OS-IMAGE                   KERNEL-VERSION           CONTAINER-RUNTIME
+pc-a   Ready    control-plane   108m   v1.35.5+k3s1   <TAILNET-PC-A>   <none>        Fedora Linux 45 (COSMIC)   7.2.11-300.fc45.x86_64   containerd://2.2.3-k3s1
+pc-b   Ready    <none>          97m    v1.35.5+k3s1   <TAILNET-PC-B>   <none>        Ubuntu 24.04.5 LTS         7.0.0-44-generic         containerd://2.2.3-k3s1

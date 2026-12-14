@@ -1,0 +1,49 @@
+# 2026-12-12T20:49:55-05:00 Estado final tras las pruebas de la configuración integrada
+$ kubectl config current-context
+k3d-insightful-test
+$ kubectl delete pod -l insightfulgames.io/prueba=conectividad
+pod "prueba-como-analysis-worker" deleted from insightfulgames namespace
+pod "prueba-como-reverse-proxy-web" deleted from insightfulgames namespace
+pod "prueba-sin-permiso" deleted from insightfulgames namespace
+$ kubectl apply -k k8s/desarrollo/k3d   (análisis vuelve a 3)
+deployment.apps/botcito-analysis-component configured
+poddisruptionbudget.policy/api-gateway-component configured
+poddisruptionbudget.policy/botcito-analysis-component configured
+poddisruptionbudget.policy/botcito-component configured
+Waiting for deployment "botcito-analysis-component" rollout to finish: 2 of 3 updated replicas are available...
+deployment "botcito-analysis-component" successfully rolled out
+
+NAME                         READY   UP-TO-DATE   AVAILABLE   AGE
+api-gateway-component        3/3     3            3           98m
+botcito-analysis-component   3/3     3            3           92m
+botcito-component            3/3     3            3           96m
+NAME                                          READY   STATUS    RESTARTS   AGE     IP           NODE                           NOMINATED NODE   READINESS GATES
+api-gateway-component-6f4c87c5bb-dmj4n        1/1     Running   0          18m     10.42.0.31   k3d-insightful-test-server-0   <none>           <none>
+api-gateway-component-6f4c87c5bb-gnfz2        1/1     Running   0          4m20s   10.42.0.43   k3d-insightful-test-server-0   <none>           <none>
+api-gateway-component-6f4c87c5bb-ln2j4        1/1     Running   0          18m     10.42.0.32   k3d-insightful-test-server-0   <none>           <none>
+botcito-analysis-component-6bc876dc95-csd7v   1/1     Running   0          25s     10.42.0.45   k3d-insightful-test-server-0   <none>           <none>
+botcito-analysis-component-6bc876dc95-mg6jj   1/1     Running   0          8m5s    10.42.0.35   k3d-insightful-test-server-0   <none>           <none>
+botcito-analysis-component-6bc876dc95-xrq4r   1/1     Running   0          18m     10.42.0.34   k3d-insightful-test-server-0   <none>           <none>
+botcito-component-74b97f96fc-qcn2q            1/1     Running   0          7m37s   10.42.0.38   k3d-insightful-test-server-0   <none>           <none>
+botcito-component-74b97f96fc-sn78q            1/1     Running   0          2m31s   10.42.0.44   k3d-insightful-test-server-0   <none>           <none>
+botcito-component-74b97f96fc-vvnkw            1/1     Running   0          8m19s   10.42.0.36   k3d-insightful-test-server-0   <none>           <none>
+
+$ kubectl diff -k k8s/desarrollo/k3d
+exit=0 (0 = igual que los manifiestos)
+
+$ objetos de la configuración anterior que siguen en el clúster (no se borran sin consultar)
+insightfulgames-origen-publico   1     110m
+
+$ kubectl describe node (Allocated resources)
+Allocated resources:
+  (Total limits may be over 100 percent, i.e., overcommitted.)
+  Resource           Requests      Limits
+  --------           --------      ------
+  cpu                1900m (95%)   13500m (675%)
+  memory             1990Mi (50%)  4010Mi (102%)
+  ephemeral-storage  0 (0%)        0 (0%)
+
+$ Pods del namespace default (ajenos a la prueba, sin tocar)
+  prueba-replicacion-79dcc85d79-4gf6v Running
+  prueba-replicacion-79dcc85d79-k4mcm Running
+  prueba-replicacion-79dcc85d79-twzk9 Running

@@ -97,6 +97,33 @@ class TimeoutServiceTest{
         }
     }
 
+    /** Una operación que Game Logic nunca va a aceptar no se repite en cada ciclo ni frena a las demás. */
+    @Test
+    void aPermanentlyRejectedGameIsRetriedLessAndLessOften(){
+        logic.expired = new FakeGameLogic.Reply(200, "[" + item(A, 1, "waiting") + "," + item(B, 1, "clock") + "]");
+        logic.replyTo("/internal/logic/games/" + A + "/expire", 409, "GAME_NOT_IN_PROGRESS");
+
+        for(int i = 0; i < 100; i++){
+            service.runCycle();
+        }
+
+        long attempts = logic.posts().stream().filter(r -> r.path().contains(A)).count();
+        assertEquals(6, attempts, "ciclos 1, 3, 7, 15, 31 y 63");
+        assertEquals(100, logic.posts().stream().filter(r -> r.path().contains(B)).count());
+    }
+
+    @Test
+    void aRejectedGameIsRetriedAtOnceWhenItChanges(){
+        logic.expired = new FakeGameLogic.Reply(200, "[" + item(A, 1, "waiting") + "]");
+        logic.replyTo("/internal/logic/games/" + A + "/expire", 409, "GAME_NOT_IN_PROGRESS");
+        assertEquals(Map.of(Outcome.REJECTED, 1), service.runCycle());
+        assertEquals(Map.of(Outcome.DEFERRED, 1), service.runCycle());
+
+        logic.expired = new FakeGameLogic.Reply(200, "[" + item(A, 1, "clock") + "]");
+
+        assertEquals(Map.of(Outcome.CLOSED, 1), service.runCycle());
+    }
+
     @Test
     void invalidItemsAndUnknownReasonsAreSkipped(){
         logic.expired = new FakeGameLogic.Reply(200, "[{\"gameId\":null,\"version\":1,\"reason\":\"clock\"},"

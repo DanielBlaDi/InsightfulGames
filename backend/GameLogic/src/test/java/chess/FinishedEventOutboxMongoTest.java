@@ -135,4 +135,48 @@ public class FinishedEventOutboxMongoTest {
 
 		assertTrue(delivered.isEmpty());
 	}
+
+	/** P16: varias instancias de Game Logic con el relay a la vez. */
+	@Test
+	void concurrentRelaysPublishEachEventOnce() throws Exception {
+		List<String> expected = new ArrayList<>();
+		for (int i = 0; i < 40; i++) expected.add(finishedAndSaved(Instant.now().minusSeconds(60)).getFinishedEventId());
+		List<String> sent = java.util.Collections.synchronizedList(new ArrayList<>());
+		// Sin confirmación: mientras dura la reserva, ninguna otra instancia debe reenviarlo.
+		doAnswer(invocation -> sent.add(((Message) invocation.getArgument(2)).getMessageProperties().getMessageId()))
+			.when(rabbit).send(eq("game.events"), eq("game.finished"), any(Message.class), any(CorrelationData.class));
+
+		java.util.concurrent.Callable<Void> relay = () -> {
+			new FinishedEventRelay(repository, new RabbitPublisher(new ObjectMapper(), rabbit, mongo)).relayPending();
+			return null;
+		};
+		MongoHttpTestSupport.together(relay, relay, relay);
+
+		assertEquals(expected.stream().sorted().toList(), sent.stream().sorted().toList());
+	}
+
+	/** La instancia que reservó el evento cayó antes de la confirmación: al vencer la reserva lo envía otra. */
+	@Test
+	void anExpiredClaimIsTakenOverWithTheSameEventId() throws Exception {
+		Match match = finishedAndSaved(Instant.now().minusSeconds(60));
+		Instant now = Instant.now();
+		assertTrue(repository.claimPendingFinishedEvent(now, now, now.plusSeconds(30)).isPresent());
+		assertTrue(repository.claimPendingFinishedEvent(now, now.plusSeconds(29), now.plusSeconds(59)).isEmpty());
+
+		var takenOver = repository.claimPendingFinishedEvent(now, now.plusSeconds(31), now.plusSeconds(61));
+
+		assertEquals(match.getFinishedEventId(), takenOver.orElseThrow().getFinishedEventId());
+	}
+
+	/** Cambiar la visibilidad reemplaza el documento: no debe deshacer una confirmación que llegó entretanto. */
+	@Test
+	void aStaleWriteCannotUndoThePublishedMark() {
+		Match stale = finishedAndSaved(Instant.now());
+		Match.Revision loaded = stale.revision();
+		mongo.getCollection("games").updateOne(new Document("_id", stale.getGameId()),
+			new Document("$set", new Document("finishedEventPublished", true)));
+
+		assertEquals(false, repository.replaceIfUnchanged(stale, loaded));
+		assertEquals(true, raw(stale.getGameId()).getBoolean("finishedEventPublished"));
+	}
 }

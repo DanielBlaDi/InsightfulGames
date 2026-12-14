@@ -1,0 +1,56 @@
+# 2026-12-12T19:18:02-05:00 Botcito completo con el manifiesto del repositorio (juego + análisis, 3 réplicas cada uno)
+$ kubectl apply -k k8s/botcito
+configmap/botcito-analysis-config created
+configmap/botcito-config unchanged
+service/botcito-analysis-component created
+service/botcito-component unchanged
+deployment.apps/botcito-analysis-component created
+deployment.apps/botcito-component unchanged
+poddisruptionbudget.policy/botcito-analysis-component created
+poddisruptionbudget.policy/botcito-component configured
+networkpolicy.networking.k8s.io/botcito-analysis-component-ingress created
+networkpolicy.networking.k8s.io/botcito-component-ingress unchanged
+$ kubectl rollout status deploy/botcito-analysis-component --timeout=300s
+Waiting for deployment "botcito-analysis-component" rollout to finish: 0 of 3 updated replicas are available...
+Waiting for deployment "botcito-analysis-component" rollout to finish: 1 of 3 updated replicas are available...
+Waiting for deployment "botcito-analysis-component" rollout to finish: 2 of 3 updated replicas are available...
+deployment "botcito-analysis-component" successfully rolled out
+
+real	0m42.539s
+user	0m0.015s
+sys	0m0.000s
+NAME                         READY   UP-TO-DATE   AVAILABLE   AGE
+api-gateway-component        3/3     3            3           6m35s
+botcito-analysis-component   3/3     3            3           45s
+botcito-component            3/3     3            3           4m44s
+NAME                                          READY   STATUS    RESTARTS   AGE     IP           NODE                           NOMINATED NODE   READINESS GATES
+api-gateway-component-7dd4cbc7df-55g8s        1/1     Running   0          6m35s   10.42.0.8    k3d-insightful-test-server-0   <none>           <none>
+api-gateway-component-7dd4cbc7df-dd8bs        1/1     Running   0          5m36s   10.42.0.10   k3d-insightful-test-server-0   <none>           <none>
+api-gateway-component-7dd4cbc7df-vst2k        1/1     Running   0          5m36s   10.42.0.9    k3d-insightful-test-server-0   <none>           <none>
+botcito-analysis-component-7d6bd95575-c5gp8   1/1     Running   0          45s     10.42.0.14   k3d-insightful-test-server-0   <none>           <none>
+botcito-analysis-component-7d6bd95575-plt2f   1/1     Running   0          45s     10.42.0.15   k3d-insightful-test-server-0   <none>           <none>
+botcito-analysis-component-7d6bd95575-sldqm   1/1     Running   0          45s     10.42.0.16   k3d-insightful-test-server-0   <none>           <none>
+botcito-component-9fbc6786f-lnkrh             1/1     Running   0          4m44s   10.42.0.11   k3d-insightful-test-server-0   <none>           <none>
+botcito-component-9fbc6786f-p4nhd             1/1     Running   0          4m44s   10.42.0.12   k3d-insightful-test-server-0   <none>           <none>
+botcito-component-9fbc6786f-w7j55             1/1     Running   0          4m44s   10.42.0.13   k3d-insightful-test-server-0   <none>           <none>
+$ id y reinicios (análisis)
+botcito-analysis-component-7d6bd95575-c5gp8: uid=10001 gid=10001 groups=10001 restarts=0
+botcito-analysis-component-7d6bd95575-plt2f: uid=10001 gid=10001 groups=10001 restarts=0
+botcito-analysis-component-7d6bd95575-sldqm: uid=10001 gid=10001 groups=10001 restarts=0
+$ endpoints de botcito-analysis-component
+10.42.0.16 ready=true pod=botcito-analysis-component-7d6bd95575-sldqm
+10.42.0.14 ready=true pod=botcito-analysis-component-7d6bd95575-c5gp8
+10.42.0.15 ready=true pod=botcito-analysis-component-7d6bd95575-plt2f
+$ kubectl exec <gateway> -- urlopen http://botcito-analysis-component:8091/health   # gateway -> análisis: PROHIBIDO (solo analysis-worker)
+NO LLEGA URLError <urlopen error [Errno 111] Connection refused>
+$ estados anómalos
+ninguno
+$ docker stats --no-stream k3d-insightful-test-server-0
+k3d-insightful-test-server-0 CPU=21.53% MEM=2.192GiB / 3.826GiB
+Allocated resources:
+  (Total limits may be over 100 percent, i.e., overcommitted.)
+  Resource           Requests      Limits
+  --------           --------      ------
+  cpu                1900m (95%)   13500m (675%)
+  memory             1990Mi (50%)  4010Mi (102%)
+  ephemeral-storage  0 (0%)        0 (0%)

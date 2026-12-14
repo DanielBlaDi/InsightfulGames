@@ -1,0 +1,15 @@
+# Recuperación ante mantenimiento: un drenado de nodo (kubectl drain, actualización del clúster) solo puede
+# desalojar una réplica del gateway a la vez; las otras dos siguen atendiendo. No protege de caídas no
+# planificadas (eso lo hacen las 3 réplicas repartidas y el Deployment).
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: api-gateway-component
+  labels:
+    app.kubernetes.io/name: api-gateway-component
+    app.kubernetes.io/component: api-gateway-web
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: api-gateway-component

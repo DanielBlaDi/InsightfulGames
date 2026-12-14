@@ -1,0 +1,131 @@
+Unable to find image 'python:3.12' locally
+3.12: Pulling from library/python
+2530eebb8dc5: Pulling fs layer
+ffb546965a82: Pulling fs layer
+c2acb1a7e244: Pulling fs layer
+133e21d3e00f: Pulling fs layer
+f0be6780dc18: Pulling fs layer
+54a0408b6d3e: Pulling fs layer
+b6f595d2a9ea: Pulling fs layer
+2530eebb8dc5: Download complete
+133e21d3e00f: Download complete
+ffb546965a82: Download complete
+f0be6780dc18: Download complete
+c2acb1a7e244: Download complete
+b6f595d2a9ea: Download complete
+aac7a078cd6b: Download complete
+47f43920dc37: Download complete
+133e21d3e00f: Pull complete
+f0be6780dc18: Pull complete
+54a0408b6d3e: Download complete
+c2acb1a7e244: Pull complete
+54a0408b6d3e: Pull complete
+b6f595d2a9ea: Pull complete
+2530eebb8dc5: Pull complete
+ffb546965a82: Pull complete
+Digest: sha256:b6c8b3cdda79aab46623f5a2c4a2262cc0f01d430dd5aab7f704c6f39d4bb1ba
+Status: Downloaded newer image for python:3.12
+
+[notice] A new release of pip is available: 25.0.1 -> 26.3.1
+[notice] To update, run: pip install --upgrade pip
+
+== Entrada web
+OK   crossplane (estricto): sin errores de sintaxis, contexto ni argumentos
+OK   envsubst: no quedan ${VAR} sin sustituir
+OK   envsubst: variables de Nginx intactas ($host, $request_uri, $http_upgrade)
+OK   ssl_protocols = TLSv1.2 TLSv1.3 (sin SSLv3/TLSv1/TLSv1.1) — [['TLSv1.2', 'TLSv1.3']]
+OK   cifrados TLS 1.2 solo ECDHE + AEAD — ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305
+OK   ssl_session_tickets off
+OK   un server HTTPS en :8443 y uno HTTP
+OK   HTTPS: certificado y clave desde /etc/nginx/certs (montaje de solo lectura)
+OK   HTTPS: cabecera HSTS con 'always'
+OK   HTTP: no reenvía nada a los servicios (sin proxy_pass)
+OK   HTTP :8000: /health para el healthcheck del contenedor
+OK   HTTPS: /internal bloqueado en el borde (404)
+OK   HTTPS: X-User-Id vaciado en todos los proxy_pass
+OK   HTTP: páginas -> 308 a https://$host:<puerto>$request_uri
+OK   HTTP: /api/* -> 403 HTTPS_REQUIRED (no se redirige ni se reenvía)
+OK   WSS: Upgrade/Connection y HTTP/1.1 hacia el gateway
+OK   X-Forwarded-Proto = $scheme (https detrás del proxy)
+
+== Entrada mobile
+OK   crossplane (estricto): sin errores de sintaxis, contexto ni argumentos
+OK   envsubst: no quedan ${VAR} sin sustituir
+OK   envsubst: variables de Nginx intactas ($host, $request_uri, $http_upgrade)
+OK   ssl_protocols = TLSv1.2 TLSv1.3 (sin SSLv3/TLSv1/TLSv1.1) — [['TLSv1.2', 'TLSv1.3']]
+OK   cifrados TLS 1.2 solo ECDHE + AEAD — ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305
+OK   ssl_session_tickets off
+OK   un server HTTPS en :8443 y uno HTTP
+OK   HTTPS: certificado y clave desde /etc/nginx/certs (montaje de solo lectura)
+OK   HTTPS: cabecera HSTS con 'always'
+OK   HTTP: no reenvía nada a los servicios (sin proxy_pass)
+OK   HTTP :8090: /health para el healthcheck del contenedor
+OK   HTTPS: /internal bloqueado en el borde (404)
+OK   HTTPS: X-User-Id vaciado en todos los proxy_pass
+OK   HTTP móvil: todo salvo /health -> 403 HTTPS_REQUIRED
+
+== compose.yaml: entradas públicas
+OK   solo los dos WAF publican puertos (proxies y servicios internos, ninguno) — {'waf-web', 'waf-mobile'}
+OK   waf-web: HTTP (solo 301) y HTTPS — ['${FRONTEND_PORT:?}:8080', '${FRONTEND_HTTPS_PORT:?}:8443']
+OK   waf-mobile: solo HTTPS (el HTTP móvil no se publica) — ['${MOBILE_HTTPS_PORT:?}:8443']
+OK   sin capas de Compose del WAF aparte (todo está en compose.yaml) — []
+
+-- waf-web -> reverse-proxy-web
+OK   todas las variables existen en la imagen del WAF (sin errores tipográficos) — set()
+OK   ModSecurity activo (MODSEC_RULE_ENGINE=On) y sin bajar paranoia ni umbrales — On
+OK   imagen CRS, audit log RelevantOnly a stdout, PORT 8080, contenedor y restart
+OK   cliente -> WAF: TLS 1.2/1.3 en :8443
+OK   cliente -> WAF: cifrados ECDHE + AEAD
+OK   certificado público (EDGE_TLS_DIR) montado en solo lectura, sin crear la ruta
+OK   HTTP del WAF nunca se reenvía: NGINX_ALWAYS_TLS_REDIRECT=on
+OK   WAF -> proxy por HTTPS: BACKEND=https://reverse-proxy-web:8443 — https://reverse-proxy-web:8443
+OK   WAF -> proxy: verifica certificado (PROXY_SSL=on, PROXY_SSL_VERIFY=on) y envía SNI
+OK   WAF -> proxy: TLS 1.2/1.3 y cifrados ECDHE + AEAD
+OK   WAF confía SOLO en la CA interna (no en el almacén del sistema), montada en solo lectura
+OK   sin mTLS: no se cambian PROXY_SSL_CERT_FILE/KEY (la imagen usa el modo 'no-cert')
+OK   ninguna clave de CA montada en el WAF
+OK   espera a que reverse-proxy-web esté healthy
+OK   WAF solo en public_network (10.20.1.13): no alcanza frontend, gateways ni servicios — {'public_network': {'ipv4_address': '10.20.1.13'}}
+OK   ALLOWED_METHODS aprobados (GET HEAD POST OPTIONS PATCH DELETE); PUT, TRACE, CONNECT siguen bloqueados por la 911100 — GET HEAD POST OPTIONS PATCH DELETE
+OK   reverse-proxy-web: sin puertos publicados (solo se llega a través de waf-web)
+OK   reverse-proxy-web: certificado INTERNO (SAN = nombre del servicio) en solo lectura, sin crear la ruta
+OK   reverse-proxy-web: real-ip.conf montado en solo lectura
+OK   reverse-proxy-web: redes e IP conservadas (public_network, private_api) — {'public_network': {'ipv4_address': '10.20.1.11'}, 'private_api': {'ipv4_address': '10.20.2.10'}}
+
+-- waf-mobile -> reverse-proxy-mobile
+OK   todas las variables existen en la imagen del WAF (sin errores tipográficos) — set()
+OK   ModSecurity activo (MODSEC_RULE_ENGINE=On) y sin bajar paranoia ni umbrales — On
+OK   imagen CRS, audit log RelevantOnly a stdout, PORT 8080, contenedor y restart
+OK   cliente -> WAF: TLS 1.2/1.3 en :8443
+OK   cliente -> WAF: cifrados ECDHE + AEAD
+OK   certificado público (EDGE_TLS_DIR) montado en solo lectura, sin crear la ruta
+OK   HTTP del WAF nunca se reenvía: NGINX_ALWAYS_TLS_REDIRECT=on
+OK   WAF -> proxy por HTTPS: BACKEND=https://reverse-proxy-mobile:8443 — https://reverse-proxy-mobile:8443
+OK   WAF -> proxy: verifica certificado (PROXY_SSL=on, PROXY_SSL_VERIFY=on) y envía SNI
+OK   WAF -> proxy: TLS 1.2/1.3 y cifrados ECDHE + AEAD
+OK   WAF confía SOLO en la CA interna (no en el almacén del sistema), montada en solo lectura
+OK   sin mTLS: no se cambian PROXY_SSL_CERT_FILE/KEY (la imagen usa el modo 'no-cert')
+OK   ninguna clave de CA montada en el WAF
+OK   espera a que reverse-proxy-mobile esté healthy
+OK   WAF solo en public_network (10.20.1.14): no alcanza frontend, gateways ni servicios — {'public_network': {'ipv4_address': '10.20.1.14'}}
+OK   ALLOWED_METHODS aprobados (GET HEAD POST OPTIONS DELETE); PUT, TRACE, CONNECT siguen bloqueados por la 911100 — GET HEAD POST OPTIONS DELETE
+OK   reverse-proxy-mobile: sin puertos publicados (solo se llega a través de waf-mobile)
+OK   reverse-proxy-mobile: certificado INTERNO (SAN = nombre del servicio) en solo lectura, sin crear la ruta
+OK   reverse-proxy-mobile: real-ip.conf montado en solo lectura
+OK   reverse-proxy-mobile: redes e IP conservadas (public_network, private_api) — {'public_network': {'ipv4_address': '10.20.1.12'}, 'private_api': {'ipv4_address': '10.20.2.11'}}
+
+-- redes y cabecera de IP real
+OK   subredes 10.20.1/2/3.0/24; private_api y private_back internas; public_network no
+OK   sin redes de borde aparte (waf-edge eliminada) — {'private_back', 'private_api', 'public_network'}
+OK   public_network solo une los 2 WAF con los 2 proxies — ['reverse-proxy-mobile', 'reverse-proxy-web', 'waf-mobile', 'waf-web']
+OK   los proxies solo aceptan la IP real de los WAF (10.20.1.13, 10.20.1.14) por X-Real-IP — ['10.20.1.13', '10.20.1.14']
+OK   el WAF reescribe X-Real-IP con su $remote_addr (REAL_IP_PROXY_HEADER y SET_REAL_IP_FROM por defecto)
+OK   frontend: sin puertos publicados y fuera de public_network
+OK   api-gateway-component: sin puertos publicados y fuera de public_network
+OK   api-gateway-mobile: sin puertos publicados y fuera de public_network
+OK   gateway web: COOKIE_SECURE y WS_ALLOWED_ORIGINS desde .env
+
+-- secretos
+OK   ningún certificado, clave o carpeta certs/ versionado en Git — []
+
+85/85 comprobaciones estáticas superadas

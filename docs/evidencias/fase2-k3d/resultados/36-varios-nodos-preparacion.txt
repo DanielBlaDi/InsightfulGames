@@ -1,0 +1,18 @@
+# 2026-12-12T21:06:07-05:00 Preparación del laboratorio de varios nodos (Game Logic con MongoDB compartido y caída de nodo)
+Commit bef8ba4. Recursos de Docker: 2 CPU, 4108050432 bytes
+$ kubectl config current-context
+k3d-insightful-test
+
+$ kubectl scale deploy/botcito-component deploy/botcito-analysis-component --replicas=0   (temporal: libera memoria para construir Game Logic y para el laboratorio; se restaura con apply -k k8s/desarrollo/k3d)
+deployment.apps/botcito-component scaled
+deployment.apps/botcito-analysis-component scaled
+api-gateway-component-6f4c87c5bb-dmj4n        1/1   Running       0     34m
+api-gateway-component-6f4c87c5bb-gnfz2        1/1   Running       0     19m
+api-gateway-component-6f4c87c5bb-ln2j4        1/1   Running       0     33m
+botcito-analysis-component-6bc876dc95-csd7v   0/1   Terminating   0     16m
+botcito-analysis-component-6bc876dc95-mg6jj   0/1   Terminating   0     23m
+botcito-analysis-component-6bc876dc95-xrq4r   0/1   Terminating   0     34m
+botcito-component-74b97f96fc-qcn2q            0/1   Terminating   0     23m
+botcito-component-74b97f96fc-sn78q            0/1   Terminating   0     18m
+botcito-component-74b97f96fc-vvnkw            0/1   Terminating   0     23m
+k3d-insightful-test-server-0 881MiB / 3.826GiB

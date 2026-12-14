@@ -1,0 +1,217 @@
+# WAF: 1 réplica por entrada, siempre en PC-A (etiqueta insightfulgames.io/entrada=true). Termina el TLS público para
+# poder inspeccionar la petición y abre otro TLS, verificado, hacia su reverse proxy.
+# Nginx resuelve el nombre del proxy al arrancar: el Service del proxy debe existir antes (van en la misma etapa).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: waf-web
+  labels:
+    app.kubernetes.io/name: waf-web
+    app.kubernetes.io/component: waf
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: waf-web
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: waf-web
+        app.kubernetes.io/component: waf
+        app.kubernetes.io/part-of: insightfulgames
+        insightfulgames.io/zone: public
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # Entrada única por PC-A: los NodePort usan externalTrafficPolicy Local y solo responden donde hay un WAF.
+      nodeSelector:
+        insightfulgames.io/entrada: "true"
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        fsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: waf
+          image: owasp/modsecurity-crs:4.31.0-nginx-202612100312@sha256:74164b165d1e9002dfd6e9aa690906757519f345410850b0cdc6b2294a49b904
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: https
+              containerPort: 8443
+          envFrom:
+            - configMapRef:
+                name: waf-web-config
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          # /healthz del propio Nginx; no depende del proxy.
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: https
+              scheme: HTTPS
+            periodSeconds: 3
+            timeoutSeconds: 3
+            failureThreshold: 40
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: https
+              scheme: HTTPS
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: https
+              scheme: HTTPS
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 4
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]        # sale de los Endpoints antes de dejar de aceptar conexiones
+          volumeMounts:
+            - name: tls
+              mountPath: /etc/nginx/edge-certs
+              readOnly: true
+            - name: ca-interna
+              mountPath: /etc/nginx/upstream-ca
+              readOnly: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: tls
+          secret:
+            secretName: waf-tls
+            defaultMode: 0440                  # legible por el grupo 101 (fsGroup), no por otros
+        - name: ca-interna                     # solo ca.crt (pública); ca.key nunca va al clúster
+          configMap:
+            name: ca-interna
+---
+# Entrada móvil.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: waf-mobile
+  labels:
+    app.kubernetes.io/name: waf-mobile
+    app.kubernetes.io/component: waf
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: waf-mobile
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: waf-mobile
+        app.kubernetes.io/component: waf
+        app.kubernetes.io/part-of: insightfulgames
+        insightfulgames.io/zone: public
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # Entrada única por PC-A: los NodePort usan externalTrafficPolicy Local y solo responden donde hay un WAF.
+      nodeSelector:
+        insightfulgames.io/entrada: "true"
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        fsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: waf
+          image: owasp/modsecurity-crs:4.31.0-nginx-202612100312@sha256:74164b165d1e9002dfd6e9aa690906757519f345410850b0cdc6b2294a49b904
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: https
+              containerPort: 8443
+          envFrom:
+            - configMapRef:
+                name: waf-mobile-config
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          # /healthz del propio Nginx; no depende del proxy.
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: https
+              scheme: HTTPS
+            periodSeconds: 3
+            timeoutSeconds: 3
+            failureThreshold: 40
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: https
+              scheme: HTTPS
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: https
+              scheme: HTTPS
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 4
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]        # sale de los Endpoints antes de dejar de aceptar conexiones
+          volumeMounts:
+            - name: tls
+              mountPath: /etc/nginx/edge-certs
+              readOnly: true
+            - name: ca-interna
+              mountPath: /etc/nginx/upstream-ca
+              readOnly: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: tls
+          secret:
+            secretName: waf-tls
+            defaultMode: 0440                  # legible por el grupo 101 (fsGroup), no por otros
+        - name: ca-interna                     # solo ca.crt (pública); ca.key nunca va al clúster
+          configMap:
+            name: ca-interna

@@ -1,0 +1,93 @@
+mkdir: Can not write to /root/.m2/copy_reference_file.log. Wrong volume permissions? Carrying on ...
+cannot create directory ‘/root’: Permission denied
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+WARNING: A Java agent has been loaded dynamically (/c/net/bytebuddy/byte-buddy-agent/1.17.8/byte-buddy-agent-1.17.8.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+17:42:33.833 [main] WARN com.prototipo.profile.web.ReadinessController -- La base de datos no responde: SQLTransientConnectionException
+17:42:34.099 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.prototipo.profile.ProfileStatsIntegrationTest]: ProfileStatsIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+17:42:34.472 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.prototipo.profile.ProfileStatsApplication for test class com.prototipo.profile.ProfileStatsIntegrationTest
+17:42:34.629 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.prototipo.profile.ProfileStatsIntegrationTest]: ProfileStatsIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+17:42:34.635 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.prototipo.profile.ProfileStatsApplication for test class com.prototipo.profile.ProfileStatsIntegrationTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.0.8)
+
+2026-12-12T17:42:41.786Z  INFO 71 --- [profile-stats-component] [           main] c.p.profile.ProfileStatsIntegrationTest  : Starting ProfileStatsIntegrationTest using Java 21.0.12.1 with PID 71 (started by ubuntu in /r/backend/profile-stats-component)
+2026-12-12T17:42:41.806Z  INFO 71 --- [profile-stats-component] [           main] c.p.profile.ProfileStatsIntegrationTest  : The following 1 profile is active: "test"
+2026-12-12T17:42:43.098Z  INFO 71 --- [profile-stats-component] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-12T17:42:43.154Z  INFO 71 --- [profile-stats-component] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 45 ms. Found 4 JPA repository interfaces.
+2026-12-12T17:44:29.947Z  INFO 71 --- [profile-stats-component] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-12T17:44:30.397Z  INFO 71 --- [profile-stats-component] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection conn0: url=jdbc:h2:mem:profile user=SA
+2026-12-12T17:44:30.402Z  INFO 71 --- [profile-stats-component] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-12T17:44:30.825Z  INFO 71 --- [profile-stats-component] [           main] org.hibernate.orm.jpa                    : HHH008540: Processing PersistenceUnitInfo [name: default]
+2026-12-12T17:44:30.960Z  INFO 71 --- [profile-stats-component] [           main] org.hibernate.orm.core                   : HHH000001: Hibernate ORM core version 7.2.24.Final
+2026-12-12T17:44:31.392Z  INFO 71 --- [profile-stats-component] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-12T17:44:31.474Z  INFO 71 --- [profile-stats-component] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [jdbc:h2:mem:profile]
+	Database driver: H2 JDBC Driver
+	Database dialect: H2Dialect
+	Database version: 2.4.240
+	Default catalog/schema: profile/public
+	Autocommit mode: undefined/unknown
+	Isolation level: READ_COMMITTED [default READ_COMMITTED]
+	JDBC fetch size: 100
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-12-12T17:44:32.191Z  INFO 71 --- [profile-stats-component] [           main] org.hibernate.orm.core                   : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-12T17:44:32.243Z  INFO 71 --- [profile-stats-component] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-12T17:44:32.444Z  INFO 71 --- [profile-stats-component] [           main] o.s.d.j.r.query.QueryEnhancerFactories   : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-12-12T17:44:34.444Z  INFO 71 --- [profile-stats-component] [           main] c.p.profile.ProfileStatsIntegrationTest  : Started ProfileStatsIntegrationTest in 119.704 seconds (process running for 124.376)
+2026-12-12T17:44:34.576Z  INFO 71 --- [profile-stats-component] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-12T17:44:34.577Z  INFO 71 --- [profile-stats-component] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-12T17:44:34.579Z  INFO 71 --- [profile-stats-component] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+2026-12-12T17:44:34.946Z  INFO 71 --- [profile-stats-component] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-12T17:44:34.946Z  INFO 71 --- [profile-stats-component] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-12T17:44:34.947Z  INFO 71 --- [profile-stats-component] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+2026-12-12T17:44:34.971Z  INFO 71 --- [profile-stats-component] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-12T17:44:34.971Z  INFO 71 --- [profile-stats-component] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-12T17:44:34.972Z  INFO 71 --- [profile-stats-component] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+2026-12-12T17:44:35.177Z  INFO 71 --- [profile-stats-component] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-12T17:44:35.178Z  INFO 71 --- [profile-stats-component] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-12T17:44:35.179Z  INFO 71 --- [profile-stats-component] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+2026-12-12T17:44:35.251Z  INFO 71 --- [profile-stats-component] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-12T17:44:35.251Z  INFO 71 --- [profile-stats-component] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-12T17:44:35.253Z  INFO 71 --- [profile-stats-component] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+2026-12-12T17:44:35.300Z  INFO 71 --- [profile-stats-component] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-12T17:44:35.300Z  INFO 71 --- [profile-stats-component] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-12T17:44:35.302Z  INFO 71 --- [profile-stats-component] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+2026-12-12T17:44:35.368Z  INFO 71 --- [profile-stats-component] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-12T17:44:35.368Z  INFO 71 --- [profile-stats-component] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-12T17:44:35.369Z  INFO 71 --- [profile-stats-component] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+2026-12-12T17:44:35.384Z  INFO 71 --- [profile-stats-component] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-12T17:44:35.384Z  INFO 71 --- [profile-stats-component] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-12T17:44:35.385Z  INFO 71 --- [profile-stats-component] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+2026-12-12T17:44:35.414Z  INFO 71 --- [profile-stats-component] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-12T17:44:35.415Z  INFO 71 --- [profile-stats-component] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-12T17:44:35.416Z  INFO 71 --- [profile-stats-component] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+2026-12-12T17:44:35.447Z  INFO 71 --- [profile-stats-component] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-12T17:44:35.447Z  INFO 71 --- [profile-stats-component] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-12T17:44:35.449Z  INFO 71 --- [profile-stats-component] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+2026-12-12T17:44:35.472Z  WARN 71 --- [profile-stats-component] [           main] org.hibernate.orm.jdbc.error             : HHH000247: ErrorCode: 22001, SQLState: 22001
+2026-12-12T17:44:35.473Z  WARN 71 --- [profile-stats-component] [           main] org.hibernate.orm.jdbc.error             : Value too long for column "event_id CHARACTER VARYING(36)": "'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' (40)"; SQL statement:
+insert into processed_events (processed_at,event_id) values (?,?) [22001-240]
+2026-12-12T17:44:35.491Z  INFO 71 --- [profile-stats-component] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-12T17:44:35.491Z  INFO 71 --- [profile-stats-component] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-12T17:44:35.492Z  INFO 71 --- [profile-stats-component] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+2026-12-12T17:44:35.559Z  INFO 71 --- [profile-stats-component] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-12T17:44:35.560Z  INFO 71 --- [profile-stats-component] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-12T17:44:35.561Z  INFO 71 --- [profile-stats-component] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+2026-12-12T17:44:35.598Z  INFO 71 --- [profile-stats-component] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-12T17:44:35.598Z  INFO 71 --- [profile-stats-component] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-12T17:44:35.599Z  INFO 71 --- [profile-stats-component] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+2026-12-12T17:44:35.909Z  WARN 71 --- [profile-stats-component] [           main] c.p.profile.events.EventListeners        : Falló el procesamiento en profile.game-finished (intento 1): java.lang.IllegalStateException: base caída
+2026-12-12T17:44:35.910Z  WARN 71 --- [profile-stats-component] [           main] c.p.profile.events.EventListeners        : Evento inválido en profile.game-finished: sin eventId. Se envía a la DLQ

@@ -1,0 +1,14 @@
+# Datos de la API del reemplazo botcito-component-74b97f96fc-sn78q
+creationTimestamp=2026-12-13T01:48:28Z
+startedAt=2026-12-13T01:48:32Z
+PodReadyToStartContainers=2026-12-13T01:48:32Z
+Initialized=2026-12-13T01:48:29Z
+Ready=2026-12-13T01:48:56Z
+ContainersReady=2026-12-13T01:48:56Z
+PodScheduled=2026-12-13T01:48:29Z
+Cliente: líneas 49; /health con fallo 0; /best-move con fallo 0
+POST /best-move por Pod en la ventana del cliente (01:48:22.903 a 01:49:36.665 UTC), según sus logs:
+  qcn2q: 18
+  sn78q: 6
+  vvnkw: 22
+  suma en Pods vivos: 46 (la diferencia con el cliente corresponde al Pod borrado)

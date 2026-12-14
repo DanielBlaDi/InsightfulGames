@@ -1,0 +1,19 @@
+# 2026-12-12T19:16:53-05:00 Imagen de Botcito análisis (mismo Dockerfile que Botcito, como en compose.yaml)
+$ docker tag botcito-component:dev botcito-analysis-component:dev
+botcito-analysis-component:dev 0d4b7886ff2e
+botcito-component:dce5153bf8ae 0d4b7886ff2e
+botcito-component:dev 0d4b7886ff2e
+$ k3d image import botcito-analysis-component:dev -c insightful-test
+INFO[0000] Importing image(s) into cluster 'insightful-test' 
+INFO[0001] Starting new tools node...                   
+INFO[0002] Starting node 'k3d-insightful-test-tools'    
+INFO[0003] Saving 1 image(s) from runtime...            
+INFO[0034] Importing images into nodes...               
+INFO[0034] Importing images from tarball '/k3d/images/k3d-insightful-test-images-20261212191700.tar' into node 'k3d-insightful-test-server-0'... 
+INFO[0049] Removing the tarball(s) from image volume... 
+INFO[0051] Removing k3d-tools node...                   
+INFO[0052] Successfully imported image(s)               
+INFO[0052] Successfully imported 1 image(s) into 1 cluster(s) 
+exit=0
+docker.io/library/botcito-analysis-component   dev                 8236629a78dfc       81.9MB
+docker.io/library/botcito-component            dev                 8236629a78dfc       81.9MB

@@ -1,0 +1,32 @@
+# Kubernetes (K3s, 3 nodos): los 22 servicios. Equivale a la etapa 5 (k8s/etapas/).
+#
+#   kubectl kustomize k8s/                 # ver los manifiestos finales (sin tocar el clúster)
+#   kubectl apply -k k8s/etapas/<n>        # despliegue incremental recomendado (K3S.md)
+#
+# NO se puede desplegar mientras queden marcadores <PENDIENTE_...>: k8s/PENDIENTES.md los lista.
+# Los Secrets y el ConfigMap ca-interna NO están aquí: se crean aparte (VARIABLES.md y ACCESO.md).
+# NO incluido: respaldos/ (faltan horarios y retención) ni propuestas/.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: insightfulgames
+resources:
+  - comun
+  - rabbitmq
+  - mongo
+  - mongo-analysis
+  - mysql
+  - postgres-profile
+  - auth
+  - profile-stats
+  - botcito
+  - game-logic
+  - tutor
+  - single-player
+  - multiplayer
+  - timeout-worker
+  - analysis-worker
+  - api-gateway-web
+  - api-gateway-mobile
+  - frontend
+  - reverse-proxy
+  - waf

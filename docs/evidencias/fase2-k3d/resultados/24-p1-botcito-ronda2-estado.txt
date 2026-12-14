@@ -1,0 +1,33 @@
+# 2026-12-12T19:51:29-05:00 P1 Botcito de juego, ronda 2. Pod borrado: botcito-component-9fbc6786f-p4nhd (forzado). Botcito análisis a 2 réplicas durante la ronda
+$ bash k8s/pruebas/recuperacion_p1.sh k3d-insightful-test botcito botcito-component-9fbc6786f-p4nhd 75 forzado
+Cliente: api-gateway-component-7dd4cbc7df-cwdf5 (gateway) -> Service botcito-component:8086
+19:51:35.390 ready=3/3 endpoints_listos=3 pods=[bfmgw:R p4nhd:R w7j55:R ]
+19:51:37.161 ready=3/3 endpoints_listos=3 pods=[bfmgw:R p4nhd:R w7j55:R ]
+19:51:37.695 ACCION kubectl delete pod botcito-component-9fbc6786f-p4nhd --wait=false --grace-period=0 --force
+Warning: Immediate deletion does not wait for confirmation that the running resource has been terminated. The resource may continue to run on the cluster indefinitely.
+pod "botcito-component-9fbc6786f-p4nhd" force deleted from insightfulgames namespace
+19:51:48.998 ready=3/3 endpoints_listos=2 pods=[7jjdn:- bfmgw:R w7j55:R ]
+19:51:52.050 ready=2/3 endpoints_listos=2 pods=[7jjdn:- bfmgw:R w7j55:R ]
+19:51:55.064 ready=2/3 endpoints_listos=2 pods=[7jjdn:- bfmgw:R w7j55:R ]
+19:51:58.078 ready=2/3 endpoints_listos=2 pods=[7jjdn:- bfmgw:R w7j55:R ]
+19:52:03.194 ready=2/3 endpoints_listos=2 pods=[7jjdn:- bfmgw:R w7j55:R ]
+19:52:07.054 ready=2/3 endpoints_listos=2 pods=[7jjdn:- bfmgw:R w7j55:R ]
+19:52:10.032 ready=2/3 endpoints_listos=3 pods=[7jjdn:R bfmgw:R w7j55:R ]
+19:52:13.561 ready=3/3 endpoints_listos=3 pods=[7jjdn:R bfmgw:R w7j55:R ]
+19:52:15.442 ready=3/3 endpoints_listos=3 pods=[7jjdn:R bfmgw:R w7j55:R ]
+19:52:18.041 ready=3/3 endpoints_listos=3 pods=[7jjdn:R bfmgw:R w7j55:R ]
+19:52:19.903 ready=3/3 endpoints_listos=3 pods=[7jjdn:R bfmgw:R w7j55:R ]
+19:52:22.036 ready=3/3 endpoints_listos=3 pods=[7jjdn:R bfmgw:R w7j55:R ]
+19:52:24.100 ready=3/3 endpoints_listos=3 pods=[7jjdn:R bfmgw:R w7j55:R ]
+19:52:25.799 ready=3/3 endpoints_listos=3 pods=[7jjdn:R bfmgw:R w7j55:R ]
+19:52:28.607 ready=3/3 endpoints_listos=3 pods=[7jjdn:R bfmgw:R w7j55:R ]
+19:52:30.433 ready=3/3 endpoints_listos=3 pods=[7jjdn:R bfmgw:R w7j55:R ]
+19:52:32.505 ready=3/3 endpoints_listos=3 pods=[7jjdn:R bfmgw:R w7j55:R ]
+19:52:34.494 ready=3/3 endpoints_listos=3 pods=[7jjdn:R bfmgw:R w7j55:R ]
+19:52:36.238 ready=3/3 endpoints_listos=3 pods=[7jjdn:R bfmgw:R w7j55:R ]
+19:52:38.333 ready=3/3 endpoints_listos=3 pods=[7jjdn:R bfmgw:R w7j55:R ]
+19:52:41.134 ready=3/3 endpoints_listos=3 pods=[7jjdn:R bfmgw:R w7j55:R ]
+19:52:43.547 ready=3/3 endpoints_listos=3 pods=[7jjdn:R bfmgw:R w7j55:R ]
+19:52:45.127 ready=3/3 endpoints_listos=3 pods=[7jjdn:R bfmgw:R w7j55:R ]
+19:52:47.558 ready=3/3 endpoints_listos=3 pods=[7jjdn:R bfmgw:R w7j55:R ]
+Cliente: 56 líneas; /health con fallo: 0; /best-move con fallo: 0

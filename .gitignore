@@ -3,6 +3,13 @@
 .env.*
 !.env.example
 
+# === Kubernetes: Secrets con valores reales (k8s/secrets.example.yaml es solo la plantilla) ===
+k8s/secrets.yaml
+k8s/*.secret.yaml
+k8s/**/secrets.yaml
+k8s/**/*.secret.yaml
+k8s/**/keyfile
+
 # === TLS (Secure Channel): certificados y claves locales, nunca en Git ===
 certs/
 *.key

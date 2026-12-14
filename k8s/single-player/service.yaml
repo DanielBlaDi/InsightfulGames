@@ -1,0 +1,17 @@
+# Service interno de Single Player: mismo nombre y puerto que espera el gateway (SINGLE_PLAYER_URL). ClusterIP.
+apiVersion: v1
+kind: Service
+metadata:
+  name: single-player-component
+  labels:
+    app.kubernetes.io/name: single-player-component
+    app.kubernetes.io/component: single-player
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: single-player-component
+  ports:
+    - name: http
+      port: 8083
+      targetPort: http
+      protocol: TCP

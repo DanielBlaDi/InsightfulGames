@@ -1,0 +1,18 @@
+# Respaldos programados de las cuatro bases en PC-A. NO está en ninguna etapa ni en k8s/kustomization.yaml: faltan por
+# decidir los horarios y la retención (k8s/RESPALDOS.md).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: insightfulgames
+resources:
+  - configmap.yaml
+  - pvc.yaml
+  - cronjobs.yaml
+  - networkpolicy.yaml
+configMapGenerator:
+  - name: respaldos-scripts
+    files:
+      - respaldo.sh
+generatorOptions:
+  disableNameSuffixHash: true
+components:
+  - ../transformaciones

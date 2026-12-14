@@ -1,0 +1,23 @@
+2026-12-12T17:16:02.378+00:00 === funcional
+2026-12-12T17:16:02.726+00:00 OK    [funcional] 22 servicios sanos
+2026-12-12T17:16:03.124+00:00 OK    [funcional] registro y login web — (201, 200)
+2026-12-12T17:16:03.152+00:00 OK    [funcional] user.registered crea el perfil (Auth → RabbitMQ → Profile) — 0.0s
+2026-12-12T17:16:03.231+00:00 OK    [funcional] login móvil — 200
+2026-12-12T17:16:03.264+00:00 OK    [funcional] inicio móvil agrega perfil, stats e historial — {"profile":{"userId":"a9669274-1d43-4f7f-ae8f-b1f6f43a5e56","username":"f1_ec0ad132d6","createdAt":"2026-12-12T17:16:02Z"},"stats":{"gamesPlayed":0,"w
+2026-12-12T17:16:03.521+00:00 OK    [funcional] partida local móvil hasta mate — ('black', 'checkmate')
+2026-12-12T17:16:03.546+00:00 OK    [funcional] jugada sobre partida terminada rechazada — {"error":{"code":"GAME_FINISHED","message":"La partida ya terminó"}}
+2026-12-12T17:16:04.224+00:00 OK    [funcional] partida contra el bot por WebSocket: el bot responde — 0.58s
+2026-12-12T17:16:04.247+00:00 OK    [funcional] jugada ilegal → move_rejected — INVALID_MOVE
+2026-12-12T17:16:04.352+00:00 OK    [funcional] creación multijugador idempotente
+2026-12-12T17:16:04.375+00:00 OK    [funcional] misma clave con otro contenido → 409 — {"error":{"code":"IDEMPOTENCY_KEY_REUSED","message":"La clave de idempotencia ya existe con otro cuerpo"}}
+2026-12-12T17:16:04.531+00:00 OK    [funcional] multijugador: jugadas y game_over llegan a los dos — {'endReason': 'surrender', 'result': 'white', 'type': 'game_over'}
+2026-12-12T17:16:05.613+00:00 OK    [funcional] estadísticas tras la partida (Game Logic → RabbitMQ → Profile) — 1.1s {'gamesPlayed': 1, 'wins': 0, 'losses': 1, 'draws': 0}
+2026-12-12T17:16:07.734+00:00 OK    [funcional] análisis del tutor completado — 2.1s
+2026-12-12T17:16:07.800+00:00 OK    [funcional] resultado del análisis legible — 200
+2026-12-12T17:16:07.816+00:00 OK    [funcional] origen ajeno por el gateway → 4403 — 4403
+2026-12-12T17:16:07.923+00:00 OK    [funcional] Single Player: hub rechaza origen ajeno y acepta sin Origin y el permitido — [403, 'aceptado', 'aceptado']
+2026-12-12T17:16:07.938+00:00 OK    [funcional] Multiplayer: hub rechaza origen ajeno y acepta sin Origin y el permitido — [403, 'aceptado', 'aceptado']
+2026-12-12T17:16:08.267+00:00 OK    [funcional] borrado de cuenta (saga completa) — 204
+2026-12-12T17:16:08.334+00:00 OK    [funcional] login de la cuenta borrada → 401 — 401
+2026-12-12T17:16:09.038+00:00 stack sano al cerrar el grupo: True (0.4s)
+2026-12-12T17:16:09.038+00:00 TOTAL 20 OK, 0 fallos

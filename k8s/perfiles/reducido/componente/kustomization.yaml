@@ -1,0 +1,56 @@
+# PERFIL REDUCIDO (opcional): para nodos que no llegan a 4 CPU y 8 GiB (K3S.md, sección 10; DESPLIEGUE-3-PCS.md).
+# Solo cambia réplicas y requests; nada más. Se usa con las etapas de perfiles/reducido/etapas/<n>, nunca con k8s/.
+#
+#   - MySQL y PostgreSQL: 1 principal + 1 réplica (en vez de 2). Siguen con antiafinidad: una copia por nodo.
+#   - Botcito de análisis: 2 réplicas (en vez de 3). Solo lo usa el Analysis Worker, que procesa de uno en uno.
+#   - MongoDB y MongoDB Analysis: SIGUEN con 3 miembros (rs-init los inicia por nombre y la mayoría de 2 es la que
+#     permite conmutar solo). Se baja su request de memoria a 384Mi: la caché de WiredTiger está fijada en 0,25 GB.
+#   - Se mantienen 3 réplicas del gateway web, Game Logic y Botcito de juego: es lo que demuestra la replicación.
+#
+# Comprobación: python k8s/herramientas/capacidad.py --carpeta perfiles/reducido/etapas/5-borde --nodo 4,6Gi ...
+# Los parches con un objetivo que no existe en una etapa no hacen nada (p. ej. MySQL en la etapa 0).
+# Requiere kubectl kustomize (el renderizador de Python no admite "replace" ni "test").
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - target:
+      kind: StatefulSet
+      name: mysql
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 2
+  - target:
+      kind: StatefulSet
+      name: postgres-profile
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 2
+  - target:
+      kind: Deployment
+      name: botcito-analysis-component
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 2
+  - target:
+      kind: StatefulSet
+      name: mongo
+    patch: |-
+      - op: test
+        path: /spec/template/spec/containers/0/name
+        value: mongo
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/memory
+        value: 384Mi
+  - target:
+      kind: StatefulSet
+      name: mongo-analysis
+    patch: |-
+      - op: test
+        path: /spec/template/spec/containers/0/name
+        value: mongo
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/memory
+        value: 384Mi

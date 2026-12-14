@@ -1,0 +1,5 @@
+# Marcas del API server, ronda 4 (resolución de 1 s). Reemplazo: api-gateway-component-7dd4cbc7df-z8rlb
+19:29:06.741 ACCION kubectl delete pod api-gateway-component-7dd4cbc7df-qllbt --wait=false 
+creado=2026-12-13T00:29:07Z
+iniciado=2026-12-13T00:29:11Z
+Ready=2026-12-13T00:29:30Z

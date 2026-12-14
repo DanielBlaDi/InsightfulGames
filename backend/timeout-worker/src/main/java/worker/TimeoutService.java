@@ -1,7 +1,9 @@
 package worker;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import org.slf4j.Logger;
@@ -19,8 +21,8 @@ import org.springframework.web.client.RestClientResponseException;
  * GET /internal/logic/games/expired?limit=N y, para cada partida, POST .../{id}/timeout (reloj
  * vencido) o POST .../{id}/expire (espera caducada), con { expectedVersion }.
  *
- * <p>Procesa en secuencia y no guarda estado: lo que no se cierra en un ciclo vuelve a aparecer
- * en la consulta siguiente. Un error en una partida no impide procesar las demás, a menos que
+ * <p>Procesa en secuencia: lo que no se cierra en un ciclo vuelve a aparecer en la consulta
+ * siguiente. Solo recuerda, en memoria, lo que Game Logic rechazó, para no insistir en cada ciclo. Un error en una partida no impide procesar las demás, a menos que
  * Game Logic deje de estar disponible.
  */
 @Service
@@ -50,9 +52,23 @@ public class TimeoutService{
         FAILED,
         /** Elemento inválido o con reason desconocido. */
         SKIPPED,
+        /** Ya se rechazó con esta misma versión: se espera antes de volver a intentarlo. */
+        DEFERRED,
         /** Game Logic inalcanzable: se corta el ciclo y se reintenta en el siguiente. */
         UNREACHABLE
     }
+
+    /** Espera máxima, en ciclos, entre dos intentos sobre una partida que Game Logic sigue rechazando. */
+    static final int MAX_DEFERRED_CYCLES = 64;
+
+    /**
+     * Partidas rechazadas (4xx no previsto). Si ni la partida ni su motivo cambian, el resultado será el mismo: se
+     * espacian los intentos (2, 4, 8... ciclos) en vez de repetirlos en cada ciclo. Solo lo usa el hilo del ciclo.
+     */
+    private record Rejection(ExpiredQueryResponse match, int times, long retryAtCycle){}
+
+    private final Map<String, Rejection> rejections = new HashMap<>();
+    private long cycle;
 
     private final RestClient restClient;
     private final WorkerProperties properties;
@@ -79,6 +95,7 @@ public class TimeoutService{
     /** Un ciclo completo. Devuelve cuántas partidas terminaron en cada resultado. */
     Map<Outcome, Integer> runCycle(){
         health.beat();
+        cycle++;
         Map<Outcome, Integer> counts = new java.util.EnumMap<>(Outcome.class);
 
         List<ExpiredQueryResponse> expired;
@@ -97,16 +114,22 @@ public class TimeoutService{
         }
 
         if(expired == null || expired.isEmpty()){
+            rejections.clear();
             return counts;
         }
+        // Lo que ya no aparece en la lista dejó de estar pendiente.
+        rejections.keySet().retainAll(expired.stream().filter(Objects::nonNull).map(ExpiredQueryResponse::gameId).toList());
 
         for(ExpiredQueryResponse match : expired){
             Outcome outcome;
             try{
-                outcome = process(match);
+                outcome = isDeferred(match) ? Outcome.DEFERRED : process(match);
             }catch(RuntimeException e){
                 log.error("Error inesperado al procesar la partida {}", match == null ? null : match.gameId(), e);
                 outcome = Outcome.FAILED;
+            }
+            if(outcome == Outcome.REJECTED){
+                defer(match);
             }
             health.beat();
             counts.merge(outcome, 1, Integer::sum);
@@ -121,6 +144,18 @@ public class TimeoutService{
             log.debug("Ciclo de cierre: {}", counts);
         }
         return counts;
+    }
+
+    private boolean isDeferred(ExpiredQueryResponse match){
+        Rejection rejection = match == null ? null : rejections.get(match.gameId());
+        return rejection != null && rejection.match().equals(match) && cycle < rejection.retryAtCycle();
+    }
+
+    private void defer(ExpiredQueryResponse match){
+        Rejection previous = rejections.get(match.gameId());
+        int times = previous != null && previous.match().equals(match) ? previous.times() + 1 : 1;
+        int wait = times > 6 ? MAX_DEFERRED_CYCLES : 1 << times;
+        rejections.put(match.gameId(), new Rejection(match, times, cycle + wait));
     }
 
     Outcome process(ExpiredQueryResponse match){

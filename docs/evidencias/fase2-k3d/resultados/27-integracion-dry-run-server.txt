@@ -1,0 +1,47 @@
+# 2026-12-12T20:30:01-05:00 apply --dry-run=server --validate=strict de las seis etapas y de desarrollo/k3d (commit 71e098c)
+$ kubectl config current-context
+k3d-insightful-test
+Server Version: v1.35.5+k3s1
+$ kubectl get ns insightfulgames
+insightfulgames   Active   8h
+
+$ kubectl --context k3d-insightful-test apply -k k8s/etapas/0-base --dry-run=server --validate=strict
+salida 0; objetos: 4; avisos o errores: 0
+      3 created
+      1 unchanged
+
+$ kubectl --context k3d-insightful-test apply -k k8s/etapas/1-datos --dry-run=server --validate=strict
+salida 0; objetos: 34; avisos o errores: 0
+     33 created
+      1 unchanged
+
+$ kubectl --context k3d-insightful-test apply -k k8s/etapas/2-dominio --dry-run=server --validate=strict
+salida 0; objetos: 65; avisos o errores: 0
+      4 configured
+     54 created
+      7 unchanged
+
+$ kubectl --context k3d-insightful-test apply -k k8s/etapas/3-hubs-workers --dry-run=server --validate=strict
+salida 0; objetos: 81; avisos o errores: 0
+      4 configured
+     70 created
+      7 unchanged
+
+$ kubectl --context k3d-insightful-test apply -k k8s/etapas/4-gateways-frontend --dry-run=server --validate=strict
+salida 0; objetos: 97; avisos o errores: 0
+      7 configured
+     81 created
+      9 unchanged
+
+$ kubectl --context k3d-insightful-test apply -k k8s/etapas/5-borde --dry-run=server --validate=strict
+salida 0; objetos: 118; avisos o errores: 0
+      7 configured
+    102 created
+      9 unchanged
+
+$ kubectl --context k3d-insightful-test apply -k k8s/desarrollo/k3d --dry-run=server --validate=strict
+salida 0; objetos: 21; avisos o errores: 0
+      7 configured
+      5 created
+      9 unchanged
+--- dry-run: no hay StatefulSets, siguen 9 Pods y la configuración anterior

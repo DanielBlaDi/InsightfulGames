@@ -1,0 +1,11 @@
+# ETAPA 2: etapa 1 + servicios de dominio.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: insightfulgames
+resources:
+  - ../1-datos
+  - ../../auth
+  - ../../profile-stats
+  - ../../botcito
+  - ../../game-logic
+  - ../../tutor

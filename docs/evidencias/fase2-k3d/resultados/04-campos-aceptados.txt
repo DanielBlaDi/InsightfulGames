@@ -1,0 +1,38 @@
+# Campos devueltos por el API server (kubectl apply -k k8s/etapas/3-hubs-websocket --dry-run=server -o yaml)
+ConfigMap game-logic-config ns=insightfulgames: {'JAVA_TOOL_OPTIONS': '-XX:MaxRAMPercentage=60.0 -XX:+ExitOnOutOfMemoryError', 'SERVER_PORT': '8082', 'SERVER_SHUTDOWN': 'graceful', 'WAITING_TIMEOUT_MINUTES': '2'}
+ConfigMap insightfulgames-origen-publico ns=insightfulgames: {'WS_ALLOWED_ORIGINS': 'https://localhost:8443'}
+ConfigMap single-player-config ns=insightfulgames: {'GAME_LOGIC_URL': 'http://game-logic-component:8082', 'JAVA_TOOL_OPTIONS': '-XX:MaxRAMPercentage=60.0 -XX:+ExitOnOutOfMemoryError', 'SERVER_PORT': '8083', 'SERVER_SHUTDOWN': 'graceful'}
+api-gateway-component: replicas=3 strategy=RollingUpdate startup=/health readiness=/health liveness=/health
+    runAsNonRoot=True runAsUser=1001 drop=['ALL'] allowPrivilegeEscalation=False
+    requests={'cpu': '100m', 'memory': '128Mi'} limits={'cpu': '500m', 'memory': '256Mi'} terminationGracePeriodSeconds=45
+    env=['JWT_SECRET <- secret', 'WS_ALLOWED_ORIGINS <- configmap insightfulgames-origen-publico']
+botcito-analysis-component: replicas=3 strategy=RollingUpdate startup=/health readiness=/health liveness=/health
+    runAsNonRoot=True runAsUser=10001 drop=['ALL'] allowPrivilegeEscalation=False
+    requests={'cpu': '250m', 'memory': '256Mi'} limits={'cpu': '2', 'memory': '512Mi'} terminationGracePeriodSeconds=20
+    env=[]
+botcito-component: replicas=3 strategy=RollingUpdate startup=/health readiness=/health liveness=/health
+    runAsNonRoot=True runAsUser=10001 drop=['ALL'] allowPrivilegeEscalation=False
+    requests={'cpu': '250m', 'memory': '256Mi'} limits={'cpu': '2', 'memory': '512Mi'} terminationGracePeriodSeconds=20
+    env=[]
+game-logic-component: replicas=3 strategy=RollingUpdate startup=/health readiness=/ready liveness=/health
+    runAsNonRoot=True runAsUser=10001 drop=['ALL'] allowPrivilegeEscalation=False
+    requests={'cpu': '250m', 'memory': '512Mi'} limits={'cpu': '1', 'memory': '768Mi'} terminationGracePeriodSeconds=40
+    env=['MONGO_URL <- secret', 'RABBITMQ_URL <- secret']
+multiplayer-component: replicas=1 strategy=Recreate startup=/health readiness=/health liveness=/health
+    runAsNonRoot=True runAsUser=10001 drop=['ALL'] allowPrivilegeEscalation=False
+    requests={'cpu': '100m', 'memory': '64Mi'} limits={'cpu': '500m', 'memory': '256Mi'} terminationGracePeriodSeconds=20
+    env=['RABBITMQ_URL <- secret', 'WS_ALLOWED_ORIGINS <- configmap insightfulgames-origen-publico']
+single-player-component: replicas=1 strategy=Recreate startup=/health readiness=/health liveness=/health
+    runAsNonRoot=True runAsUser=10001 drop=['ALL'] allowPrivilegeEscalation=False
+    requests={'cpu': '200m', 'memory': '384Mi'} limits={'cpu': '1', 'memory': '640Mi'} terminationGracePeriodSeconds=40
+    env=['RABBITMQ_URL <- secret', 'WS_ALLOWED_ORIGINS <- configmap insightfulgames-origen-publico']
+PodDisruptionBudget api-gateway-component: maxUnavailable=1
+PodDisruptionBudget botcito-analysis-component: maxUnavailable=1
+PodDisruptionBudget botcito-component: maxUnavailable=1
+PodDisruptionBudget game-logic-component: maxUnavailable=1
+NetworkPolicy api-gateway-component-ingress: from=['reverse-proxy-web', 'frontend-component'] ports=[8080]
+NetworkPolicy botcito-analysis-component-ingress: from=['analysis-worker'] ports=[8091]
+NetworkPolicy botcito-component-ingress: from=['api-gateway-component'] ports=[8086]
+NetworkPolicy game-logic-component-ingress: from=[[{'key': 'app.kubernetes.io/name', 'operator': 'In', 'values': ['api-gateway-component', 'api-gateway-mobile', 'single-player-component', 'multiplayer-component', 'timeout-worker', 'analysis-worker']}]] ports=[8082]
+NetworkPolicy multiplayer-component-ingress: from=['api-gateway-component'] ports=[8084]
+NetworkPolicy single-player-component-ingress: from=[[{'key': 'app.kubernetes.io/name', 'operator': 'In', 'values': ['api-gateway-component', 'api-gateway-mobile']}]] ports=[8083]

@@ -1,0 +1,13 @@
+# Configuración NO secreta de Profile/Stats. Credenciales de PostgreSQL y RABBITMQ_URL llegan de profile-stats-secrets.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: profile-stats-config
+  labels:
+    app.kubernetes.io/name: profile-stats-component
+    app.kubernetes.io/component: profile-stats
+data:
+  SERVER_PORT: "8087"
+  # Service "postgres-profile": apunta solo a la instancia principal (k8s/postgres-profile/services.yaml).
+  POSTGRES_URL: jdbc:postgresql://postgres-profile:5432/insightful_profile
+  JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60.0 -XX:+ExitOnOutOfMemoryError"

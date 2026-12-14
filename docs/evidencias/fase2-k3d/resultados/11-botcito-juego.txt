@@ -1,0 +1,34 @@
+# 2026-12-12T19:14:02-05:00 Memoria del nodo antes de Botcito
+$ docker stats --no-stream k3d-insightful-test-server-0
+k3d-insightful-test-server-0 CPU=48.72% MEM=737.8MiB / 3.826GiB
+# Botcito de juego: objetos de k8s/botcito sin los de botcito-analysis-component
+$ kubectl kustomize k8s/botcito | (excluir botcito-analysis-*) | kubectl apply -f -
+configmap/botcito-config created
+service/botcito-component created
+deployment.apps/botcito-component created
+poddisruptionbudget.policy/botcito-component created
+networkpolicy.networking.k8s.io/botcito-component-ingress created
+$ kubectl rollout status deploy/botcito-component --timeout=240s
+Waiting for deployment "botcito-component" rollout to finish: 0 out of 3 new replicas have been updated...
+Waiting for deployment "botcito-component" rollout to finish: 0 of 3 updated replicas are available...
+Waiting for deployment "botcito-component" rollout to finish: 1 of 3 updated replicas are available...
+Waiting for deployment "botcito-component" rollout to finish: 2 of 3 updated replicas are available...
+deployment "botcito-component" successfully rolled out
+
+real	0m45.331s
+user	0m0.000s
+sys	0m0.031s
+NAME                                READY   STATUS    RESTARTS   AGE   IP           NODE                           NOMINATED NODE   READINESS GATES
+botcito-component-9fbc6786f-lnkrh   1/1     Running   0          46s   10.42.0.11   k3d-insightful-test-server-0   <none>           <none>
+botcito-component-9fbc6786f-p4nhd   1/1     Running   0          46s   10.42.0.12   k3d-insightful-test-server-0   <none>           <none>
+botcito-component-9fbc6786f-w7j55   1/1     Running   0          46s   10.42.0.13   k3d-insightful-test-server-0   <none>           <none>
+$ docker stats --no-stream k3d-insightful-test-server-0 (20 s después)
+k3d-insightful-test-server-0 CPU=17.71% MEM=1.45GiB / 3.826GiB
+$ kubectl describe node | Allocated resources
+Allocated resources:
+  (Total limits may be over 100 percent, i.e., overcommitted.)
+  Resource           Requests      Limits
+  --------           --------      ------
+  cpu                1150m (57%)   7500m (375%)
+  memory             1222Mi (31%)  2474Mi (63%)
+  ephemeral-storage  0 (0%)        0 (0%)
