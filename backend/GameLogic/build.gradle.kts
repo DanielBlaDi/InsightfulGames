@@ -34,6 +34,7 @@ dependencies {
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
 	implementation("com.github.bhlangonijr:chesslib:1.3.7")
+	implementation("io.github.resilience4j:resilience4j-ratelimiter:2.4.0")
 }
 
 tasks.withType<Test> {

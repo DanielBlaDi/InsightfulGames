@@ -408,6 +408,28 @@ def test_errors_for_the_originating_client_go_straight_to_it(live):
         assert ws.receive_json()["code"] == "VALIDATION_ERROR"
 
 
+def test_throttled_move_is_rejected_on_the_open_socket_without_publishing(live):
+    client, world, hub = live
+    world.add()
+    original = world.logic
+    message = "Cupo de jugadas agotado"
+
+    def saturated(method, path, body):
+        if path.endswith("/moves"):
+            return httpx.Response(429, json={"error": {"code": "TOO_MANY_REQUESTS", "message": message}})
+        return original(method, path, body)
+
+    world.logic = saturated
+    with connect(client) as ws:
+        assert ws.receive_json()["type"] == "state"
+        ws.send_text(frame(type="move", uci="e2e4", expectedVersion=0))
+        assert ws.receive_json() == ws_session.rejected("TOO_MANY_REQUESTS", message)
+        ws.send_text("sin JSON")
+        assert ws.receive_json()["code"] == "VALIDATION_ERROR"
+    assert world.games[GID]["version"] == 0
+    assert world.published() == [] and hub.received == []
+
+
 def test_a_move_in_flight_still_completes_if_the_client_disconnects(live):
     client, world, hub = live
     world.add()

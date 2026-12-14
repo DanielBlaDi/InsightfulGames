@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Bean;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -23,6 +24,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import chess.matches.Match;
 import chess.matches.MatchAssembler;
 import chess.matches.MatchController;
+import chess.matches.GameLogicThrottling;
 import chess.matches.MatchRepository;
 import chess.matches.Participant;
 import chess.matches.RabbitPublisher;
@@ -30,6 +32,7 @@ import chess.matches.TimeControl;
 
 /** drawOffer es el color de quien ofrece tablas; solo el rival acepta o rechaza y solo quien ofreció cancela. */
 @WebMvcTest(MatchController.class)
+@Import(GameLogicThrottling.class)
 public class DrawOfferHTTPTests {
 
 	@Autowired

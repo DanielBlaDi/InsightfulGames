@@ -44,11 +44,14 @@ public class MatchController{
     private final MatchRepository repository;
     private final MatchAssembler assembler;
     private final RabbitPublisher publisher;
+    private final GameLogicThrottling throttling;
 
-    MatchController(MatchRepository repository, MatchAssembler assembler, RabbitPublisher publisher){
+    MatchController(MatchRepository repository, MatchAssembler assembler, RabbitPublisher publisher,
+                    GameLogicThrottling throttling){
         this.repository = repository;
         this.assembler = assembler;
         this.publisher = publisher;
+        this.throttling = throttling;
     }
 
     /** Crea la partida en la posición inicial. GameLogic genera gameId y createdAt. */
@@ -60,6 +63,8 @@ public class MatchController{
             return ResponseEntity.ok(assembler.toState(existing.get()));
         }
 
+        // Un reintento de una creación ya persistida puede recuperar su partida aunque se haya agotado el cupo.
+        throttling.admitCreation();
         Match newMatch = buildNewMatch(request);
 
         if(newMatch.getMode().equals(Mode.LOCAL.toString()) || newMatch.getMode().equals(Mode.VS_BOT.toString())){
@@ -188,6 +193,7 @@ public class MatchController{
     /** Aplica una jugada UCI sobre la posición guardada. Rechaza las ilegales y las de partidas terminadas. */
     @PostMapping({"/internal/logic/games/{id}/moves", "/internal/logic/games/{id}/moves/"})
     GameState addMovement(@PathVariable("id") String id, @RequestBody MovementCreationEssentials movement){
+        throttling.admitMovement();
         Instant turnEndInstant = Instant.now();
 
         if(movement == null || movement.uci() == null || movement.uci().isBlank()){
@@ -283,6 +289,7 @@ public class MatchController{
 
     @PostMapping({"/internal/logic/games/{id}/draw/offer", "/internal/logic/games/{id}/draw/offer/"})
     ResponseEntity<GameState> offerDraw(@PathVariable("id") String id, @RequestBody MatchResultRequest requestBody){
+        throttling.admitMovement();
         Match saved = changeInProgress(id, requestBody == null ? null : requestBody.side(), match -> {
             if(match.getDrawOffer() != null){
                 throw CannotOfferDrawException.alreadyOffered();

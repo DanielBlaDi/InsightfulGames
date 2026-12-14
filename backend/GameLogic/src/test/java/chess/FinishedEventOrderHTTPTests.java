@@ -20,6 +20,7 @@ import org.mockito.InOrder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Bean;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -29,12 +30,14 @@ import org.springframework.test.web.servlet.MockMvc;
 import chess.matches.Match;
 import chess.matches.MatchAssembler;
 import chess.matches.MatchController;
+import chess.matches.GameLogicThrottling;
 import chess.matches.MatchRepository;
 import chess.matches.Participant;
 import chess.matches.RabbitPublisher;
 
 /** La jugada que termina la partida se guarda (con su evento pendiente) ANTES de publicar game.finished. */
 @WebMvcTest(MatchController.class)
+@Import(GameLogicThrottling.class)
 public class FinishedEventOrderHTTPTests {
 
 	@Autowired

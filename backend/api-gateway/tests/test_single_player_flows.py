@@ -231,11 +231,17 @@ def test_bot_timeout_keeps_its_real_code_in_the_signal(env):
     assert world.published()[-1]["signal"]["code"] == "ENGINE_TIMEOUT"
 
 
-def test_game_logic_errors_on_creation_pass_through_with_their_code(env):
+@pytest.mark.parametrize("status,code,message", [
+    (400, "VALIDATION_ERROR", "participants inválidos"),
+    (429, "TOO_MANY_REQUESTS", "Cupo de creación agotado"),
+])
+def test_game_logic_errors_on_creation_pass_through_with_their_code(env, status, code, message):
     client, world = env
-    world.logic_error = (400, {"error": {"code": "VALIDATION_ERROR", "message": "participants inválidos"}})
+    world.logic_error = (status, {"error": {"code": code, "message": message}})
     r = client.post("/games", json={"mode": "local"})
-    assert r.status_code == 400 and error_code(r) == "VALIDATION_ERROR" and "participants" in r.json()["error"]["message"]
+    assert r.status_code == status
+    assert r.json()["error"] == {"code": code, "message": message}
+    assert world.published() == []
 
 
 @pytest.mark.parametrize("reply", [(500, {"x": 1}), (502, {}), (503, {"error": {"code": "OTRO", "message": "m"}})])

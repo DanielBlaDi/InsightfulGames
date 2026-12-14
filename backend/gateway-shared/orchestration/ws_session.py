@@ -37,7 +37,7 @@ def error(code: str, message: str) -> dict[str, str]:
 
 def message_for(exc: GatewayError) -> dict[str, str]:
     """move_rejected si la acción no se aceptó; error si el fallo es ajeno a la jugada."""
-    if exc.status in REJECTION_STATUSES:
+    if exc.status in REJECTION_STATUSES or (exc.status == 429 and exc.code == "TOO_MANY_REQUESTS"):
         return rejected(exc.code, exc.message)
     return error(exc.code, exc.message)
 
