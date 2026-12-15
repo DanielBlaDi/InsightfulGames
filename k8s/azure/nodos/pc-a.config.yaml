@@ -1,0 +1,17 @@
+# Plan B (Azure): /etc/rancher/k3s/config.yaml de pc-a (control plane, worker y entrada). Sustituye a k8s/nodos/pc-a.config.yaml:
+# la red entre nodos es la subred privada de la VNet (10.10.1.0/24) en vez de Tailscale.
+node-name: pc-a
+node-ip: 10.10.1.4
+advertise-address: 10.10.1.4
+tls-san:
+  - 10.10.1.4
+flannel-iface: eth0                           # la red entre Pods viaja por la VNet
+disable:                                      # no autorizados: publicarían puertos en todas las interfaces
+  - traefik
+  - servicelb
+write-kubeconfig-mode: "0600"
+kube-proxy-arg:
+  - nodeport-addresses=10.10.1.0/24           # los NodePort solo responden en la IP privada (la IP pública llega por NAT 1:1)
+node-label:
+  - insightfulgames.io/entrada=true           # aquí se ejecutan los WAF
+  - insightfulgames.io/respaldos=true         # aquí se guardan los respaldos

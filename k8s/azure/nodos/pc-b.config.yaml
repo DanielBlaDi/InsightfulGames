@@ -1,0 +1,7 @@
+# Plan B (Azure): /etc/rancher/k3s/config.yaml de pc-b (worker). El token se pasa en K3S_TOKEN_FILE, no aquí.
+node-name: pc-b
+server: https://10.10.1.4:6443
+node-ip: 10.10.1.5
+flannel-iface: eth0
+kube-proxy-arg:
+  - nodeport-addresses=10.10.1.0/24
