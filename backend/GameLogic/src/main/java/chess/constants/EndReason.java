@@ -8,7 +8,9 @@ public enum EndReason{
     TIMEOUT(),
     ABANDONMENT(),
     EXPIRED(),
-    ACCOUNT_DELETED();
+    ACCOUNT_DELETED(),
+    /** Partida importada desde PGN que no termina en mate ni ahogado: el resultado viene del PGN. */
+    IMPORTED();
 
     public static int size(){
         return EndReason.values().length;
@@ -42,6 +44,8 @@ public enum EndReason{
                 return "expired";
             case ACCOUNT_DELETED:
                 return "account_deleted";
+            case IMPORTED:
+                return "imported";
             default:
                 return null;
         }

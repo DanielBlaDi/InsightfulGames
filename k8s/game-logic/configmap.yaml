@@ -9,6 +9,11 @@ metadata:
     app.kubernetes.io/component: game-logic
 data:
   SERVER_PORT: "8082"
+  GAME_LOGIC_THROTTLING_ENABLED: "true"
+  GAME_LOGIC_THROTTLING_CREATION_LIMIT: "10"
+  GAME_LOGIC_THROTTLING_CREATION_PERIOD_SECONDS: "30"
+  GAME_LOGIC_THROTTLING_MOVEMENT_LIMIT: "10"
+  GAME_LOGIC_THROTTLING_MOVEMENT_PERIOD_SECONDS: "10"
   # Igual que en compose.yaml. El código actual de Game Logic usa una constante de 2 minutos (Match.java) y no
   # lee esta variable; se conserva para no divergir de Compose.
   WAITING_TIMEOUT_MINUTES: "2"

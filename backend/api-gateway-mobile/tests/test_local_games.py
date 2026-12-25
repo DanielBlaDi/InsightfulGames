@@ -44,6 +44,24 @@ def test_create_local_game_for_both_colors(env):
     assert body["timeControl"] == {"minutes": 10} and body["visibility"] == "private"
 
 
+@pytest.mark.parametrize("viewer,status", [(USER, 200), (OTHER, 404)])
+def test_mobile_reads_imported_history_only_if_visible(env, viewer, status):
+    client, internal = env
+    internal.on("GET", f"{LOGIC_GAMES}/{GAME}", 200, local_state(status="finished", mode="imported"))
+    r = client.get(f"/games/{GAME}", headers=auth(sub=viewer))
+    assert r.status_code == status
+    assert len(internal.calls) == 1
+
+
+def test_throttled_game_creation_preserves_the_http_contract(env):
+    client, internal = env
+    failure = {"error": {"code": "TOO_MANY_REQUESTS", "message": "Cupo de creación agotado"}}
+    internal.on("POST", LOGIC_GAMES, 429, failure)
+    r = client.post("/games", json={"mode": "local"}, headers=auth())
+    assert r.status_code == 429 and r.json() == failure
+    assert [c.url.path for c in internal.calls] == [LOGIC_GAMES]
+
+
 @pytest.mark.parametrize(
     "payload",
     [
@@ -99,7 +117,7 @@ def test_move_works_when_hub_is_down(env):
 
 @pytest.mark.parametrize(
     "status,code",
-    [(409, "VERSION_CONFLICT"), (422, "ILLEGAL_MOVE"), (422, "GAME_FINISHED")],
+    [(409, "VERSION_CONFLICT"), (422, "ILLEGAL_MOVE"), (422, "GAME_FINISHED"), (429, "TOO_MANY_REQUESTS")],
 )
 def test_move_errors_from_game_logic_pass_through(env, status, code):
     client, internal = env
@@ -109,6 +127,8 @@ def test_move_errors_from_game_logic_pass_through(env, status, code):
     r = client.post(f"/games/{GAME}/moves", json={"uci": "e2e5", "expectedVersion": 1}, headers=auth())
     assert r.status_code == status
     assert r.json()["error"]["code"] == code
+    if status == 429:
+        assert not any(c.url.path == PUBLISH for c in internal.calls)
 
 
 def test_move_on_finished_game_is_rejected_without_calling_move(env):
@@ -179,8 +199,14 @@ def test_live_routes_reject_malformed_ids(env, path):
     assert internal.calls == []
 
 
-def test_unreachable_game_logic_is_503(env):
+@pytest.mark.parametrize("method,public_path,internal_path,body", [
+    ("POST", "/games", LOGIC_GAMES, {"mode": "local"}),
+    ("GET", f"/games/{GAME}", f"{LOGIC_GAMES}/{GAME}", None),
+])
+@pytest.mark.parametrize("failure", [httpx.ConnectError("caído"), httpx.ReadTimeout("lento")])
+def test_unreachable_game_logic_is_503(env, method, public_path, internal_path, body, failure):
     client, internal = env
-    internal.on("POST", LOGIC_GAMES, exc=httpx.ConnectError("caído"))
-    r = client.post("/games", json={"mode": "local"}, headers=auth())
+    internal.on(method, internal_path, exc=failure)
+    r = client.request(method, public_path, json=body, headers=auth())
     assert r.status_code == 503 and r.json()["error"]["code"] == "SERVICES_UNAVAILABLE"
+    assert [(call.method, call.url.path) for call in internal.calls] == [(method, internal_path)]

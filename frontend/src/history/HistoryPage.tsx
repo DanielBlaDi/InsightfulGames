@@ -3,7 +3,8 @@ import { loginUrl } from '../auth/session';
 import AccountNav from '../components/AccountNav';
 import type { Color, EndReason, GameMode, GameResult, GameStatus } from '../game/types';
 import AnalysisModal from '../tutor/AnalysisModal';
-import { fetchGameHistory } from './api';
+import { fetchGameHistory, pgnDownloadUrl } from './api';
+import ImportPgnModal from './ImportPgnModal';
 import type { GameSummary, HistoryFilter } from './types';
 
 export const HISTORIAL_PATH = '/historial';
@@ -19,6 +20,7 @@ const MODE_LABEL: Record<GameMode, { label: string; icon: string }> = {
   local: { label: 'Partida local', icon: 'group' },
   vs_bot: { label: 'Contra Botcito', icon: 'smart_toy' },
   multiplayer: { label: 'Multijugador online', icon: 'public' },
+  imported: { label: 'Partida importada (PGN)', icon: 'upload_file' },
 };
 
 const REASON_LABEL: Record<EndReason, string> = {
@@ -30,6 +32,7 @@ const REASON_LABEL: Record<EndReason, string> = {
   abandonment: 'por abandono',
   expired: 'caducada',
   account_deleted: 'por cuenta eliminada',
+  imported: 'según el PGN',
 };
 
 function formatDate(iso: string): string {
@@ -103,6 +106,7 @@ export default function HistoryPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [analyzingGameId, setAnalyzingGameId] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -183,6 +187,14 @@ export default function HistoryPage() {
               </p>
             </div>
             <div className="flex items-center gap-space-xs shrink-0">
+              <button
+                type="button"
+                onClick={() => setImporting(true)}
+                className="inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-surface-container-high text-on-surface font-label-lg text-label-lg hover:bg-surface-container-highest transition-colors shadow-sm cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[18px]">upload_file</span>
+                Importar PGN
+              </button>
               <a
                 href="/multijugador"
                 className="inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-surface-container-high text-on-surface font-label-lg text-label-lg hover:bg-surface-container-highest transition-colors shadow-sm"
@@ -345,6 +357,17 @@ export default function HistoryPage() {
                         {/* Botones de acción */}
                         <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
                           {isFinished && (
+                            <a
+                              href={pgnDownloadUrl(game.gameId)}
+                              download={`partida-${game.gameId}.pgn`}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md hover:bg-surface-container-highest transition-colors"
+                              title="Descargar la partida en formato PGN (Lichess, Chess.com, ChessBase...)"
+                            >
+                              <span className="material-symbols-outlined text-[18px]">download</span>
+                              <span>PGN</span>
+                            </a>
+                          )}
+                          {isFinished && (
                             <button
                               type="button"
                               onClick={() => setAnalyzingGameId(game.gameId)}
@@ -404,6 +427,19 @@ export default function HistoryPage() {
       </main>
 
       {/* Modal de análisis con Tutor IA */}
+      {importing && (
+        <ImportPgnModal
+          onClose={() => setImporting(false)}
+          onUnauthenticated={() => window.location.replace(loginUrl(HISTORIAL_PATH))}
+          onImported={(gameId) => {
+            setImporting(false);
+            setFilter('all');
+            handleRetry();
+            setAnalyzingGameId(gameId);
+          }}
+        />
+      )}
+
       {analyzingGameId && (
         <AnalysisModal gameId={analyzingGameId} onClose={() => setAnalyzingGameId(null)} />
       )}

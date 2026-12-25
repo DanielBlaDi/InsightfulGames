@@ -231,11 +231,17 @@ def test_bot_timeout_keeps_its_real_code_in_the_signal(env):
     assert world.published()[-1]["signal"]["code"] == "ENGINE_TIMEOUT"
 
 
-def test_game_logic_errors_on_creation_pass_through_with_their_code(env):
+@pytest.mark.parametrize("status,code,message", [
+    (400, "VALIDATION_ERROR", "participants inválidos"),
+    (429, "TOO_MANY_REQUESTS", "Cupo de creación agotado"),
+])
+def test_game_logic_errors_on_creation_pass_through_with_their_code(env, status, code, message):
     client, world = env
-    world.logic_error = (400, {"error": {"code": "VALIDATION_ERROR", "message": "participants inválidos"}})
+    world.logic_error = (status, {"error": {"code": code, "message": message}})
     r = client.post("/games", json={"mode": "local"})
-    assert r.status_code == 400 and error_code(r) == "VALIDATION_ERROR" and "participants" in r.json()["error"]["message"]
+    assert r.status_code == status
+    assert r.json()["error"] == {"code": code, "message": message}
+    assert world.published() == []
 
 
 @pytest.mark.parametrize("reply", [(500, {"x": 1}), (502, {}), (503, {"error": {"code": "OTRO", "message": "m"}})])
@@ -299,14 +305,17 @@ def test_unknown_game_is_game_not_found_with_logics_code(env):
 
 @pytest.mark.parametrize("failure", [httpx.ConnectError("caído"), httpx.ReadTimeout("lento")])
 def test_game_logic_unreachable_is_503(env, failure):
-    client, world = env
+    client, _ = env
+    attempted = []
 
     async def boom(request):
+        attempted.append(request.url.path)
         raise failure
 
     app.state.client = httpx.AsyncClient(transport=httpx.MockTransport(boom))
     r = client.get(f"/games/{GID}")
     assert r.status_code == 503 and error_code(r) == "SERVICES_UNAVAILABLE"
+    assert attempted == [f"/internal/logic/games/{GID}"]
 
 
 def test_malformed_game_id_never_reaches_a_service(env):

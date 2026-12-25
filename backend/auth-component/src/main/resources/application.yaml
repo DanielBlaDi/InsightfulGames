@@ -16,11 +16,11 @@ spring:
       ddl-auto: validate
     open-in-view: false
 
-  # Crea la tabla del outbox al arrancar, también en volúmenes de MySQL que ya existían.
+  # Crea las tablas auxiliares también en volúmenes de MySQL existentes.
   sql:
     init:
       mode: always
-      schema-locations: classpath:db/outbox.sql
+      schema-locations: classpath:db/outbox.sql, classpath:db/request-quota.sql
 
   rabbitmq:
     # amqp://usuario:clave@rabbitmq:5672 (contrato v9, sección 21)

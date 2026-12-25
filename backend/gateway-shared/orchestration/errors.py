@@ -21,6 +21,10 @@ class UpstreamTimeout(GatewayError):
         super().__init__(503, "SERVICES_UNAVAILABLE", "El servicio destino no respondió a tiempo")
 
 
+class CircuitOpen(UpstreamUnreachable):
+    """El destino se omitió mientras el circuito está abierto o realiza una prueba."""
+
+
 class FlowError(GatewayError):
     """Error de un flow de orquestación. Se traduce igual que cualquier GatewayError."""
 

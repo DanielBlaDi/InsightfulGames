@@ -17,6 +17,7 @@ const REASON_LABEL: Record<EndReason, string> = {
   abandonment: 'por abandono',
   expired: '',
   account_deleted: 'por cuenta eliminada',
+  imported: '',
 };
 
 function describeResult(state: GameState): string {

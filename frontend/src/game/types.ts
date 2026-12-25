@@ -1,10 +1,10 @@
 // Tipos del contrato v9 (secciones 9 y 19). Si el contrato cambia, este archivo cambia con él.
 
 export type Color = 'white' | 'black';
-export type GameMode = 'local' | 'vs_bot' | 'multiplayer';
+export type GameMode = 'local' | 'vs_bot' | 'multiplayer' | 'imported';
 export type GameStatus = 'waiting' | 'in_progress' | 'finished';
 export type GameResult = Color | 'draw';
-export type EndReason = 'checkmate' | 'stalemate' | 'surrender' | 'draw' | 'timeout' | 'abandonment' | 'expired' | 'account_deleted';
+export type EndReason = 'checkmate' | 'stalemate' | 'surrender' | 'draw' | 'timeout' | 'abandonment' | 'expired' | 'account_deleted' | 'imported';
 export type Visibility = 'private' | 'shared';
 export type PromotionPiece = 'q' | 'r' | 'b' | 'n';
 

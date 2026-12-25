@@ -137,10 +137,11 @@ async def publish_state(ctx: Ctx, state: dict[str, Any], last_move: str | None =
 # ------------------------------------------------------------------ lectura
 
 
-async def _single_player_game(ctx: Ctx, game_id: str) -> dict[str, Any]:
-    """La partida debe existir y ser local o vs_bot; las multijugador no son de Single Player."""
+async def _single_player_game(ctx: Ctx, game_id: str, *, include_imported: bool = False) -> dict[str, Any]:
+    """Partidas locales o contra Botcito, con opción de consultar una partida histórica."""
     state = await logic.fetch_game(ctx.client, ctx.upstreams, game_id, timeout=ctx.timeout)
-    if state.get("mode") not in (LOCAL, VS_BOT):
+    allowed = (LOCAL, VS_BOT, "imported") if include_imported else (LOCAL, VS_BOT)
+    if state.get("mode") not in allowed:
         raise FlowError(404, "GAME_NOT_FOUND", NOT_FOUND)
     return state
 
@@ -158,7 +159,7 @@ _participant_game = participant_game
 
 async def get_game(ctx: Ctx, user_id: str, game_id: str) -> dict[str, Any]:
     """Lectura: participante o partida shared."""
-    state = await _single_player_game(ctx, game_id)
+    state = await _single_player_game(ctx, game_id, include_imported=True)
     if not is_participant(state, user_id) and state.get("visibility") != SHARED:
         raise FlowError(404, "GAME_NOT_FOUND", NOT_FOUND)
     return state
@@ -275,11 +276,16 @@ async def change_visibility(ctx: Ctx, user_id: str, game_id: str, raw_body: byte
         raise _validation("Falta el campo expectedVersion")
 
     async with ctx.locks.get(game_id):
-        await _participant_game(ctx, user_id, game_id)
+        current = await _single_player_game(ctx, game_id, include_imported=True)
+        if not is_participant(current, user_id):
+            raise FlowError(404, "GAME_NOT_FOUND", NOT_FOUND)
         nxt = await logic.set_visibility(ctx.client, ctx.upstreams, game_id, visibility, expected, timeout=ctx.timeout)
         # La versión subió: las sesiones abiertas necesitan el state nuevo para seguir jugando
         # (sin game_over: aunque la partida esté terminada, no cambió su resultado).
-        await publish_state(ctx, nxt, game_over=False)
+        if current.get("mode") == "imported":
+            ctx.locks.drop(game_id)
+        else:
+            await publish_state(ctx, nxt, game_over=False)
         return nxt
 
 

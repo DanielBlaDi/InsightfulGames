@@ -29,9 +29,11 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from orchestration import single_player
+from orchestration import rate_limit, single_player, upstream
 from orchestration.context import BackgroundTasks, Ctx, GameLocks
 from orchestration.errors import GatewayError as FlowGatewayError
+from orchestration.errors import UpstreamTimeout as FlowUpstreamTimeout
+from orchestration.errors import UpstreamUnreachable as FlowUpstreamUnreachable
 
 # --------------------------------------------------------------------------- #
 # Configuración
@@ -140,6 +142,9 @@ async def flow_error_handler(_: Request, exc: FlowGatewayError):
     return error_response(exc.status, exc.code, exc.message)
 
 
+app.add_exception_handler(rate_limit.RateLimitExceeded, rate_limit.rate_limit_error_handler)
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_error_handler(request: Request, _: RequestValidationError):
     logger.info("Validación fallida: %s", request.url.path)
@@ -204,6 +209,7 @@ def current_user(request: Request) -> str:
     # sub va dentro de rutas internas: solo se acepta un UUID.
     if not isinstance(sub, str) or not UUID_RE.match(sub):
         raise unauthorized
+    request.state.auth_token = token.strip()
     return sub
 
 
@@ -223,26 +229,15 @@ async def call_service(
     user_id: str | None = None,
 ) -> httpx.Response:
     """Llama a {servicio}/internal/{service}{path}. X-User-Id solo se envía si se pasa user_id."""
-    url = f"{UPSTREAMS[service]}/internal/{service}{path}"
-    headers = {"Accept": "application/json"}
-    if user_id:
-        headers["X-User-Id"] = user_id
-
-    client: httpx.AsyncClient = request.app.state.client
     try:
-        response = await asyncio.wait_for(
-            client.request(method, url, params=params, json=json, headers=headers),
-            timeout=HTTP_TIMEOUT,
+        return await upstream.call(
+            request.app.state.client, UPSTREAMS[service], service, method, path,
+            timeout=HTTP_TIMEOUT, params=params, json=json, user_id=user_id,
         )
-    except (asyncio.TimeoutError, httpx.TimeoutException):
-        logger.error("Timeout: %s %s%s", method, service, path)
-        raise UpstreamTimeout()
-    except httpx.RequestError:
-        logger.error("Servicio inalcanzable: %s %s%s", method, service, path)
-        raise UpstreamUnreachable()
-
-    logger.info("%s %s%s -> %s", method, service, path, response.status_code)
-    return response
+    except FlowUpstreamTimeout as exc:
+        raise UpstreamTimeout() from exc
+    except FlowUpstreamUnreachable as exc:
+        raise UpstreamUnreachable() from exc
 
 
 def _payload(response: httpx.Response) -> Any:
@@ -527,7 +522,7 @@ async def get_game(game_id: str, request: Request, user_id: str = Depends(curren
     state = _payload(response)
     if not isinstance(state, dict):
         return error_response(502, "UPSTREAM_ERROR", "Respuesta inesperada del servicio")
-    if state.get("mode") not in ("local", "vs_bot") or not _is_visible(state, user_id):
+    if state.get("mode") not in ("local", "vs_bot", "imported") or not _is_visible(state, user_id):
         return error_response(404, "GAME_NOT_FOUND", "La partida no existe o no es visible")
     return JSONResponse(status_code=200, content=state)
 
@@ -554,6 +549,7 @@ def _game_not_found() -> JSONResponse:
 @app.post("/games")
 async def create_game(request: Request, user_id: str = Depends(current_user)):
     """Crea una partida local (los dos colores para el usuario). La app no crea vs_bot ni multiplayer."""
+    await rate_limit.enforce(request, UPSTREAMS["auth"], "create-game")
     raw = await request.body()
     body = _json_body(raw)
     if isinstance(body, dict) and body.get("mode") != "local":

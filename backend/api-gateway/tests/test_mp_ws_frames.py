@@ -434,6 +434,31 @@ def test_a_draw_offer_by_frame_publishes_its_event(live):
     assert world.published()[0]["events"] == [{"type": "draw_offered", "by": "white"}]
 
 
+def test_throttled_move_and_draw_offer_reach_the_originating_socket(live):
+    client, world, hub = live
+    playing(world)
+    original = world.logic
+    message = "Cupo de jugadas y ofertas agotado"
+
+    def saturated(method, path, body):
+        if path.endswith(("/moves", "/draw/offer")):
+            return httpx.Response(429, json={"error": {"code": "TOO_MANY_REQUESTS", "message": message}})
+        return original(method, path, body)
+
+    world.logic = saturated
+    with connect(client) as ws:
+        assert ws.receive_json()["type"] == "state"
+        ws.send_text(frame(type="move", uci="e2e4", expectedVersion=1))
+        assert ws.receive_json() == rejected("TOO_MANY_REQUESTS", message)
+        ws.send_text(frame(type="draw_offer"))
+        assert ws.receive_json() == error("TOO_MANY_REQUESTS", message)
+        ws.send_text(frame(type="ping"))
+        assert wait_for(lambda: hub.received)
+    assert world.games[GAME]["version"] == 1
+    assert world.published() == []
+    assert hub.received == [frame(type="ping")]
+
+
 def test_the_hub_still_authorizes_the_connection(live):
     client, world, hub = live
     # el gateway no conoce a los participantes al conectar: el cierre 4404 lo da el hub; aquí, partida inexistente

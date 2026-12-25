@@ -26,6 +26,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import chess.exceptions.ExceptionWithNamedCodeAdvice;
+import chess.matches.GameLogicThrottling;
 import chess.matches.Match;
 import chess.matches.MatchAssembler;
 import chess.matches.MatchController;
@@ -57,9 +58,11 @@ abstract class MongoHttpTestSupport {
 	@BeforeEach
 	void setUpHttp() throws Exception {
 		repository.deleteAll();
-		var constructor = MatchController.class.getDeclaredConstructor(MatchRepository.class, MatchAssembler.class, RabbitPublisher.class);
+		var constructor = MatchController.class.getDeclaredConstructor(MatchRepository.class, MatchAssembler.class,
+			RabbitPublisher.class, GameLogicThrottling.class);
 		constructor.setAccessible(true);
-		http = MockMvcBuilders.standaloneSetup(constructor.newInstance(repository, new MatchAssembler(), mock(RabbitPublisher.class)))
+		http = MockMvcBuilders.standaloneSetup(constructor.newInstance(repository, new MatchAssembler(),
+			mock(RabbitPublisher.class), mock(GameLogicThrottling.class)))
 			.setControllerAdvice(new ExceptionWithNamedCodeAdvice()).build();
 	}
 
